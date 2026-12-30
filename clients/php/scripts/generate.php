@@ -119,7 +119,6 @@ foreach ($kinds as $kind) {
     $media[] = '        ' . var_export($kind, true) . ' => [' . implode(', ', $keys) . '],';
 
     $aliases[] = " * @phpstan-type {$name}Inputs " . shape("{$kind}: inputs", $props['inputs']);
-    $aliases[] = " * @phpstan-type {$name}Params " . shape("{$kind}: params", $props['params'], optional: true);
     $aliases[] = " * @phpstan-type {$name}Formats " . formatsType($kind, $props['formats']);
     $aliases[] = " * @phpstan-type {$name}Components " . shape("{$kind}: components", $props['components'], optional: true);
     $aliases[] = " * @phpstan-type {$name}Result " . resultType($schema['x-outputs']);
@@ -130,7 +129,7 @@ foreach ($kinds as $kind) {
     }
     $byFormat = implode('', array_map(static fn(string $key, string $type): string => ", {$key}Result: {$type}", array_keys($results), $results));
     $entries[] = ' *     ' . var_export($kind, true)
-        . ": array{inputs: {$name}Inputs, params: {$name}Params, formats: {$name}Formats, components: {$name}Components, result: {$name}Result{$byFormat}},";
+        . ": array{inputs: {$name}Inputs, formats: {$name}Formats, components: {$name}Components, result: {$name}Result{$byFormat}},";
     $models[] = 'array{kind: ' . var_export($kind, true) . ", components?: {$name}Components|null}";
 }
 
@@ -149,7 +148,7 @@ namespace GGen;
 
 /**
  * The PHPStan types of each kind's request and result, by the kind's request schema name:
- * `<Name>Inputs`, `<Name>Params`, `<Name>Formats`, `<Name>Components`, `<Name>Result` under the
+ * `<Name>Inputs`, `<Name>Formats`, `<Name>Components`, `<Name>Result` under the
  * default `formats`, and for a `video.*` operation `<Name>VideoFramesResult`, `<Name>FramesResult`,
  * `<Name>FrameResult` and `<Name>AudioResult` under `formats` with `frames`, `images`, `image` and
  * `audio`. `KindMap` maps each kind to them, with the result under `formats` with each of those keys as `<key>Result`.

@@ -1,9 +1,7 @@
 {
   "kind": "moss_soundeffect/audio.generate",
   "inputs": {
-    "prompt": "Steady rain pattering on a wooden roof, with distant thunder."
-  },
-  "params": {
+    "prompt": "Steady rain pattering on a wooden roof, with distant thunder.",
     "seed": 7,
     "duration": 10
   }

@@ -376,7 +376,6 @@ impl Session {
             );
         }
         let inputs = &request["inputs"];
-        let params = &request["params"];
         let video = request["operation"] == "video.generate";
         let opts = Options::new(unsafe {
             if video {
@@ -409,15 +408,15 @@ impl Session {
             }
         }
         if video {
-            opts.integer(c"video_frames", params["length"].as_i64().unwrap())?;
-            opts.integer(c"fps", params["fps"].as_i64().unwrap())?;
-            let strength = params["imageStrength"].as_f64().unwrap();
+            opts.integer(c"video_frames", inputs["length"].as_i64().unwrap())?;
+            opts.integer(c"fps", inputs["fps"].as_i64().unwrap())?;
+            let strength = inputs["imageStrength"].as_f64().unwrap();
             check(unsafe { sd_opt_set_float(opts.0.as_ptr(), c"strength".as_ptr(), strength) })?;
         }
         for (key, value) in [
             (c"prompt", &inputs["prompt"]),
-            (c"sample.method", &params["sampler"]),
-            (c"sample.scheduler", &params["scheduler"]),
+            (c"sample.method", &inputs["sampler"]),
+            (c"sample.scheduler", &inputs["scheduler"]),
         ] {
             opts.string(
                 key,
@@ -429,8 +428,8 @@ impl Session {
         for (key, value) in [
             (c"width", &inputs["width"]),
             (c"height", &inputs["height"]),
-            (c"seed", &params["seed"]),
-            (c"sample.steps", &params["steps"]),
+            (c"seed", &inputs["seed"]),
+            (c"sample.steps", &inputs["steps"]),
         ] {
             opts.integer(
                 key,
@@ -439,10 +438,10 @@ impl Session {
                     .ok_or_else(|| Error::internal("expected integer"))?,
             )?;
         }
-        if let Some(eta) = params["eta"].as_f64() {
+        if let Some(eta) = inputs["eta"].as_f64() {
             check(unsafe { sd_opt_set_float(opts.0.as_ptr(), c"sample.eta".as_ptr(), eta) })?;
         }
-        if let Some(shift) = params["shift"].as_f64() {
+        if let Some(shift) = inputs["shift"].as_f64() {
             check(unsafe {
                 sd_opt_set_float(opts.0.as_ptr(), c"sample.flow_shift".as_ptr(), shift)
             })?;
@@ -469,7 +468,7 @@ impl Session {
                 )
             })?;
         }
-        let cfg = params["cfgScale"]
+        let cfg = inputs["cfgScale"]
             .as_f64()
             .ok_or_else(|| Error::internal("expected cfgScale"))?;
         check(unsafe {
@@ -630,7 +629,7 @@ fn artifacts(
         return Ok(files);
     }
     let frame = &pixels[..frame_size];
-    if request["params"]["alpha"] == true {
+    if request["inputs"]["alpha"] == true {
         if channels != 4 {
             return Err(Error::internal("engine returned no alpha channel"));
         }

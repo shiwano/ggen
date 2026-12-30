@@ -26,7 +26,6 @@
       "description": "6 frames are read, one from the middle of each sixth of the video, and of each the center square, resized to 224x224."
     }
   },
-  "params": {},
   "outputs": {
     "caption": {
       "type": "caption"

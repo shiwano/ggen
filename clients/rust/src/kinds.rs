@@ -502,27 +502,15 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AceStepAudioGenerate {
     pub inputs: AceStepAudioGenerateInputs,
-    #[serde(default)]
-    pub params: AceStepAudioGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: AudioFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: AceStepAudioGenerateComponents,
 }
 
-/// The inputs of `ace_step/audio.generate`.
+/// The inputs of `ace_step/audio.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AceStepAudioGenerateInputs {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub lyrics: Option<String>,
-    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
-    pub negative_prompt: Option<String>,
-    pub prompt: String,
-}
-
-/// The params of `ace_step/audio.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct AceStepAudioGenerateParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bpm: Option<u32>,
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
@@ -546,6 +534,11 @@ pub struct AceStepAudioGenerateParams {
     pub lm_top_k: Option<u32>,
     #[serde(rename = "lmTopP", skip_serializing_if = "Option::is_none")]
     pub lm_top_p: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lyrics: Option<String>,
+    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
+    pub negative_prompt: Option<String>,
+    pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -596,31 +589,23 @@ impl Request for AceStepAudioGenerate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AnimaImageGenerate {
     pub inputs: AnimaImageGenerateInputs,
-    #[serde(default)]
-    pub params: AnimaImageGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: AnimaImageGenerateComponents,
 }
 
-/// The inputs of `anima/image.generate`.
+/// The inputs of `anima/image.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AnimaImageGenerateInputs {
-    pub height: u32,
-    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
-    pub negative_prompt: Option<String>,
-    pub prompt: String,
-    pub width: u32,
-}
-
-/// The params of `anima/image.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct AnimaImageGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub eta: Option<f64>,
+    pub height: u32,
+    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
+    pub negative_prompt: Option<String>,
+    pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -631,6 +616,7 @@ pub struct AnimaImageGenerateParams {
     pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    pub width: u32,
 }
 
 /// The components of `anima/image.generate`; `None` takes the default.
@@ -673,24 +659,17 @@ impl Request for AnimaImageGenerate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AnylineImageLineart {
     pub inputs: AnylineImageLineartInputs,
-    #[serde(default)]
-    pub params: AnylineImageLineartParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: AnylineImageLineartComponents,
 }
 
-/// The inputs of `anyline/image.lineart`.
+/// The inputs of `anyline/image.lineart`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AnylineImageLineartInputs {
     #[serde(default)]
     pub images: Vec<Media>,
-}
-
-/// The params of `anyline/image.lineart`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct AnylineImageLineartParams {
     #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
     pub input_size: Option<u32>,
     #[serde(rename = "lowerBound", skip_serializing_if = "Option::is_none")]
@@ -737,24 +716,18 @@ impl Request for AnylineImageLineart {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct BeatThisAudioBeats {
     pub inputs: BeatThisAudioBeatsInputs,
-    #[serde(default)]
-    pub params: BeatThisAudioBeatsParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: BeatsFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: BeatThisAudioBeatsComponents,
 }
 
-/// The inputs of `beat_this/audio.beats`.
+/// The inputs of `beat_this/audio.beats`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct BeatThisAudioBeatsInputs {
     #[serde(default)]
     pub audios: Vec<Media>,
 }
-
-/// The params of `beat_this/audio.beats`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct BeatThisAudioBeatsParams {}
 
 /// The components of `beat_this/audio.beats`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -792,24 +765,17 @@ impl Request for BeatThisAudioBeats {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Ben2ImageMatte {
     pub inputs: Ben2ImageMatteInputs,
-    #[serde(default)]
-    pub params: Ben2ImageMatteParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Ben2ImageMatteComponents,
 }
 
-/// The inputs of `ben2/image.matte`.
+/// The inputs of `ben2/image.matte`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Ben2ImageMatteInputs {
     #[serde(default)]
     pub images: Vec<Media>,
-}
-
-/// The params of `ben2/image.matte`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Ben2ImageMatteParams {
     #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
     pub input_size: Option<u32>,
     #[serde(rename = "refineForeground", skip_serializing_if = "Option::is_none")]
@@ -854,24 +820,17 @@ impl Request for Ben2ImageMatte {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct BirefnetImageMatte {
     pub inputs: BirefnetImageMatteInputs,
-    #[serde(default)]
-    pub params: BirefnetImageMatteParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: BirefnetImageMatteComponents,
 }
 
-/// The inputs of `birefnet/image.matte`.
+/// The inputs of `birefnet/image.matte`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct BirefnetImageMatteInputs {
     #[serde(default)]
     pub images: Vec<Media>,
-}
-
-/// The params of `birefnet/image.matte`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct BirefnetImageMatteParams {
     #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
     pub input_size: Option<u32>,
 }
@@ -914,24 +873,17 @@ impl Request for BirefnetImageMatte {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct BirefnetMattingImageMatte {
     pub inputs: BirefnetMattingImageMatteInputs,
-    #[serde(default)]
-    pub params: BirefnetMattingImageMatteParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: BirefnetMattingImageMatteComponents,
 }
 
-/// The inputs of `birefnet:matting/image.matte`.
+/// The inputs of `birefnet:matting/image.matte`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct BirefnetMattingImageMatteInputs {
     #[serde(default)]
     pub images: Vec<Media>,
-}
-
-/// The params of `birefnet:matting/image.matte`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct BirefnetMattingImageMatteParams {
     #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
     pub input_size: Option<u32>,
 }
@@ -974,24 +926,18 @@ impl Request for BirefnetMattingImageMatte {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct BsRoformerAudioSeparate {
     pub inputs: BsRoformerAudioSeparateInputs,
-    #[serde(default)]
-    pub params: BsRoformerAudioSeparateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: AudioFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: BsRoformerAudioSeparateComponents,
 }
 
-/// The inputs of `bs_roformer/audio.separate`.
+/// The inputs of `bs_roformer/audio.separate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct BsRoformerAudioSeparateInputs {
     #[serde(default)]
     pub audios: Vec<Media>,
 }
-
-/// The params of `bs_roformer/audio.separate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct BsRoformerAudioSeparateParams {}
 
 /// The components of `bs_roformer/audio.separate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -1031,24 +977,17 @@ impl Request for BsRoformerAudioSeparate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CohereAsr2AudioTranscribe {
     pub inputs: CohereAsr2AudioTranscribeInputs,
-    #[serde(default)]
-    pub params: CohereAsr2AudioTranscribeParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: TranscriptFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: CohereAsr2AudioTranscribeComponents,
 }
 
-/// The inputs of `cohere_asr2/audio.transcribe`.
+/// The inputs of `cohere_asr2/audio.transcribe`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CohereAsr2AudioTranscribeInputs {
     #[serde(default)]
     pub audios: Vec<Media>,
-}
-
-/// The params of `cohere_asr2/audio.transcribe`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct CohereAsr2AudioTranscribeParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
     #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
@@ -1097,15 +1036,13 @@ impl Request for CohereAsr2AudioTranscribe {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Cotracker3VideoTrack {
     pub inputs: Cotracker3VideoTrackInputs,
-    #[serde(default)]
-    pub params: Cotracker3VideoTrackParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: TrajectoriesFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Cotracker3VideoTrackComponents,
 }
 
-/// The inputs of `cotracker3/video.track`.
+/// The inputs of `cotracker3/video.track`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Cotracker3VideoTrackInputs {
     #[serde(default)]
@@ -1113,10 +1050,6 @@ pub struct Cotracker3VideoTrackInputs {
     #[serde(default)]
     pub videos: Vec<VideoInput>,
 }
-
-/// The params of `cotracker3/video.track`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Cotracker3VideoTrackParams {}
 
 /// The components of `cotracker3/video.track`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -1154,24 +1087,18 @@ impl Request for Cotracker3VideoTrack {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct DdcolorImageColorize {
     pub inputs: DdcolorImageColorizeInputs,
-    #[serde(default)]
-    pub params: DdcolorImageColorizeParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: DdcolorImageColorizeComponents,
 }
 
-/// The inputs of `ddcolor/image.colorize`.
+/// The inputs of `ddcolor/image.colorize`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct DdcolorImageColorizeInputs {
     #[serde(default)]
     pub images: Vec<Media>,
 }
-
-/// The params of `ddcolor/image.colorize`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DdcolorImageColorizeParams {}
 
 /// The components of `ddcolor/image.colorize`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -1209,24 +1136,17 @@ impl Request for DdcolorImageColorize {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct DepthAnything3ImageGeometry {
     pub inputs: DepthAnything3ImageGeometryInputs,
-    #[serde(default)]
-    pub params: DepthAnything3ImageGeometryParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: RasterFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: DepthAnything3ImageGeometryComponents,
 }
 
-/// The inputs of `depth_anything3/image.geometry`.
+/// The inputs of `depth_anything3/image.geometry`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct DepthAnything3ImageGeometryInputs {
     #[serde(default)]
     pub images: Vec<Media>,
-}
-
-/// The params of `depth_anything3/image.geometry`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DepthAnything3ImageGeometryParams {
     #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
     pub input_size: Option<u32>,
 }
@@ -1273,26 +1193,19 @@ impl Request for DepthAnything3ImageGeometry {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct DepthAnything3VideoVideoGeometry {
     pub inputs: DepthAnything3VideoVideoGeometryInputs,
-    #[serde(default)]
-    pub params: DepthAnything3VideoVideoGeometryParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: RasterFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: DepthAnything3VideoVideoGeometryComponents,
 }
 
-/// The inputs of `depth_anything3:video/video.geometry`.
+/// The inputs of `depth_anything3:video/video.geometry`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct DepthAnything3VideoVideoGeometryInputs {
-    #[serde(default)]
-    pub videos: Vec<VideoInput>,
-}
-
-/// The params of `depth_anything3:video/video.geometry`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DepthAnything3VideoVideoGeometryParams {
     #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
     pub input_size: Option<u32>,
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub window: Option<u32>,
 }
@@ -1337,24 +1250,18 @@ impl Request for DepthAnything3VideoVideoGeometry {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Dinov2ImageEmbed {
     pub inputs: Dinov2ImageEmbedInputs,
-    #[serde(default)]
-    pub params: Dinov2ImageEmbedParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: EmbeddingFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Dinov2ImageEmbedComponents,
 }
 
-/// The inputs of `dinov2/image.embed`.
+/// The inputs of `dinov2/image.embed`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Dinov2ImageEmbedInputs {
     #[serde(default)]
     pub images: Vec<Media>,
 }
-
-/// The params of `dinov2/image.embed`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Dinov2ImageEmbedParams {}
 
 /// The components of `dinov2/image.embed`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -1392,24 +1299,15 @@ impl Request for Dinov2ImageEmbed {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct DwposeImagePose {
     pub inputs: DwposeImagePoseInputs,
-    #[serde(default)]
-    pub params: DwposeImagePoseParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: PosesFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: DwposeImagePoseComponents,
 }
 
-/// The inputs of `dwpose/image.pose`.
+/// The inputs of `dwpose/image.pose`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct DwposeImagePoseInputs {
-    #[serde(default)]
-    pub images: Vec<Media>,
-}
-
-/// The params of `dwpose/image.pose`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct DwposeImagePoseParams {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub boxes: Vec<BoundingBox>,
     #[serde(rename = "drawBody", skip_serializing_if = "Option::is_none")]
@@ -1418,6 +1316,8 @@ pub struct DwposeImagePoseParams {
     pub draw_face: Option<bool>,
     #[serde(rename = "drawHands", skip_serializing_if = "Option::is_none")]
     pub draw_hands: Option<bool>,
+    #[serde(default)]
+    pub images: Vec<Media>,
     #[serde(rename = "scoreThreshold", skip_serializing_if = "Option::is_none")]
     pub score_threshold: Option<f64>,
 }
@@ -1460,30 +1360,23 @@ impl Request for DwposeImagePose {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FgtVideoInpaint {
     pub inputs: FgtVideoInpaintInputs,
-    #[serde(default)]
-    pub params: FgtVideoInpaintParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: VideoFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: FgtVideoInpaintComponents,
 }
 
-/// The inputs of `fgt/video.inpaint`.
+/// The inputs of `fgt/video.inpaint`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FgtVideoInpaintInputs {
-    #[serde(default)]
-    pub masks: Vec<VideoInput>,
-    #[serde(default)]
-    pub videos: Vec<VideoInput>,
-}
-
-/// The params of `fgt/video.inpaint`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct FgtVideoInpaintParams {
     #[serde(rename = "maskGrow", skip_serializing_if = "Option::is_none")]
     pub mask_grow: Option<u32>,
+    #[serde(default)]
+    pub masks: Vec<VideoInput>,
     #[serde(rename = "trackIds", default, skip_serializing_if = "Vec::is_empty")]
     pub track_ids: Vec<u32>,
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
 }
 
 /// The components of `fgt/video.inpaint`; `None` takes the default.
@@ -1534,33 +1427,25 @@ impl Request for FgtVideoInpaint {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Fibo2ImageEdit {
     pub inputs: Fibo2ImageEditInputs,
-    #[serde(default)]
-    pub params: Fibo2ImageEditParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Fibo2ImageEditComponents,
 }
 
-/// The inputs of `fibo2/image.edit`.
+/// The inputs of `fibo2/image.edit`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Fibo2ImageEditInputs {
+    #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
+    pub cfg_scale: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub eta: Option<f64>,
     pub height: u32,
     #[serde(default)]
     pub images: Vec<Media>,
     #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
     pub negative_prompt: Option<String>,
     pub prompt: String,
-    pub width: u32,
-}
-
-/// The params of `fibo2/image.edit`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Fibo2ImageEditParams {
-    #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
-    pub cfg_scale: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1571,6 +1456,7 @@ pub struct Fibo2ImageEditParams {
     pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    pub width: u32,
 }
 
 /// The components of `fibo2/image.edit`; `None` takes the default.
@@ -1613,31 +1499,23 @@ impl Request for Fibo2ImageEdit {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Fibo2ImageGenerate {
     pub inputs: Fibo2ImageGenerateInputs,
-    #[serde(default)]
-    pub params: Fibo2ImageGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Fibo2ImageGenerateComponents,
 }
 
-/// The inputs of `fibo2/image.generate`.
+/// The inputs of `fibo2/image.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Fibo2ImageGenerateInputs {
-    pub height: u32,
-    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
-    pub negative_prompt: Option<String>,
-    pub prompt: String,
-    pub width: u32,
-}
-
-/// The params of `fibo2/image.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Fibo2ImageGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub eta: Option<f64>,
+    pub height: u32,
+    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
+    pub negative_prompt: Option<String>,
+    pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1648,6 +1526,7 @@ pub struct Fibo2ImageGenerateParams {
     pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    pub width: u32,
 }
 
 /// The components of `fibo2/image.generate`; `None` takes the default.
@@ -1690,17 +1569,17 @@ impl Request for Fibo2ImageGenerate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FishDrama3AudioSpeech {
     pub inputs: FishDrama3AudioSpeechInputs,
-    #[serde(default)]
-    pub params: FishDrama3AudioSpeechParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: AudioFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: FishDrama3AudioSpeechComponents,
 }
 
-/// The inputs of `fish_drama3/audio.speech`.
+/// The inputs of `fish_drama3/audio.speech`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FishDrama3AudioSpeechInputs {
+    #[serde(rename = "maxFrames", skip_serializing_if = "Option::is_none")]
+    pub max_frames: Option<u32>,
     #[serde(
         rename = "previousTakes",
         default,
@@ -1710,13 +1589,6 @@ pub struct FishDrama3AudioSpeechInputs {
     pub prompt: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub references: Vec<VoiceReference>,
-}
-
-/// The params of `fish_drama3/audio.speech`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct FishDrama3AudioSpeechParams {
-    #[serde(rename = "maxFrames", skip_serializing_if = "Option::is_none")]
-    pub max_frames: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(rename = "shortenLongPauses", skip_serializing_if = "Option::is_none")]
@@ -1767,31 +1639,23 @@ impl Request for FishDrama3AudioSpeech {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Flux3ImageEdit {
     pub inputs: Flux3ImageEditInputs,
-    #[serde(default)]
-    pub params: Flux3ImageEditParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Flux3ImageEditComponents,
 }
 
-/// The inputs of `flux3/image.edit`.
+/// The inputs of `flux3/image.edit`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Flux3ImageEditInputs {
-    pub height: u32,
-    #[serde(default)]
-    pub images: Vec<Media>,
-    pub prompt: String,
-    pub width: u32,
-}
-
-/// The params of `flux3/image.edit`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Flux3ImageEditParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub eta: Option<f64>,
+    pub height: u32,
+    #[serde(default)]
+    pub images: Vec<Media>,
+    pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1802,6 +1666,7 @@ pub struct Flux3ImageEditParams {
     pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    pub width: u32,
 }
 
 /// The components of `flux3/image.edit`; `None` takes the default.
@@ -1844,29 +1709,21 @@ impl Request for Flux3ImageEdit {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Flux3ImageGenerate {
     pub inputs: Flux3ImageGenerateInputs,
-    #[serde(default)]
-    pub params: Flux3ImageGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Flux3ImageGenerateComponents,
 }
 
-/// The inputs of `flux3/image.generate`.
+/// The inputs of `flux3/image.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Flux3ImageGenerateInputs {
-    pub height: u32,
-    pub prompt: String,
-    pub width: u32,
-}
-
-/// The params of `flux3/image.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Flux3ImageGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub eta: Option<f64>,
+    pub height: u32,
+    pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1877,6 +1734,7 @@ pub struct Flux3ImageGenerateParams {
     pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    pub width: u32,
 }
 
 /// The components of `flux3/image.generate`; `None` takes the default.
@@ -1919,24 +1777,18 @@ impl Request for Flux3ImageGenerate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct GitImageCaption {
     pub inputs: GitImageCaptionInputs,
-    #[serde(default)]
-    pub params: GitImageCaptionParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: CaptionFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: GitImageCaptionComponents,
 }
 
-/// The inputs of `git/image.caption`.
+/// The inputs of `git/image.caption`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct GitImageCaptionInputs {
     #[serde(default)]
     pub images: Vec<Media>,
 }
-
-/// The params of `git/image.caption`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct GitImageCaptionParams {}
 
 /// The components of `git/image.caption`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -1974,24 +1826,18 @@ impl Request for GitImageCaption {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct GitVatexVideoCaption {
     pub inputs: GitVatexVideoCaptionInputs,
-    #[serde(default)]
-    pub params: GitVatexVideoCaptionParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: CaptionFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: GitVatexVideoCaptionComponents,
 }
 
-/// The inputs of `git:vatex/video.caption`.
+/// The inputs of `git:vatex/video.caption`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct GitVatexVideoCaptionInputs {
     #[serde(default)]
     pub videos: Vec<VideoInput>,
 }
-
-/// The params of `git:vatex/video.caption`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct GitVatexVideoCaptionParams {}
 
 /// The components of `git:vatex/video.caption`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -2029,24 +1875,18 @@ impl Request for GitVatexVideoCaption {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct HtdemucsAudioSeparate {
     pub inputs: HtdemucsAudioSeparateInputs,
-    #[serde(default)]
-    pub params: HtdemucsAudioSeparateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: AudioFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: HtdemucsAudioSeparateComponents,
 }
 
-/// The inputs of `htdemucs/audio.separate`.
+/// The inputs of `htdemucs/audio.separate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct HtdemucsAudioSeparateInputs {
     #[serde(default)]
     pub audios: Vec<Media>,
 }
-
-/// The params of `htdemucs/audio.separate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct HtdemucsAudioSeparateParams {}
 
 /// The components of `htdemucs/audio.separate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -2090,29 +1930,21 @@ impl Request for HtdemucsAudioSeparate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Ideogram4ImageGenerate {
     pub inputs: Ideogram4ImageGenerateInputs,
-    #[serde(default)]
-    pub params: Ideogram4ImageGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Ideogram4ImageGenerateComponents,
 }
 
-/// The inputs of `ideogram4/image.generate`.
+/// The inputs of `ideogram4/image.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Ideogram4ImageGenerateInputs {
-    pub height: u32,
-    pub prompt: String,
-    pub width: u32,
-}
-
-/// The params of `ideogram4/image.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Ideogram4ImageGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub eta: Option<f64>,
+    pub height: u32,
+    pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2123,6 +1955,7 @@ pub struct Ideogram4ImageGenerateParams {
     pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    pub width: u32,
 }
 
 /// The components of `ideogram4/image.generate`; `None` takes the default.
@@ -2170,27 +2003,15 @@ impl Request for Ideogram4ImageGenerate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct IrodoriTtsAudioSpeech {
     pub inputs: IrodoriTtsAudioSpeechInputs,
-    #[serde(default)]
-    pub params: IrodoriTtsAudioSpeechParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: AudioFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: IrodoriTtsAudioSpeechComponents,
 }
 
-/// The inputs of `irodori_tts/audio.speech`.
+/// The inputs of `irodori_tts/audio.speech`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct IrodoriTtsAudioSpeechInputs {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub instruct: Option<String>,
-    pub prompt: String,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub references: Vec<VoiceReference>,
-}
-
-/// The params of `irodori_tts/audio.speech`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct IrodoriTtsAudioSpeechParams {
     #[serde(rename = "captionCfgScale", skip_serializing_if = "Option::is_none")]
     pub caption_cfg_scale: Option<f64>,
     #[serde(rename = "cfgMaxT", skip_serializing_if = "Option::is_none")]
@@ -2203,6 +2024,11 @@ pub struct IrodoriTtsAudioSpeechParams {
     pub duration: Option<f64>,
     #[serde(rename = "durationScale", skip_serializing_if = "Option::is_none")]
     pub duration_scale: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub instruct: Option<String>,
+    pub prompt: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub references: Vec<VoiceReference>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scheduler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2253,24 +2079,17 @@ impl Request for IrodoriTtsAudioSpeech {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct KandinskyImagesrImageUpscale {
     pub inputs: KandinskyImagesrImageUpscaleInputs,
-    #[serde(default)]
-    pub params: KandinskyImagesrImageUpscaleParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: KandinskyImagesrImageUpscaleComponents,
 }
 
-/// The inputs of `kandinsky_imagesr/image.upscale`.
+/// The inputs of `kandinsky_imagesr/image.upscale`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct KandinskyImagesrImageUpscaleInputs {
     #[serde(default)]
     pub images: Vec<Media>,
-}
-
-/// The params of `kandinsky_imagesr/image.upscale`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct KandinskyImagesrImageUpscaleParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scale: Option<u32>,
 }
@@ -2313,29 +2132,21 @@ impl Request for KandinskyImagesrImageUpscale {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Krea2ImageGenerate {
     pub inputs: Krea2ImageGenerateInputs,
-    #[serde(default)]
-    pub params: Krea2ImageGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Krea2ImageGenerateComponents,
 }
 
-/// The inputs of `krea2/image.generate`.
+/// The inputs of `krea2/image.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Krea2ImageGenerateInputs {
-    pub height: u32,
-    pub prompt: String,
-    pub width: u32,
-}
-
-/// The params of `krea2/image.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Krea2ImageGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub eta: Option<f64>,
+    pub height: u32,
+    pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2346,6 +2157,7 @@ pub struct Krea2ImageGenerateParams {
     pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    pub width: u32,
 }
 
 /// The components of `krea2/image.generate`; `None` takes the default.
@@ -2388,28 +2200,21 @@ impl Request for Krea2ImageGenerate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct LamaImageInpaint {
     pub inputs: LamaImageInpaintInputs,
-    #[serde(default)]
-    pub params: LamaImageInpaintParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: LamaImageInpaintComponents,
 }
 
-/// The inputs of `lama/image.inpaint`.
+/// The inputs of `lama/image.inpaint`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct LamaImageInpaintInputs {
+    #[serde(rename = "cropPadding", skip_serializing_if = "Option::is_none")]
+    pub crop_padding: Option<u32>,
     #[serde(default)]
     pub images: Vec<Media>,
     #[serde(default)]
     pub masks: Vec<Media>,
-}
-
-/// The params of `lama/image.inpaint`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct LamaImageInpaintParams {
-    #[serde(rename = "cropPadding", skip_serializing_if = "Option::is_none")]
-    pub crop_padding: Option<u32>,
 }
 
 /// The components of `lama/image.inpaint`; `None` takes the default.
@@ -2448,29 +2253,15 @@ impl Request for LamaImageInpaint {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Ltx2VideoGenerate {
     pub inputs: Ltx2VideoGenerateInputs,
-    #[serde(default)]
-    pub params: Ltx2VideoGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: VideoFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Ltx2VideoGenerateComponents,
 }
 
-/// The inputs of `ltx2/video.generate`.
+/// The inputs of `ltx2/video.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Ltx2VideoGenerateInputs {
-    pub height: u32,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub images: Vec<Media>,
-    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
-    pub negative_prompt: Option<String>,
-    pub prompt: String,
-    pub width: u32,
-}
-
-/// The params of `ltx2/video.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Ltx2VideoGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2479,10 +2270,16 @@ pub struct Ltx2VideoGenerateParams {
     pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fps: Option<u32>,
+    pub height: u32,
     #[serde(rename = "imageStrength", skip_serializing_if = "Option::is_none")]
     pub image_strength: Option<f64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub images: Vec<Media>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub length: Option<u32>,
+    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
+    pub negative_prompt: Option<String>,
+    pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2491,6 +2288,7 @@ pub struct Ltx2VideoGenerateParams {
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    pub width: u32,
 }
 
 /// The components of `ltx2/video.generate`; `None` takes the default.
@@ -2550,29 +2348,15 @@ impl Request for Ltx2VideoGenerate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Ltx2BaseVideoGenerate {
     pub inputs: Ltx2BaseVideoGenerateInputs,
-    #[serde(default)]
-    pub params: Ltx2BaseVideoGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: VideoFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Ltx2BaseVideoGenerateComponents,
 }
 
-/// The inputs of `ltx2:base/video.generate`.
+/// The inputs of `ltx2:base/video.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Ltx2BaseVideoGenerateInputs {
-    pub height: u32,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub images: Vec<Media>,
-    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
-    pub negative_prompt: Option<String>,
-    pub prompt: String,
-    pub width: u32,
-}
-
-/// The params of `ltx2:base/video.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Ltx2BaseVideoGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2581,10 +2365,16 @@ pub struct Ltx2BaseVideoGenerateParams {
     pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fps: Option<u32>,
+    pub height: u32,
     #[serde(rename = "imageStrength", skip_serializing_if = "Option::is_none")]
     pub image_strength: Option<f64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub images: Vec<Media>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub length: Option<u32>,
+    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
+    pub negative_prompt: Option<String>,
+    pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2595,6 +2385,7 @@ pub struct Ltx2BaseVideoGenerateParams {
     pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    pub width: u32,
 }
 
 /// The components of `ltx2:base/video.generate`; `None` takes the default.
@@ -2654,27 +2445,15 @@ impl Request for Ltx2BaseVideoGenerate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MinimaxH3VideoGenerate {
     pub inputs: MinimaxH3VideoGenerateInputs,
-    #[serde(default)]
-    pub params: MinimaxH3VideoGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: VideoFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: MinimaxH3VideoGenerateComponents,
 }
 
-/// The inputs of `minimax_h3/video.generate`.
+/// The inputs of `minimax_h3/video.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MinimaxH3VideoGenerateInputs {
-    pub height: u32,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub images: Vec<Media>,
-    pub prompt: String,
-    pub width: u32,
-}
-
-/// The params of `minimax_h3/video.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MinimaxH3VideoGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2683,8 +2462,12 @@ pub struct MinimaxH3VideoGenerateParams {
     pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fps: Option<u32>,
+    pub height: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub images: Vec<Media>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub length: Option<u32>,
+    pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2695,6 +2478,7 @@ pub struct MinimaxH3VideoGenerateParams {
     pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    pub width: u32,
 }
 
 /// The components of `minimax_h3/video.generate`; `None` takes the default.
@@ -2749,27 +2533,15 @@ impl Request for MinimaxH3VideoGenerate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MinimaxH3BaseVideoGenerate {
     pub inputs: MinimaxH3BaseVideoGenerateInputs,
-    #[serde(default)]
-    pub params: MinimaxH3BaseVideoGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: VideoFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: MinimaxH3BaseVideoGenerateComponents,
 }
 
-/// The inputs of `minimax_h3:base/video.generate`.
+/// The inputs of `minimax_h3:base/video.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MinimaxH3BaseVideoGenerateInputs {
-    pub height: u32,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub images: Vec<Media>,
-    pub prompt: String,
-    pub width: u32,
-}
-
-/// The params of `minimax_h3:base/video.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MinimaxH3BaseVideoGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2778,8 +2550,12 @@ pub struct MinimaxH3BaseVideoGenerateParams {
     pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fps: Option<u32>,
+    pub height: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub images: Vec<Media>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub length: Option<u32>,
+    pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2790,6 +2566,7 @@ pub struct MinimaxH3BaseVideoGenerateParams {
     pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    pub width: u32,
 }
 
 /// The components of `minimax_h3:base/video.generate`; `None` takes the default.
@@ -2844,35 +2621,17 @@ impl Request for MinimaxH3BaseVideoGenerate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MinimaxH3Ref2vaVideoGenerate {
     pub inputs: MinimaxH3Ref2vaVideoGenerateInputs,
-    #[serde(default)]
-    pub params: MinimaxH3Ref2vaVideoGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: VideoFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: MinimaxH3Ref2vaVideoGenerateComponents,
 }
 
-/// The inputs of `minimax_h3:ref2va/video.generate`.
+/// The inputs of `minimax_h3:ref2va/video.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MinimaxH3Ref2vaVideoGenerateInputs {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub audios: Vec<Media>,
-    #[serde(rename = "guideAudios", default, skip_serializing_if = "Vec::is_empty")]
-    pub guide_audios: Vec<GuideMedia>,
-    #[serde(rename = "guideImages", default, skip_serializing_if = "Vec::is_empty")]
-    pub guide_images: Vec<GuideMedia>,
-    pub height: u32,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub images: Vec<Media>,
-    pub prompt: String,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub videos: Vec<VideoInput>,
-    pub width: u32,
-}
-
-/// The params of `minimax_h3:ref2va/video.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MinimaxH3Ref2vaVideoGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2881,8 +2640,16 @@ pub struct MinimaxH3Ref2vaVideoGenerateParams {
     pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fps: Option<u32>,
+    #[serde(rename = "guideAudios", default, skip_serializing_if = "Vec::is_empty")]
+    pub guide_audios: Vec<GuideMedia>,
+    #[serde(rename = "guideImages", default, skip_serializing_if = "Vec::is_empty")]
+    pub guide_images: Vec<GuideMedia>,
+    pub height: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub images: Vec<Media>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub length: Option<u32>,
+    pub prompt: String,
     #[serde(rename = "refImageSize", skip_serializing_if = "Option::is_none")]
     pub ref_image_size: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2895,6 +2662,9 @@ pub struct MinimaxH3Ref2vaVideoGenerateParams {
     pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub videos: Vec<VideoInput>,
+    pub width: u32,
 }
 
 /// The components of `minimax_h3:ref2va/video.generate`; `None` takes the default.
@@ -2949,35 +2719,17 @@ impl Request for MinimaxH3Ref2vaVideoGenerate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MinimaxH3Ref2vaBaseVideoGenerate {
     pub inputs: MinimaxH3Ref2vaBaseVideoGenerateInputs,
-    #[serde(default)]
-    pub params: MinimaxH3Ref2vaBaseVideoGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: VideoFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: MinimaxH3Ref2vaBaseVideoGenerateComponents,
 }
 
-/// The inputs of `minimax_h3:ref2va_base/video.generate`.
+/// The inputs of `minimax_h3:ref2va_base/video.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MinimaxH3Ref2vaBaseVideoGenerateInputs {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub audios: Vec<Media>,
-    #[serde(rename = "guideAudios", default, skip_serializing_if = "Vec::is_empty")]
-    pub guide_audios: Vec<GuideMedia>,
-    #[serde(rename = "guideImages", default, skip_serializing_if = "Vec::is_empty")]
-    pub guide_images: Vec<GuideMedia>,
-    pub height: u32,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub images: Vec<Media>,
-    pub prompt: String,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub videos: Vec<VideoInput>,
-    pub width: u32,
-}
-
-/// The params of `minimax_h3:ref2va_base/video.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MinimaxH3Ref2vaBaseVideoGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2986,8 +2738,16 @@ pub struct MinimaxH3Ref2vaBaseVideoGenerateParams {
     pub eta: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fps: Option<u32>,
+    #[serde(rename = "guideAudios", default, skip_serializing_if = "Vec::is_empty")]
+    pub guide_audios: Vec<GuideMedia>,
+    #[serde(rename = "guideImages", default, skip_serializing_if = "Vec::is_empty")]
+    pub guide_images: Vec<GuideMedia>,
+    pub height: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub images: Vec<Media>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub length: Option<u32>,
+    pub prompt: String,
     #[serde(rename = "refImageSize", skip_serializing_if = "Option::is_none")]
     pub ref_image_size: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -3000,6 +2760,9 @@ pub struct MinimaxH3Ref2vaBaseVideoGenerateParams {
     pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub videos: Vec<VideoInput>,
+    pub width: u32,
 }
 
 /// The components of `minimax_h3:ref2va_base/video.generate`; `None` takes the default.
@@ -3054,29 +2817,21 @@ impl Request for MinimaxH3Ref2vaBaseVideoGenerate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MinimaxH3ImageImageEdit {
     pub inputs: MinimaxH3ImageImageEditInputs,
-    #[serde(default)]
-    pub params: MinimaxH3ImageImageEditParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: MinimaxH3ImageImageEditComponents,
 }
 
-/// The inputs of `minimax_h3_image/image.edit`.
+/// The inputs of `minimax_h3_image/image.edit`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MinimaxH3ImageImageEditInputs {
+    #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
+    pub cfg_scale: Option<f64>,
     pub height: u32,
     #[serde(default)]
     pub images: Vec<Media>,
     pub prompt: String,
-    pub width: u32,
-}
-
-/// The params of `minimax_h3_image/image.edit`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MinimaxH3ImageImageEditParams {
-    #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
-    pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -3085,6 +2840,7 @@ pub struct MinimaxH3ImageImageEditParams {
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    pub width: u32,
 }
 
 /// The components of `minimax_h3_image/image.edit`; `None` takes the default.
@@ -3127,30 +2883,23 @@ impl Request for MinimaxH3ImageImageEdit {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MinimaxMusic3AudioGenerate {
     pub inputs: MinimaxMusic3AudioGenerateInputs,
-    #[serde(default)]
-    pub params: MinimaxMusic3AudioGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: AudioFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: MinimaxMusic3AudioGenerateComponents,
 }
 
-/// The inputs of `minimax_music3/audio.generate`.
+/// The inputs of `minimax_music3/audio.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MinimaxMusic3AudioGenerateInputs {
-    pub lyrics: String,
-    pub prompt: String,
-}
-
-/// The params of `minimax_music3/audio.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MinimaxMusic3AudioGenerateParams {
     #[serde(rename = "arCfgScale", skip_serializing_if = "Option::is_none")]
     pub ar_cfg_scale: Option<f64>,
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
+    pub lyrics: String,
     #[serde(rename = "maxDuration", skip_serializing_if = "Option::is_none")]
     pub max_duration: Option<f64>,
+    pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -3228,24 +2977,17 @@ impl Request for MinimaxMusic3AudioGenerate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Moge2ImageGeometry {
     pub inputs: Moge2ImageGeometryInputs,
-    #[serde(default)]
-    pub params: Moge2ImageGeometryParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: RasterFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Moge2ImageGeometryComponents,
 }
 
-/// The inputs of `moge2/image.geometry`.
+/// The inputs of `moge2/image.geometry`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Moge2ImageGeometryInputs {
     #[serde(default)]
     pub images: Vec<Media>,
-}
-
-/// The params of `moge2/image.geometry`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Moge2ImageGeometryParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tokens: Option<u32>,
 }
@@ -3294,24 +3036,17 @@ impl Request for Moge2ImageGeometry {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Moge3ImageGeometry {
     pub inputs: Moge3ImageGeometryInputs,
-    #[serde(default)]
-    pub params: Moge3ImageGeometryParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: RasterFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Moge3ImageGeometryComponents,
 }
 
-/// The inputs of `moge3/image.geometry`.
+/// The inputs of `moge3/image.geometry`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Moge3ImageGeometryInputs {
     #[serde(default)]
     pub images: Vec<Media>,
-}
-
-/// The params of `moge3/image.geometry`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Moge3ImageGeometryParams {
     #[serde(rename = "refineSteps", skip_serializing_if = "Option::is_none")]
     pub refine_steps: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -3362,31 +3097,23 @@ impl Request for Moge3ImageGeometry {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MossImageImageGenerate {
     pub inputs: MossImageImageGenerateInputs,
-    #[serde(default)]
-    pub params: MossImageImageGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: MossImageImageGenerateComponents,
 }
 
-/// The inputs of `moss_image/image.generate`.
+/// The inputs of `moss_image/image.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MossImageImageGenerateInputs {
-    pub height: u32,
-    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
-    pub negative_prompt: Option<String>,
-    pub prompt: String,
-    pub width: u32,
-}
-
-/// The params of `moss_image/image.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MossImageImageGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub eta: Option<f64>,
+    pub height: u32,
+    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
+    pub negative_prompt: Option<String>,
+    pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -3397,6 +3124,7 @@ pub struct MossImageImageGenerateParams {
     pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    pub width: u32,
 }
 
 /// The components of `moss_image/image.generate`; `None` takes the default.
@@ -3441,29 +3169,22 @@ impl Request for MossImageImageGenerate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MossSoundeffectAudioGenerate {
     pub inputs: MossSoundeffectAudioGenerateInputs,
-    #[serde(default)]
-    pub params: MossSoundeffectAudioGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: AudioFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: MossSoundeffectAudioGenerateComponents,
 }
 
-/// The inputs of `moss_soundeffect/audio.generate`.
+/// The inputs of `moss_soundeffect/audio.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MossSoundeffectAudioGenerateInputs {
-    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
-    pub negative_prompt: Option<String>,
-    pub prompt: String,
-}
-
-/// The params of `moss_soundeffect/audio.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MossSoundeffectAudioGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub duration: Option<f64>,
+    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
+    pub negative_prompt: Option<String>,
+    pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -3508,24 +3229,17 @@ impl Request for MossSoundeffectAudioGenerate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MossTranscribeDiarizeAudioTranscribe {
     pub inputs: MossTranscribeDiarizeAudioTranscribeInputs,
-    #[serde(default)]
-    pub params: MossTranscribeDiarizeAudioTranscribeParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: TranscriptFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: MossTranscribeDiarizeAudioTranscribeComponents,
 }
 
-/// The inputs of `moss_transcribe_diarize/audio.transcribe`.
+/// The inputs of `moss_transcribe_diarize/audio.transcribe`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MossTranscribeDiarizeAudioTranscribeInputs {
     #[serde(default)]
     pub audios: Vec<Media>,
-}
-
-/// The params of `moss_transcribe_diarize/audio.transcribe`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct MossTranscribeDiarizeAudioTranscribeParams {
     #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
     pub max_tokens: Option<u32>,
 }
@@ -3566,24 +3280,18 @@ impl Request for MossTranscribeDiarizeAudioTranscribe {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct NafnetImageEnhance {
     pub inputs: NafnetImageEnhanceInputs,
-    #[serde(default)]
-    pub params: NafnetImageEnhanceParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: NafnetImageEnhanceComponents,
 }
 
-/// The inputs of `nafnet/image.enhance`.
+/// The inputs of `nafnet/image.enhance`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct NafnetImageEnhanceInputs {
     #[serde(default)]
     pub images: Vec<Media>,
 }
-
-/// The params of `nafnet/image.enhance`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct NafnetImageEnhanceParams {}
 
 /// The components of `nafnet/image.enhance`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -3621,24 +3329,18 @@ impl Request for NafnetImageEnhance {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct NafnetDeblurImageEnhance {
     pub inputs: NafnetDeblurImageEnhanceInputs,
-    #[serde(default)]
-    pub params: NafnetDeblurImageEnhanceParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: NafnetDeblurImageEnhanceComponents,
 }
 
-/// The inputs of `nafnet:deblur/image.enhance`.
+/// The inputs of `nafnet:deblur/image.enhance`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct NafnetDeblurImageEnhanceInputs {
     #[serde(default)]
     pub images: Vec<Media>,
 }
-
-/// The params of `nafnet:deblur/image.enhance`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct NafnetDeblurImageEnhanceParams {}
 
 /// The components of `nafnet:deblur/image.enhance`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -3676,24 +3378,17 @@ impl Request for NafnetDeblurImageEnhance {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Qwen3AsrAudioTranscribe {
     pub inputs: Qwen3AsrAudioTranscribeInputs,
-    #[serde(default)]
-    pub params: Qwen3AsrAudioTranscribeParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: TranscriptFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Qwen3AsrAudioTranscribeComponents,
 }
 
-/// The inputs of `qwen3_asr/audio.transcribe`.
+/// The inputs of `qwen3_asr/audio.transcribe`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Qwen3AsrAudioTranscribeInputs {
     #[serde(default)]
     pub audios: Vec<Media>,
-}
-
-/// The params of `qwen3_asr/audio.transcribe`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Qwen3AsrAudioTranscribeParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
     #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
@@ -3740,29 +3435,22 @@ impl Request for Qwen3AsrAudioTranscribe {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Qwen3TtsAudioSpeech {
     pub inputs: Qwen3TtsAudioSpeechInputs,
-    #[serde(default)]
-    pub params: Qwen3TtsAudioSpeechParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: AudioFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Qwen3TtsAudioSpeechComponents,
 }
 
-/// The inputs of `qwen3_tts/audio.speech`.
+/// The inputs of `qwen3_tts/audio.speech`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Qwen3TtsAudioSpeechInputs {
-    pub prompt: String,
-    #[serde(default)]
-    pub references: Vec<VoiceReference>,
-}
-
-/// The params of `qwen3_tts/audio.speech`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Qwen3TtsAudioSpeechParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
     #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
     pub max_tokens: Option<u32>,
+    pub prompt: String,
+    #[serde(default)]
+    pub references: Vec<VoiceReference>,
     #[serde(rename = "repetitionPenalty", skip_serializing_if = "Option::is_none")]
     pub repetition_penalty: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -3822,28 +3510,21 @@ impl Request for Qwen3TtsAudioSpeech {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Qwen3TtsVoicedesignAudioSpeech {
     pub inputs: Qwen3TtsVoicedesignAudioSpeechInputs,
-    #[serde(default)]
-    pub params: Qwen3TtsVoicedesignAudioSpeechParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: AudioFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Qwen3TtsVoicedesignAudioSpeechComponents,
 }
 
-/// The inputs of `qwen3_tts:voicedesign/audio.speech`.
+/// The inputs of `qwen3_tts:voicedesign/audio.speech`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Qwen3TtsVoicedesignAudioSpeechInputs {
     pub instruct: String,
-    pub prompt: String,
-}
-
-/// The params of `qwen3_tts:voicedesign/audio.speech`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Qwen3TtsVoicedesignAudioSpeechParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
     #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
     pub max_tokens: Option<u32>,
+    pub prompt: String,
     #[serde(rename = "repetitionPenalty", skip_serializing_if = "Option::is_none")]
     pub repetition_penalty: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -3901,35 +3582,27 @@ impl Request for Qwen3TtsVoicedesignAudioSpeech {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct QwenImage21ImageEdit {
     pub inputs: QwenImage21ImageEditInputs,
-    #[serde(default)]
-    pub params: QwenImage21ImageEditParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: QwenImage21ImageEditComponents,
 }
 
-/// The inputs of `qwen_image2_1/image.edit`.
+/// The inputs of `qwen_image2_1/image.edit`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct QwenImage21ImageEditInputs {
-    pub height: u32,
-    #[serde(default)]
-    pub images: Vec<Media>,
-    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
-    pub negative_prompt: Option<String>,
-    pub prompt: String,
-    pub width: u32,
-}
-
-/// The params of `qwen_image2_1/image.edit`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct QwenImage21ImageEditParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub alpha: Option<bool>,
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub eta: Option<f64>,
+    pub height: u32,
+    #[serde(default)]
+    pub images: Vec<Media>,
+    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
+    pub negative_prompt: Option<String>,
+    pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -3940,6 +3613,7 @@ pub struct QwenImage21ImageEditParams {
     pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    pub width: u32,
 }
 
 /// The components of `qwen_image2_1/image.edit`; `None` takes the default.
@@ -3982,33 +3656,25 @@ impl Request for QwenImage21ImageEdit {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct QwenImage21ImageGenerate {
     pub inputs: QwenImage21ImageGenerateInputs,
-    #[serde(default)]
-    pub params: QwenImage21ImageGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: QwenImage21ImageGenerateComponents,
 }
 
-/// The inputs of `qwen_image2_1/image.generate`.
+/// The inputs of `qwen_image2_1/image.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct QwenImage21ImageGenerateInputs {
-    pub height: u32,
-    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
-    pub negative_prompt: Option<String>,
-    pub prompt: String,
-    pub width: u32,
-}
-
-/// The params of `qwen_image2_1/image.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct QwenImage21ImageGenerateParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub alpha: Option<bool>,
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub eta: Option<f64>,
+    pub height: u32,
+    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
+    pub negative_prompt: Option<String>,
+    pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -4019,6 +3685,7 @@ pub struct QwenImage21ImageGenerateParams {
     pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    pub width: u32,
 }
 
 /// The components of `qwen_image2_1/image.generate`; `None` takes the default.
@@ -4061,24 +3728,18 @@ impl Request for QwenImage21ImageGenerate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RealCuganImageUpscale {
     pub inputs: RealCuganImageUpscaleInputs,
-    #[serde(default)]
-    pub params: RealCuganImageUpscaleParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: RealCuganImageUpscaleComponents,
 }
 
-/// The inputs of `real_cugan/image.upscale`.
+/// The inputs of `real_cugan/image.upscale`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RealCuganImageUpscaleInputs {
     #[serde(default)]
     pub images: Vec<Media>,
 }
-
-/// The params of `real_cugan/image.upscale`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct RealCuganImageUpscaleParams {}
 
 /// The components of `real_cugan/image.upscale`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -4116,24 +3777,18 @@ impl Request for RealCuganImageUpscale {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RealesrganImageUpscale {
     pub inputs: RealesrganImageUpscaleInputs,
-    #[serde(default)]
-    pub params: RealesrganImageUpscaleParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: RealesrganImageUpscaleComponents,
 }
 
-/// The inputs of `realesrgan/image.upscale`.
+/// The inputs of `realesrgan/image.upscale`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RealesrganImageUpscaleInputs {
     #[serde(default)]
     pub images: Vec<Media>,
 }
-
-/// The params of `realesrgan/image.upscale`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct RealesrganImageUpscaleParams {}
 
 /// The components of `realesrgan/image.upscale`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -4171,24 +3826,18 @@ impl Request for RealesrganImageUpscale {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RealesrganAnimevideov3ImageUpscale {
     pub inputs: RealesrganAnimevideov3ImageUpscaleInputs,
-    #[serde(default)]
-    pub params: RealesrganAnimevideov3ImageUpscaleParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: RealesrganAnimevideov3ImageUpscaleComponents,
 }
 
-/// The inputs of `realesrgan:animevideov3/image.upscale`.
+/// The inputs of `realesrgan:animevideov3/image.upscale`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RealesrganAnimevideov3ImageUpscaleInputs {
     #[serde(default)]
     pub images: Vec<Media>,
 }
-
-/// The params of `realesrgan:animevideov3/image.upscale`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct RealesrganAnimevideov3ImageUpscaleParams {}
 
 /// The components of `realesrgan:animevideov3/image.upscale`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -4226,28 +3875,21 @@ impl Request for RealesrganAnimevideov3ImageUpscale {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RelayVsrVideoUpscale {
     pub inputs: RelayVsrVideoUpscaleInputs,
-    #[serde(default)]
-    pub params: RelayVsrVideoUpscaleParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: VideoFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: RelayVsrVideoUpscaleComponents,
 }
 
-/// The inputs of `relay_vsr/video.upscale`.
+/// The inputs of `relay_vsr/video.upscale`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RelayVsrVideoUpscaleInputs {
-    #[serde(default)]
-    pub videos: Vec<VideoInput>,
-}
-
-/// The params of `relay_vsr/video.upscale`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct RelayVsrVideoUpscaleParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scale: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
     #[serde(rename = "windowSize", skip_serializing_if = "Option::is_none")]
     pub window_size: Option<u32>,
 }
@@ -4300,24 +3942,17 @@ impl Request for RelayVsrVideoUpscale {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RfDetrImageDetect {
     pub inputs: RfDetrImageDetectInputs,
-    #[serde(default)]
-    pub params: RfDetrImageDetectParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: DetectionsFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: RfDetrImageDetectComponents,
 }
 
-/// The inputs of `rf_detr/image.detect`.
+/// The inputs of `rf_detr/image.detect`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RfDetrImageDetectInputs {
     #[serde(default)]
     pub images: Vec<Media>,
-}
-
-/// The params of `rf_detr/image.detect`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct RfDetrImageDetectParams {
     #[serde(rename = "scoreThreshold", skip_serializing_if = "Option::is_none")]
     pub score_threshold: Option<f64>,
 }
@@ -4358,30 +3993,23 @@ impl Request for RfDetrImageDetect {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RfDetrVideoTrack {
     pub inputs: RfDetrVideoTrackInputs,
-    #[serde(default)]
-    pub params: RfDetrVideoTrackParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: TracksFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: RfDetrVideoTrackComponents,
 }
 
-/// The inputs of `rf_detr/video.track`.
+/// The inputs of `rf_detr/video.track`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RfDetrVideoTrackInputs {
-    #[serde(default)]
-    pub videos: Vec<VideoInput>,
-}
-
-/// The params of `rf_detr/video.track`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct RfDetrVideoTrackParams {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cuts: Vec<u32>,
     #[serde(rename = "maxLostFrames", skip_serializing_if = "Option::is_none")]
     pub max_lost_frames: Option<u32>,
     #[serde(rename = "scoreThreshold", skip_serializing_if = "Option::is_none")]
     pub score_threshold: Option<f64>,
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
 }
 
 /// The components of `rf_detr/video.track`; `None` takes the default.
@@ -4420,26 +4048,19 @@ impl Request for RfDetrVideoTrack {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RifeVideoInterpolate {
     pub inputs: RifeVideoInterpolateInputs,
-    #[serde(default)]
-    pub params: RifeVideoInterpolateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: VideoFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: RifeVideoInterpolateComponents,
 }
 
-/// The inputs of `rife/video.interpolate`.
+/// The inputs of `rife/video.interpolate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RifeVideoInterpolateInputs {
-    #[serde(default)]
-    pub videos: Vec<VideoInput>,
-}
-
-/// The params of `rife/video.interpolate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct RifeVideoInterpolateParams {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cuts: Vec<u32>,
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
 }
 
 /// The components of `rife/video.interpolate`; `None` takes the default.
@@ -4488,24 +4109,15 @@ impl Request for RifeVideoInterpolate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RtmwImagePose {
     pub inputs: RtmwImagePoseInputs,
-    #[serde(default)]
-    pub params: RtmwImagePoseParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: PosesFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: RtmwImagePoseComponents,
 }
 
-/// The inputs of `rtmw/image.pose`.
+/// The inputs of `rtmw/image.pose`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RtmwImagePoseInputs {
-    #[serde(default)]
-    pub images: Vec<Media>,
-}
-
-/// The params of `rtmw/image.pose`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct RtmwImagePoseParams {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub boxes: Vec<BoundingBox>,
     #[serde(rename = "drawBody", skip_serializing_if = "Option::is_none")]
@@ -4514,6 +4126,8 @@ pub struct RtmwImagePoseParams {
     pub draw_face: Option<bool>,
     #[serde(rename = "drawHands", skip_serializing_if = "Option::is_none")]
     pub draw_hands: Option<bool>,
+    #[serde(default)]
+    pub images: Vec<Media>,
     #[serde(rename = "scoreThreshold", skip_serializing_if = "Option::is_none")]
     pub score_threshold: Option<f64>,
 }
@@ -4556,26 +4170,19 @@ impl Request for RtmwImagePose {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SamImageSegment {
     pub inputs: SamImageSegmentInputs,
-    #[serde(default)]
-    pub params: SamImageSegmentParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: SamImageSegmentComponents,
 }
 
-/// The inputs of `sam/image.segment`.
+/// The inputs of `sam/image.segment`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SamImageSegmentInputs {
-    #[serde(default)]
-    pub images: Vec<Media>,
-}
-
-/// The params of `sam/image.segment`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct SamImageSegmentParams {
     #[serde(rename = "box", skip_serializing_if = "Option::is_none")]
     pub bounding_box: Option<BoundingBox>,
+    #[serde(default)]
+    pub images: Vec<Media>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub points: Vec<Point>,
 }
@@ -4616,26 +4223,19 @@ impl Request for SamImageSegment {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Sam21ImageSegment {
     pub inputs: Sam21ImageSegmentInputs,
-    #[serde(default)]
-    pub params: Sam21ImageSegmentParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Sam21ImageSegmentComponents,
 }
 
-/// The inputs of `sam2_1/image.segment`.
+/// The inputs of `sam2_1/image.segment`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Sam21ImageSegmentInputs {
-    #[serde(default)]
-    pub images: Vec<Media>,
-}
-
-/// The params of `sam2_1/image.segment`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Sam21ImageSegmentParams {
     #[serde(rename = "box", skip_serializing_if = "Option::is_none")]
     pub bounding_box: Option<BoundingBox>,
+    #[serde(default)]
+    pub images: Vec<Media>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub points: Vec<Point>,
 }
@@ -4676,28 +4276,21 @@ impl Request for Sam21ImageSegment {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Sam21VideoSegment {
     pub inputs: Sam21VideoSegmentInputs,
-    #[serde(default)]
-    pub params: Sam21VideoSegmentParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: VideoFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Sam21VideoSegmentComponents,
 }
 
-/// The inputs of `sam2_1/video.segment`.
+/// The inputs of `sam2_1/video.segment`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Sam21VideoSegmentInputs {
-    #[serde(default)]
-    pub videos: Vec<VideoInput>,
-}
-
-/// The params of `sam2_1/video.segment`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Sam21VideoSegmentParams {
     #[serde(rename = "box", skip_serializing_if = "Option::is_none")]
     pub bounding_box: Option<BoundingBox>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub points: Vec<Point>,
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
 }
 
 /// The components of `sam2_1/video.segment`; `None` takes the default.
@@ -4743,25 +4336,18 @@ impl Request for Sam21VideoSegment {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Sam3ImageSegment {
     pub inputs: Sam3ImageSegmentInputs,
-    #[serde(default)]
-    pub params: Sam3ImageSegmentParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: DetectionsFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Sam3ImageSegmentComponents,
 }
 
-/// The inputs of `sam3/image.segment`.
+/// The inputs of `sam3/image.segment`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Sam3ImageSegmentInputs {
     #[serde(default)]
     pub images: Vec<Media>,
     pub prompt: String,
-}
-
-/// The params of `sam3/image.segment`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Sam3ImageSegmentParams {
     #[serde(rename = "scoreThreshold", skip_serializing_if = "Option::is_none")]
     pub score_threshold: Option<f64>,
 }
@@ -4804,25 +4390,18 @@ impl Request for Sam3ImageSegment {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Sam31ImageSegment {
     pub inputs: Sam31ImageSegmentInputs,
-    #[serde(default)]
-    pub params: Sam31ImageSegmentParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: DetectionsFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Sam31ImageSegmentComponents,
 }
 
-/// The inputs of `sam3_1/image.segment`.
+/// The inputs of `sam3_1/image.segment`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Sam31ImageSegmentInputs {
     #[serde(default)]
     pub images: Vec<Media>,
     pub prompt: String,
-}
-
-/// The params of `sam3_1/image.segment`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Sam31ImageSegmentParams {
     #[serde(rename = "scoreThreshold", skip_serializing_if = "Option::is_none")]
     pub score_threshold: Option<f64>,
 }
@@ -4865,31 +4444,24 @@ impl Request for Sam31ImageSegment {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Sam31VideoSegment {
     pub inputs: Sam31VideoSegmentInputs,
-    #[serde(default)]
-    pub params: Sam31VideoSegmentParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: VideoFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Sam31VideoSegmentComponents,
 }
 
-/// The inputs of `sam3_1/video.segment`.
+/// The inputs of `sam3_1/video.segment`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Sam31VideoSegmentInputs {
-    pub prompt: String,
-    #[serde(default)]
-    pub videos: Vec<VideoInput>,
-}
-
-/// The params of `sam3_1/video.segment`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Sam31VideoSegmentParams {
     #[serde(rename = "memoryHistory", skip_serializing_if = "Option::is_none")]
     pub memory_history: Option<u32>,
     #[serde(rename = "pointerHistory", skip_serializing_if = "Option::is_none")]
     pub pointer_history: Option<u32>,
+    pub prompt: String,
     #[serde(rename = "scoreThreshold", skip_serializing_if = "Option::is_none")]
     pub score_threshold: Option<f64>,
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
 }
 
 /// The components of `sam3_1/video.segment`; `None` takes the default.
@@ -4937,30 +4509,23 @@ impl Request for Sam31VideoSegment {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Seedvr2VideoUpscale {
     pub inputs: Seedvr2VideoUpscaleInputs,
-    #[serde(default)]
-    pub params: Seedvr2VideoUpscaleParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: VideoFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Seedvr2VideoUpscaleComponents,
 }
 
-/// The inputs of `seedvr2/video.upscale`.
+/// The inputs of `seedvr2/video.upscale`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Seedvr2VideoUpscaleInputs {
-    #[serde(default)]
-    pub videos: Vec<VideoInput>,
-}
-
-/// The params of `seedvr2/video.upscale`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Seedvr2VideoUpscaleParams {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub resolution: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(rename = "temporalChunkSize", skip_serializing_if = "Option::is_none")]
     pub temporal_chunk_size: Option<u32>,
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
 }
 
 /// The components of `seedvr2/video.upscale`; `None` takes the default.
@@ -5011,24 +4576,18 @@ impl Request for Seedvr2VideoUpscale {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SidonAudioEnhance {
     pub inputs: SidonAudioEnhanceInputs,
-    #[serde(default)]
-    pub params: SidonAudioEnhanceParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: AudioFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: SidonAudioEnhanceComponents,
 }
 
-/// The inputs of `sidon/audio.enhance`.
+/// The inputs of `sidon/audio.enhance`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SidonAudioEnhanceInputs {
     #[serde(default)]
     pub audios: Vec<Media>,
 }
-
-/// The params of `sidon/audio.enhance`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct SidonAudioEnhanceParams {}
 
 /// The components of `sidon/audio.enhance`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -5066,24 +4625,18 @@ impl Request for SidonAudioEnhance {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Siglip2ImageEmbed {
     pub inputs: Siglip2ImageEmbedInputs,
-    #[serde(default)]
-    pub params: Siglip2ImageEmbedParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: EmbeddingFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Siglip2ImageEmbedComponents,
 }
 
-/// The inputs of `siglip2/image.embed`.
+/// The inputs of `siglip2/image.embed`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Siglip2ImageEmbedInputs {
     #[serde(default)]
     pub images: Vec<Media>,
 }
-
-/// The params of `siglip2/image.embed`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Siglip2ImageEmbedParams {}
 
 /// The components of `siglip2/image.embed`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -5121,23 +4674,17 @@ impl Request for Siglip2ImageEmbed {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Siglip2TextEmbed {
     pub inputs: Siglip2TextEmbedInputs,
-    #[serde(default)]
-    pub params: Siglip2TextEmbedParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: EmbeddingFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Siglip2TextEmbedComponents,
 }
 
-/// The inputs of `siglip2/text.embed`.
+/// The inputs of `siglip2/text.embed`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Siglip2TextEmbedInputs {
     pub prompt: String,
 }
-
-/// The params of `siglip2/text.embed`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Siglip2TextEmbedParams {}
 
 /// The components of `siglip2/text.embed`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -5175,31 +4722,24 @@ impl Request for Siglip2TextEmbed {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct StableAudioAudioGenerate {
     pub inputs: StableAudioAudioGenerateInputs,
-    #[serde(default)]
-    pub params: StableAudioAudioGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: AudioFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: StableAudioAudioGenerateComponents,
 }
 
-/// The inputs of `stable_audio/audio.generate`.
+/// The inputs of `stable_audio/audio.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct StableAudioAudioGenerateInputs {
-    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
-    pub negative_prompt: Option<String>,
-    pub prompt: String,
-}
-
-/// The params of `stable_audio/audio.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct StableAudioAudioGenerateParams {
     #[serde(rename = "apgScale", skip_serializing_if = "Option::is_none")]
     pub apg_scale: Option<f64>,
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub duration: Option<f64>,
+    #[serde(rename = "negativePrompt", skip_serializing_if = "Option::is_none")]
+    pub negative_prompt: Option<String>,
+    pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -5244,26 +4784,19 @@ impl Request for StableAudioAudioGenerate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Transnet2VideoShots {
     pub inputs: Transnet2VideoShotsInputs,
-    #[serde(default)]
-    pub params: Transnet2VideoShotsParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ShotsFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Transnet2VideoShotsComponents,
 }
 
-/// The inputs of `transnet2/video.shots`.
+/// The inputs of `transnet2/video.shots`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Transnet2VideoShotsInputs {
-    #[serde(default)]
-    pub videos: Vec<VideoInput>,
-}
-
-/// The params of `transnet2/video.shots`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Transnet2VideoShotsParams {
     #[serde(rename = "scoreThreshold", skip_serializing_if = "Option::is_none")]
     pub score_threshold: Option<f64>,
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
 }
 
 /// The components of `transnet2/video.shots`; `None` takes the default.
@@ -5302,26 +4835,19 @@ impl Request for Transnet2VideoShots {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct VideoDepthAnythingVideoGeometry {
     pub inputs: VideoDepthAnythingVideoGeometryInputs,
-    #[serde(default)]
-    pub params: VideoDepthAnythingVideoGeometryParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: VideoFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: VideoDepthAnythingVideoGeometryComponents,
 }
 
-/// The inputs of `video_depth_anything/video.geometry`.
+/// The inputs of `video_depth_anything/video.geometry`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct VideoDepthAnythingVideoGeometryInputs {
-    #[serde(default)]
-    pub videos: Vec<VideoInput>,
-}
-
-/// The params of `video_depth_anything/video.geometry`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct VideoDepthAnythingVideoGeometryParams {
     #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
     pub input_size: Option<u32>,
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
 }
 
 /// The components of `video_depth_anything/video.geometry`; `None` takes the default.
@@ -5370,26 +4896,19 @@ impl Request for VideoDepthAnythingVideoGeometry {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct VideoDepthAnythingMetricVideoGeometry {
     pub inputs: VideoDepthAnythingMetricVideoGeometryInputs,
-    #[serde(default)]
-    pub params: VideoDepthAnythingMetricVideoGeometryParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: VideoFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: VideoDepthAnythingMetricVideoGeometryComponents,
 }
 
-/// The inputs of `video_depth_anything:metric/video.geometry`.
+/// The inputs of `video_depth_anything:metric/video.geometry`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct VideoDepthAnythingMetricVideoGeometryInputs {
-    #[serde(default)]
-    pub videos: Vec<VideoInput>,
-}
-
-/// The params of `video_depth_anything:metric/video.geometry`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct VideoDepthAnythingMetricVideoGeometryParams {
     #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
     pub input_size: Option<u32>,
+    #[serde(default)]
+    pub videos: Vec<VideoInput>,
 }
 
 /// The components of `video_depth_anything:metric/video.geometry`; `None` takes the default.
@@ -5438,24 +4957,18 @@ impl Request for VideoDepthAnythingMetricVideoGeometry {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct VideomaeVideoClassify {
     pub inputs: VideomaeVideoClassifyInputs,
-    #[serde(default)]
-    pub params: VideomaeVideoClassifyParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ClassesFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: VideomaeVideoClassifyComponents,
 }
 
-/// The inputs of `videomae/video.classify`.
+/// The inputs of `videomae/video.classify`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct VideomaeVideoClassifyInputs {
     #[serde(default)]
     pub videos: Vec<VideoInput>,
 }
-
-/// The params of `videomae/video.classify`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct VideomaeVideoClassifyParams {}
 
 /// The components of `videomae/video.classify`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -5493,23 +5006,17 @@ impl Request for VideomaeVideoClassify {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct VideoprismTextEmbed {
     pub inputs: VideoprismTextEmbedInputs,
-    #[serde(default)]
-    pub params: VideoprismTextEmbedParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: EmbeddingFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: VideoprismTextEmbedComponents,
 }
 
-/// The inputs of `videoprism/text.embed`.
+/// The inputs of `videoprism/text.embed`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct VideoprismTextEmbedInputs {
     pub prompt: String,
 }
-
-/// The params of `videoprism/text.embed`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct VideoprismTextEmbedParams {}
 
 /// The components of `videoprism/text.embed`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -5547,24 +5054,18 @@ impl Request for VideoprismTextEmbed {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct VideoprismVideoEmbed {
     pub inputs: VideoprismVideoEmbedInputs,
-    #[serde(default)]
-    pub params: VideoprismVideoEmbedParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: EmbeddingFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: VideoprismVideoEmbedComponents,
 }
 
-/// The inputs of `videoprism/video.embed`.
+/// The inputs of `videoprism/video.embed`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct VideoprismVideoEmbedInputs {
     #[serde(default)]
     pub videos: Vec<VideoInput>,
 }
-
-/// The params of `videoprism/video.embed`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct VideoprismVideoEmbedParams {}
 
 /// The components of `videoprism/video.embed`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -5602,28 +5103,21 @@ impl Request for VideoprismVideoEmbed {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct VitmatteImageMatte {
     pub inputs: VitmatteImageMatteInputs,
-    #[serde(default)]
-    pub params: VitmatteImageMatteParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: VitmatteImageMatteComponents,
 }
 
-/// The inputs of `vitmatte/image.matte`.
+/// The inputs of `vitmatte/image.matte`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct VitmatteImageMatteInputs {
     #[serde(default)]
     pub images: Vec<Media>,
-    #[serde(default)]
-    pub masks: Vec<Media>,
-}
-
-/// The params of `vitmatte/image.matte`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct VitmatteImageMatteParams {
     #[serde(rename = "inputSize", skip_serializing_if = "Option::is_none")]
     pub input_size: Option<u32>,
+    #[serde(default)]
+    pub masks: Vec<Media>,
     #[serde(rename = "trimapRadius", skip_serializing_if = "Option::is_none")]
     pub trimap_radius: Option<u32>,
 }
@@ -5666,24 +5160,18 @@ impl Request for VitmatteImageMatte {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct VoiceIsolatorAudioEnhance {
     pub inputs: VoiceIsolatorAudioEnhanceInputs,
-    #[serde(default)]
-    pub params: VoiceIsolatorAudioEnhanceParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: AudioFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: VoiceIsolatorAudioEnhanceComponents,
 }
 
-/// The inputs of `voice_isolator/audio.enhance`.
+/// The inputs of `voice_isolator/audio.enhance`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct VoiceIsolatorAudioEnhanceInputs {
     #[serde(default)]
     pub audios: Vec<Media>,
 }
-
-/// The params of `voice_isolator/audio.enhance`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct VoiceIsolatorAudioEnhanceParams {}
 
 /// The components of `voice_isolator/audio.enhance`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -5721,31 +5209,24 @@ impl Request for VoiceIsolatorAudioEnhance {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Voxcpm2AudioSpeech {
     pub inputs: Voxcpm2AudioSpeechInputs,
-    #[serde(default)]
-    pub params: Voxcpm2AudioSpeechParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: AudioFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Voxcpm2AudioSpeechComponents,
 }
 
-/// The inputs of `voxcpm2/audio.speech`.
+/// The inputs of `voxcpm2/audio.speech`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Voxcpm2AudioSpeechInputs {
+    #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
+    pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub instruct: Option<String>,
+    #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
+    pub max_tokens: Option<u32>,
     pub prompt: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub references: Vec<VoiceReference>,
-}
-
-/// The params of `voxcpm2/audio.speech`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Voxcpm2AudioSpeechParams {
-    #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
-    pub cfg_scale: Option<f64>,
-    #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
-    pub max_tokens: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -5788,24 +5269,15 @@ impl Request for Voxcpm2AudioSpeech {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Yue2AudioGenerate {
     pub inputs: Yue2AudioGenerateInputs,
-    #[serde(default)]
-    pub params: Yue2AudioGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: AudioFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Yue2AudioGenerateComponents,
 }
 
-/// The inputs of `yue2/audio.generate`.
+/// The inputs of `yue2/audio.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Yue2AudioGenerateInputs {
-    pub lyrics: String,
-    pub prompt: String,
-}
-
-/// The params of `yue2/audio.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Yue2AudioGenerateParams {
     #[serde(
         rename = "abcRepetitionPenalty",
         skip_serializing_if = "Option::is_none"
@@ -5821,12 +5293,14 @@ pub struct Yue2AudioGenerateParams {
     pub bpm: Option<u32>,
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
+    pub lyrics: String,
     #[serde(rename = "lyricsCfgScale", skip_serializing_if = "Option::is_none")]
     pub lyrics_cfg_scale: Option<f64>,
     #[serde(rename = "maxDuration", skip_serializing_if = "Option::is_none")]
     pub max_duration: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mode: Option<String>,
+    pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(
@@ -5893,24 +5367,17 @@ impl Request for Yue2AudioGenerate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct YunetImageDetect {
     pub inputs: YunetImageDetectInputs,
-    #[serde(default)]
-    pub params: YunetImageDetectParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: FacesFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: YunetImageDetectComponents,
 }
 
-/// The inputs of `yunet/image.detect`.
+/// The inputs of `yunet/image.detect`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct YunetImageDetectInputs {
     #[serde(default)]
     pub images: Vec<Media>,
-}
-
-/// The params of `yunet/image.detect`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct YunetImageDetectParams {
     #[serde(rename = "scoreThreshold", skip_serializing_if = "Option::is_none")]
     pub score_threshold: Option<f64>,
 }
@@ -5951,29 +5418,21 @@ impl Request for YunetImageDetect {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct ZImageImageGenerate {
     pub inputs: ZImageImageGenerateInputs,
-    #[serde(default)]
-    pub params: ZImageImageGenerateParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: ImageFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: ZImageImageGenerateComponents,
 }
 
-/// The inputs of `z_image/image.generate`.
+/// The inputs of `z_image/image.generate`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct ZImageImageGenerateInputs {
-    pub height: u32,
-    pub prompt: String,
-    pub width: u32,
-}
-
-/// The params of `z_image/image.generate`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct ZImageImageGenerateParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub eta: Option<f64>,
+    pub height: u32,
+    pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sampler: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -5984,6 +5443,7 @@ pub struct ZImageImageGenerateParams {
     pub shift: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+    pub width: u32,
 }
 
 /// The components of `z_image/image.generate`; `None` takes the default.
@@ -6026,25 +5486,15 @@ impl Request for ZImageImageGenerate {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Zonos2AudioSpeech {
     pub inputs: Zonos2AudioSpeechInputs,
-    #[serde(default)]
-    pub params: Zonos2AudioSpeechParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: AudioFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Zonos2AudioSpeechComponents,
 }
 
-/// The inputs of `zonos2/audio.speech`.
+/// The inputs of `zonos2/audio.speech`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Zonos2AudioSpeechInputs {
-    pub prompt: String,
-    #[serde(default)]
-    pub references: Vec<VoiceReference>,
-}
-
-/// The params of `zonos2/audio.speech`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Zonos2AudioSpeechParams {
     #[serde(rename = "accurateMode", skip_serializing_if = "Option::is_none")]
     pub accurate_mode: Option<bool>,
     #[serde(
@@ -6056,6 +5506,9 @@ pub struct Zonos2AudioSpeechParams {
     pub max_tokens: Option<u32>,
     #[serde(rename = "minP", skip_serializing_if = "Option::is_none")]
     pub min_p: Option<f64>,
+    pub prompt: String,
+    #[serde(default)]
+    pub references: Vec<VoiceReference>,
     #[serde(
         rename = "repetitionCodebooks",
         skip_serializing_if = "Option::is_none"
@@ -6117,25 +5570,15 @@ impl Request for Zonos2AudioSpeech {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Zonos3AudioSpeech {
     pub inputs: Zonos3AudioSpeechInputs,
-    #[serde(default)]
-    pub params: Zonos3AudioSpeechParams,
     #[serde(default, skip_serializing_if = "is_default")]
     pub formats: AudioFormats,
     #[serde(default, skip_serializing_if = "is_default")]
     pub components: Zonos3AudioSpeechComponents,
 }
 
-/// The inputs of `zonos3/audio.speech`.
+/// The inputs of `zonos3/audio.speech`; `None` takes the default.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Zonos3AudioSpeechInputs {
-    pub prompt: String,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub references: Vec<VoiceReference>,
-}
-
-/// The params of `zonos3/audio.speech`; `None` takes the default.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Zonos3AudioSpeechParams {
     #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
     pub cfg_scale: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -6148,6 +5591,9 @@ pub struct Zonos3AudioSpeechParams {
     pub max_tokens: Option<u32>,
     #[serde(rename = "minP", skip_serializing_if = "Option::is_none")]
     pub min_p: Option<f64>,
+    pub prompt: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub references: Vec<VoiceReference>,
     #[serde(
         rename = "repetitionCodebooks",
         skip_serializing_if = "Option::is_none"

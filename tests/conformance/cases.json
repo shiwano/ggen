@@ -6,9 +6,7 @@
       "inputs": {
         "prompt": "A white ceramic teapot.",
         "width": 256,
-        "height": 272
-      },
-      "params": {
+        "height": 272,
         "seed": 1234567,
         "steps": 3
       },
@@ -22,7 +20,7 @@
           }
         },
         "request": {
-          "params": {
+          "inputs": {
             "seed": 1234567,
             "steps": 3
           }
@@ -35,9 +33,7 @@
       "inputs": {
         "prompt": "A white ceramic teapot.",
         "width": 256,
-        "height": 256
-      },
-      "params": {
+        "height": 256,
         "seed": 1,
         "steps": 40
       },
@@ -56,9 +52,7 @@
       "inputs": {
         "prompt": "A white ceramic teapot.",
         "width": 256,
-        "height": 256
-      },
-      "params": {
+        "height": 256,
         "steps": 1
       },
       "expect": {
@@ -68,7 +62,7 @@
           }
         },
         "request": {
-          "params": {
+          "inputs": {
             "seed": {
               "$type": "integer"
             }
@@ -82,9 +76,7 @@
       "inputs": {
         "prompt": "A white ceramic teapot.",
         "width": 256,
-        "height": 256
-      },
-      "params": {
+        "height": 256,
         "steps": 1
       },
       "id": "",
@@ -154,9 +146,7 @@
           {
             "$media": "voice.wav"
           }
-        ]
-      },
-      "params": {
+        ],
         "language": "ja"
       },
       "expect": {
@@ -196,7 +186,6 @@
           }
         ]
       },
-      "params": {},
       "expect": {
         "outputs": {
           "beats": {
@@ -229,7 +218,6 @@
           }
         ]
       },
-      "params": {},
       "expect": {
         "outputs": {
           "depth": {
@@ -304,7 +292,6 @@
           }
         ]
       },
-      "params": {},
       "expect": {
         "outputs": {
           "embedding": {
@@ -331,7 +318,6 @@
           }
         ]
       },
-      "params": {},
       "expect": {
         "outputs": {
           "detections": {
@@ -373,9 +359,7 @@
           {
             "$media": "teapot.png"
           }
-        ]
-      },
-      "params": {
+        ],
         "scoreThreshold": 0.9
       },
       "expect": {
@@ -414,7 +398,6 @@
           }
         ]
       },
-      "params": {},
       "expect": {
         "outputs": {
           "shots": {
@@ -455,7 +438,6 @@
           }
         ]
       },
-      "params": {},
       "expect": {
         "outputs": {
           "video": {
@@ -487,7 +469,6 @@
           }
         ]
       },
-      "params": {},
       "formats": {
         "raster": "f32"
       },
@@ -527,7 +508,6 @@
         ],
         "prompt": "cup"
       },
-      "params": {},
       "expect": {
         "outputs": {
           "video": {
@@ -621,7 +601,6 @@
         ],
         "prompt": "cup"
       },
-      "params": {},
       "formats": {
         "image": "png",
         "frame": 1
@@ -717,9 +696,7 @@
               }
             ]
           }
-        ]
-      },
-      "params": {
+        ],
         "cuts": [
           2
         ]
@@ -829,9 +806,7 @@
           {
             "$media": "teapot.png"
           }
-        ]
-      },
-      "params": {
+        ],
         "boxes": [
           {
             "x0": 0,
@@ -902,9 +877,7 @@
           {
             "$media": "teapot.png"
           }
-        ]
-      },
-      "params": {
+        ],
         "scoreThreshold": 0.7
       },
       "expect": {
@@ -961,7 +934,6 @@
           }
         ]
       },
-      "params": {},
       "expect": {
         "outputs": {
           "caption": {
@@ -992,7 +964,6 @@
           }
         ]
       },
-      "params": {},
       "expect": {
         "outputs": {
           "classes": {
@@ -1042,7 +1013,6 @@
           }
         ]
       },
-      "params": {},
       "expect": {
         "outputs": {
           "trajectories": {
@@ -1103,7 +1073,6 @@
           }
         ]
       },
-      "params": {},
       "expect": {
         "outputs": {
           "depth": {
@@ -1243,9 +1212,7 @@
               }
             ]
           }
-        ]
-      },
-      "params": {
+        ],
         "cuts": [
           2,
           3
@@ -1261,7 +1228,7 @@
           }
         },
         "request": {
-          "params": {
+          "inputs": {
             "cuts": [
               2,
               3
@@ -1281,7 +1248,6 @@
         ],
         "prompt": "teapot"
       },
-      "params": {},
       "expect": {
         "outputs": {
           "detections": {
@@ -1331,9 +1297,7 @@
             "$media": "teapot.png"
           }
         ],
-        "prompt": "teapot"
-      },
-      "params": {
+        "prompt": "teapot",
         "scoreThreshold": 0.9
       },
       "expect": {
@@ -1358,7 +1322,6 @@
           }
         ]
       },
-      "params": {},
       "expect": {
         "outputs": {
           "image": {
@@ -1378,9 +1341,7 @@
           {
             "$media": "teapot.png"
           }
-        ]
-      },
-      "params": {
+        ],
         "points": [
           {
             "x": 24,
@@ -1409,7 +1370,7 @@
           }
         },
         "request": {
-          "params": {
+          "inputs": {
             "points": [
               {
                 "x": 24,
@@ -1441,7 +1402,6 @@
           }
         ]
       },
-      "params": {},
       "expect": {
         "outputs": {
           "transcript": {
@@ -1480,9 +1440,7 @@
           }
         ],
         "width": 64,
-        "height": 64
-      },
-      "params": {
+        "height": 64,
         "length": 9,
         "steps": 8
       },
@@ -1509,9 +1467,7 @@
       "inputs": {
         "prompt": "Steam rises from the spout.",
         "width": 64,
-        "height": 64
-      },
-      "params": {
+        "height": 64,
         "length": 9,
         "steps": 8
       },
@@ -1536,9 +1492,7 @@
       "inputs": {
         "prompt": "Steam rises from the spout.",
         "width": 64,
-        "height": 64
-      },
-      "params": {
+        "height": 64,
         "length": 9,
         "steps": 8
       },
@@ -1563,9 +1517,7 @@
       "inputs": {
         "prompt": "Steam rises from the spout.",
         "width": 64,
-        "height": 64
-      },
-      "params": {
+        "height": 64,
         "length": 9,
         "steps": 8
       },
@@ -1606,9 +1558,7 @@
       "inputs": {
         "prompt": "Steam rises from the spout.",
         "width": 64,
-        "height": 64
-      },
-      "params": {
+        "height": 64,
         "length": 9,
         "steps": 8
       },
@@ -1630,9 +1580,7 @@
       "inputs": {
         "prompt": "fail:out of luck",
         "width": 256,
-        "height": 256
-      },
-      "params": {
+        "height": 256,
         "steps": 2
       },
       "expect": {
@@ -1670,9 +1618,7 @@
           }
         ],
         "width": 64,
-        "height": 64
-      },
-      "params": {
+        "height": 64,
         "length": 9,
         "steps": 8
       },
@@ -1700,9 +1646,7 @@
           }
         ],
         "width": 64,
-        "height": 64
-      },
-      "params": {
+        "height": 64,
         "length": 9,
         "steps": 8
       },
@@ -1770,9 +1714,7 @@
       "name": "cancel",
       "kind": "stable_audio/audio.generate",
       "inputs": {
-        "prompt": "Rain on a tin roof."
-      },
-      "params": {
+        "prompt": "Rain on a tin roof.",
         "steps": 1000
       },
       "cancel": "onProgress",

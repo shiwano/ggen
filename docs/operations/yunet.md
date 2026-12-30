@@ -40,15 +40,10 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.12.0 (cuda), 2026-12
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description |
-| -------- | --------- | -------- | ------- | ----------- | ----------- |
-| `images` | `image[]` | yes      |         | 1 items     |             |
-
-### Params
-
-| Name             | Type     | Required | Default | Constraints | Description                                                                                        |
-| ---------------- | -------- | -------- | ------- | ----------- | -------------------------------------------------------------------------------------------------- |
-| `scoreThreshold` | `number` |          | `0.9`   | 0–1         | Faces with a lower score are left out. A lower threshold also finds small and partly hidden faces. |
+| Name             | Type      | Required | Default | Constraints | Description                                                                                        |
+| ---------------- | --------- | -------- | ------- | ----------- | -------------------------------------------------------------------------------------------------- |
+| `images`         | `image[]` | yes      |         | 1 items     |                                                                                                    |
+| `scoreThreshold` | `number`  |          | `0.9`   | 0–1         | Faces with a lower score are left out. A lower threshold also finds small and partly hidden faces. |
 
 ### Outputs
 

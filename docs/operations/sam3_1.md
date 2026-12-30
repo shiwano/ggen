@@ -42,16 +42,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description                                                              |
-| -------- | --------- | -------- | ------- | ----------- | ------------------------------------------------------------------------ |
-| `images` | `image[]` | yes      |         | 1 items     |                                                                          |
-| `prompt` | `string`  | yes      |         | not blank   | The objects to find, as one English noun phrase of up to 30 CLIP tokens. |
-
-### Params
-
-| Name             | Type     | Required | Default | Constraints | Description                                                                                      |
-| ---------------- | -------- | -------- | ------- | ----------- | ------------------------------------------------------------------------------------------------ |
-| `scoreThreshold` | `number` |          | `0.5`   | 0–1         | Only detections with a higher score are returned, up to 200, with their masks in the same order. |
+| Name             | Type      | Required | Default | Constraints | Description                                                                                      |
+| ---------------- | --------- | -------- | ------- | ----------- | ------------------------------------------------------------------------------------------------ |
+| `images`         | `image[]` | yes      |         | 1 items     |                                                                                                  |
+| `prompt`         | `string`  | yes      |         | not blank   | The objects to find, as one English noun phrase of up to 30 CLIP tokens.                         |
+| `scoreThreshold` | `number`  |          | `0.5`   | 0–1         | Only detections with a higher score are returned, up to 200, with their masks in the same order. |
 
 ### Outputs
 
@@ -100,18 +95,13 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| -------- | --------- | -------- | ------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prompt` | `string`  | yes      |         | not blank   | The objects to follow, as one English noun phrase of up to 30 CLIP tokens. It is their `label`.                                                                                                                                                                                                                                                                                                                                                                                   |
-| `videos` | `video[]` | yes      |         | 1 items     | Up to 32 objects are followed at a time, in a video of up to 2147483648 pixels in all its frames: about 1035 at 1920x1080. Only an object found in three consecutive frames is returned, so none is in a shorter video. `images` and `image` hold the `id` of the object in `tracks` at every pixel, and 0 where there is none, for up to 255 objects in all; `video` is white where there is an object and black elsewhere. The `score` of an object is the same in every frame. |
-
-### Params
-
-| Name             | Type      | Required | Default | Constraints | Description                                                                                         |
-| ---------------- | --------- | -------- | ------- | ----------- | --------------------------------------------------------------------------------------------------- |
-| `memoryHistory`  | `integer` |          | `7`     | 1–7         | Recent frames whose masks guide the tracking, at most pointerHistory.                               |
-| `pointerHistory` | `integer` |          | `16`    | 1–16        | Recent frames whose object features guide the tracking.                                             |
-| `scoreThreshold` | `number`  |          | `0.4`   | 0–1         | Only detections with a higher score are followed. A new object also needs a score of at least 0.65. |
+| Name             | Type      | Required | Default | Constraints | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------- | --------- | -------- | ------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `memoryHistory`  | `integer` |          | `7`     | 1–7         | Recent frames whose masks guide the tracking, at most pointerHistory.                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `pointerHistory` | `integer` |          | `16`    | 1–16        | Recent frames whose object features guide the tracking.                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `prompt`         | `string`  | yes      |         | not blank   | The objects to follow, as one English noun phrase of up to 30 CLIP tokens. It is their `label`.                                                                                                                                                                                                                                                                                                                                                                                   |
+| `scoreThreshold` | `number`  |          | `0.4`   | 0–1         | Only detections with a higher score are followed. A new object also needs a score of at least 0.65.                                                                                                                                                                                                                                                                                                                                                                               |
+| `videos`         | `video[]` | yes      |         | 1 items     | Up to 32 objects are followed at a time, in a video of up to 2147483648 pixels in all its frames: about 1035 at 1920x1080. Only an object found in three consecutive frames is returned, so none is in a shorter video. `images` and `image` hold the `id` of the object in `tracks` at every pixel, and 0 where there is none, for up to 255 objects in all; `video` is white where there is an object and black elsewhere. The `score` of an object is the same in every frame. |
 
 ### Outputs
 

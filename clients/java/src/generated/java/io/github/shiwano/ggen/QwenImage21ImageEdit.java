@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code qwen_image2_1/image.edit}. */
 public final class QwenImage21ImageEdit extends GGenRequest<QwenImage21ImageEdit.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenImageFormats formats;
   private Components components;
 
@@ -23,17 +22,6 @@ public final class QwenImage21ImageEdit extends GGenRequest<QwenImage21ImageEdit
   /** Sets the inputs. */
   public QwenImage21ImageEdit inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public QwenImage21ImageEdit params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -71,16 +59,57 @@ public final class QwenImage21ImageEdit extends GGenRequest<QwenImage21ImageEdit
         Json.convert(result.request(), QwenImage21ImageEdit.class));
   }
 
-  /** The inputs of {@code qwen_image2_1/image.edit}. */
+  /** The inputs of {@code qwen_image2_1/image.edit}; null takes the default. */
   public static final class Inputs {
+    private Boolean alpha;
+    private Double cfgScale;
+    private Double eta;
     private Integer height;
     private List<GGenMedia> images;
     private String negativePrompt;
     private String prompt;
+    private String sampler;
+    private String scheduler;
+    private Long seed;
+    private Double shift;
+    private Integer steps;
     private Integer width;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code alpha}, or null. */
+    public Boolean alpha() {
+      return alpha;
+    }
+
+    /** Sets {@code alpha}. */
+    public Inputs alpha(boolean alpha) {
+      this.alpha = alpha;
+      return this;
+    }
+
+    /** The value of {@code cfgScale}, or null. */
+    public Double cfgScale() {
+      return cfgScale;
+    }
+
+    /** Sets {@code cfgScale}. */
+    public Inputs cfgScale(double cfgScale) {
+      this.cfgScale = cfgScale;
+      return this;
+    }
+
+    /** The value of {@code eta}, or null. */
+    public Double eta() {
+      return eta;
+    }
+
+    /** Sets {@code eta}. */
+    public Inputs eta(double eta) {
+      this.eta = eta;
+      return this;
+    }
 
     /** The value of {@code height}, or null. */
     public Integer height() {
@@ -138,72 +167,13 @@ public final class QwenImage21ImageEdit extends GGenRequest<QwenImage21ImageEdit
       return this;
     }
 
-    /** The value of {@code width}, or null. */
-    public Integer width() {
-      return width;
-    }
-
-    /** Sets {@code width}. */
-    public Inputs width(int width) {
-      this.width = width;
-      return this;
-    }
-  }
-
-  /** The params of {@code qwen_image2_1/image.edit}; null takes the default. */
-  public static final class Params {
-    private Boolean alpha;
-    private Double cfgScale;
-    private Double eta;
-    private String sampler;
-    private String scheduler;
-    private Long seed;
-    private Double shift;
-    private Integer steps;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code alpha}, or null. */
-    public Boolean alpha() {
-      return alpha;
-    }
-
-    /** Sets {@code alpha}. */
-    public Params alpha(boolean alpha) {
-      this.alpha = alpha;
-      return this;
-    }
-
-    /** The value of {@code cfgScale}, or null. */
-    public Double cfgScale() {
-      return cfgScale;
-    }
-
-    /** Sets {@code cfgScale}. */
-    public Params cfgScale(double cfgScale) {
-      this.cfgScale = cfgScale;
-      return this;
-    }
-
-    /** The value of {@code eta}, or null. */
-    public Double eta() {
-      return eta;
-    }
-
-    /** Sets {@code eta}. */
-    public Params eta(double eta) {
-      this.eta = eta;
-      return this;
-    }
-
     /** The value of {@code sampler}, or null. */
     public String sampler() {
       return sampler;
     }
 
     /** Sets {@code sampler}. */
-    public Params sampler(String sampler) {
+    public Inputs sampler(String sampler) {
       this.sampler = sampler;
       return this;
     }
@@ -214,7 +184,7 @@ public final class QwenImage21ImageEdit extends GGenRequest<QwenImage21ImageEdit
     }
 
     /** Sets {@code scheduler}. */
-    public Params scheduler(String scheduler) {
+    public Inputs scheduler(String scheduler) {
       this.scheduler = scheduler;
       return this;
     }
@@ -225,7 +195,7 @@ public final class QwenImage21ImageEdit extends GGenRequest<QwenImage21ImageEdit
     }
 
     /** Sets {@code seed}. */
-    public Params seed(long seed) {
+    public Inputs seed(long seed) {
       this.seed = seed;
       return this;
     }
@@ -236,7 +206,7 @@ public final class QwenImage21ImageEdit extends GGenRequest<QwenImage21ImageEdit
     }
 
     /** Sets {@code shift}. */
-    public Params shift(double shift) {
+    public Inputs shift(double shift) {
       this.shift = shift;
       return this;
     }
@@ -247,8 +217,19 @@ public final class QwenImage21ImageEdit extends GGenRequest<QwenImage21ImageEdit
     }
 
     /** Sets {@code steps}. */
-    public Params steps(int steps) {
+    public Inputs steps(int steps) {
       this.steps = steps;
+      return this;
+    }
+
+    /** The value of {@code width}, or null. */
+    public Integer width() {
+      return width;
+    }
+
+    /** Sets {@code width}. */
+    public Inputs width(int width) {
+      this.width = width;
       return this;
     }
   }

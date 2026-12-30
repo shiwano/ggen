@@ -29,7 +29,7 @@ It is the [C++ client](https://github.com/shiwano/ggen/tree/main/clients/cpp) wi
 | `GGen Run Cameras`      | `FGGenCameras`, with each frame's intrinsics and extrinsics |
 | `GGen Bundle`           | the binaries and weights in `GGen/` to ship                 |
 
-`Kind` is the operation, such as `krea2/image.generate`. `Inputs` and `Params` are JSON objects with the keys of the request, such as `{"prompt": "A mossy stone wall.", "width": 1024}`; a media input is a file path. Each node also fires `On Progress` and, on a failure, `On Failed` with the error. `Cancel` on the node stops it.
+`Kind` is the operation, such as `krea2/image.generate`. `Inputs` is a JSON object with the keys of the request's `inputs`, such as `{"prompt": "A mossy stone wall.", "width": 1024}`; a media input is a file path. Each node also fires `On Progress` and, on a failure, `On Failed` with the error. `Cancel` on the node stops it.
 
 ## C++
 

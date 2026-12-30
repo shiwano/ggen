@@ -415,7 +415,6 @@ impl ImagingSession {
 
     fn request(&self, body: &Value) -> Result<(Request, Buffers, Size), Error> {
         let inputs = &body["inputs"];
-        let params = &body["params"];
         let operation = body["operation"].as_str().unwrap_or("");
         let task = request_task(body)?;
         let mut request = ptr::null_mut();
@@ -468,7 +467,7 @@ impl ImagingSession {
             ("upperBound", c"upper_bound"),
             ("minSize", c"min_size"),
         ] {
-            let value = match &params[key] {
+            let value = match &inputs[key] {
                 Value::Bool(b) => i32::from(*b),
                 value => match value.as_i64() {
                     Some(n) => i32::try_from(n).map_err(|_| Error::internal("integer overflow"))?,
@@ -477,13 +476,13 @@ impl ImagingSession {
             };
             check(
                 unsafe { imaging_request_set_int(request.0.as_ptr(), name.as_ptr(), value) },
-                Some(&format!("params.{key}")),
+                Some(&format!("inputs.{key}")),
             )?;
         }
         if operation == "image.pose" {
             let parts = [("drawBody", 1), ("drawHands", 2), ("drawFace", 4)]
                 .into_iter()
-                .filter(|(key, _)| params[*key] == true)
+                .filter(|(key, _)| inputs[*key] == true)
                 .fold(0, |parts, (_, bit)| parts | bit);
             check(
                 unsafe {
@@ -500,15 +499,15 @@ impl ImagingSession {
                 Some("inputs.prompt"),
             )?;
         }
-        if let Some(threshold) = params["scoreThreshold"].as_f64() {
+        if let Some(threshold) = inputs["scoreThreshold"].as_f64() {
             check(
                 unsafe {
                     imaging_request_set_score_threshold(request.0.as_ptr(), threshold as f32)
                 },
-                Some("params.scoreThreshold"),
+                Some("inputs.scoreThreshold"),
             )?;
         }
-        set_subject(&request, params)?;
+        set_subject(&request, inputs)?;
         if let Some(path) = inputs["masks"][0].as_str() {
             let (width, height, mask) = crate::codec::read_png_gray(Path::new(path))?;
             let image = imaging_image {
@@ -607,7 +606,7 @@ impl ImagingSession {
         if count != paths.len() {
             return Err(Error::internal("unexpected number of probabilities"));
         }
-        let threshold = body["params"]["scoreThreshold"]
+        let threshold = body["inputs"]["scoreThreshold"]
             .as_f64()
             .ok_or_else(|| Error::internal("missing scoreThreshold"))?;
         let shots: Vec<_> = shots(probabilities, threshold)
@@ -629,14 +628,14 @@ impl ImagingSession {
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
         let video = &body["inputs"]["videos"][0];
-        let params = &body["params"];
+        let inputs = &body["inputs"];
         let paths = video["frames"]
             .as_array()
             .ok_or_else(|| Error::internal("missing frames"))?;
-        let threshold = params["scoreThreshold"]
+        let threshold = inputs["scoreThreshold"]
             .as_f64()
             .ok_or_else(|| Error::internal("missing scoreThreshold"))?;
-        let lost = params["maxLostFrames"]
+        let lost = inputs["maxLostFrames"]
             .as_i64()
             .and_then(|n| i32::try_from(n).ok())
             .ok_or_else(|| Error::internal("missing maxLostFrames"))?;
@@ -720,23 +719,23 @@ impl ImagingSession {
             unsafe { imaging_request_set_int(request.0.as_ptr(), c"indexed_masks".as_ptr(), 1) },
             None,
         )?;
-        let threshold = body["params"]["scoreThreshold"]
+        let threshold = body["inputs"]["scoreThreshold"]
             .as_f64()
             .ok_or_else(|| Error::internal("missing scoreThreshold"))?;
         check(
             unsafe { imaging_request_set_score_threshold(request.0.as_ptr(), threshold as f32) },
-            Some("params.scoreThreshold"),
+            Some("inputs.scoreThreshold"),
         )?;
         for (key, name, value) in [
             (
                 "memoryHistory",
                 c"memory_history",
-                &body["params"]["memoryHistory"],
+                &body["inputs"]["memoryHistory"],
             ),
             (
                 "pointerHistory",
                 c"pointer_history",
-                &body["params"]["pointerHistory"],
+                &body["inputs"]["pointerHistory"],
             ),
         ] {
             let value = value
@@ -745,7 +744,7 @@ impl ImagingSession {
                 .ok_or_else(|| Error::internal("expected integer"))?;
             check(
                 unsafe { imaging_request_set_int(request.0.as_ptr(), name.as_ptr(), value) },
-                Some(&format!("params.{key}")),
+                Some(&format!("inputs.{key}")),
             )?;
         }
         let result = self.run(&request, Some("inputs.prompt"), notify)?;
@@ -835,7 +834,7 @@ impl ImagingSession {
         read_ahead(paths, |index, width, height, frame| {
             let request = image_request(task, width, height, &frame)?;
             if index == 0 {
-                set_subject(&request, &body["params"])?;
+                set_subject(&request, &body["inputs"])?;
             }
             let result = self.run(&request, Some("inputs.videos[0]"), &mut |stage, done, _| {
                 notify(stage, index as i64 * PROGRESS_STEPS + done, total)
@@ -873,7 +872,7 @@ impl ImagingSession {
         let paths = video["frames"]
             .as_array()
             .ok_or_else(|| Error::internal("missing frames"))?;
-        let input_size = body["params"]["inputSize"]
+        let input_size = body["inputs"]["inputSize"]
             .as_i64()
             .and_then(|n| i32::try_from(n).ok())
             .ok_or_else(|| Error::internal("missing inputSize"))?;
@@ -885,7 +884,7 @@ impl ImagingSession {
             unsafe {
                 imaging_request_set_int(request.0.as_ptr(), c"input_size".as_ptr(), input_size)
             },
-            Some("params.inputSize"),
+            Some("inputs.inputSize"),
         )?;
         let result = self.run(&request, Some("inputs.videos[0]"), notify)?;
         drop(request);
@@ -942,13 +941,13 @@ impl ImagingSession {
         let slices: Vec<_> = frames.iter().map(Vec::as_slice).collect();
         let request = frames_request(request_task(body)?, width, height, &slices)?;
         for (key, name) in [("inputSize", c"input_size"), ("window", c"window")] {
-            let value = body["params"][key]
+            let value = body["inputs"][key]
                 .as_i64()
                 .and_then(|n| i32::try_from(n).ok())
                 .ok_or_else(|| Error::internal(format!("missing {key}")))?;
             check(
                 unsafe { imaging_request_set_int(request.0.as_ptr(), name.as_ptr(), value) },
-                Some(&format!("params.{key}")),
+                Some(&format!("inputs.{key}")),
             )?;
         }
         let result = self.run(&request, Some("inputs.videos[0]"), notify)?;
@@ -1169,11 +1168,11 @@ impl ImagingSession {
         else {
             return Err(Error::internal("missing frames"));
         };
-        let grow = body["params"]["maskGrow"]
+        let grow = body["inputs"]["maskGrow"]
             .as_u64()
             .ok_or_else(|| Error::internal("missing maskGrow"))? as usize;
         let least = if masks["lossy"] == true { 128 } else { 1 };
-        let holes = hole_values(&body["params"]["trackIds"], least);
+        let holes = hole_values(&body["inputs"]["trackIds"], least);
         let count = paths.len() as i64;
         let (width, height, frames) = read_frames(
             paths,
@@ -1303,7 +1302,7 @@ fn grow_mask(mask: &mut [u8], width: usize, radius: usize) {
 const TRACKED_DETECTION_SCORE: f32 = 0.1;
 
 fn cuts(body: &Value) -> Vec<u64> {
-    body["params"]["cuts"]
+    body["inputs"]["cuts"]
         .as_array()
         .into_iter()
         .flatten()
@@ -1464,8 +1463,8 @@ fn add_points(request: &Request, field: &str, points: &Value) -> Result<(), Erro
 }
 
 /// Points and boxes that select the subjects.
-fn set_subject(request: &Request, params: &Value) -> Result<(), Error> {
-    add_points(request, "params.points", &params["points"])?;
+fn set_subject(request: &Request, inputs: &Value) -> Result<(), Error> {
+    add_points(request, "inputs.points", &inputs["points"])?;
     let edges = |region: &Value| {
         let edge = |key: &str| {
             region[key]
@@ -1475,18 +1474,18 @@ fn set_subject(request: &Request, params: &Value) -> Result<(), Error> {
         };
         Ok::<_, Error>((edge("x0")?, edge("y0")?, edge("x1")?, edge("y1")?))
     };
-    if params["box"].is_object() {
-        let (x0, y0, x1, y1) = edges(&params["box"])?;
+    if inputs["box"].is_object() {
+        let (x0, y0, x1, y1) = edges(&inputs["box"])?;
         check(
             unsafe { imaging_request_set_box(request.0.as_ptr(), x0, y0, x1, y1) },
-            Some("params.box"),
+            Some("inputs.box"),
         )?;
     }
-    for (i, region) in params["boxes"].as_array().into_iter().flatten().enumerate() {
+    for (i, region) in inputs["boxes"].as_array().into_iter().flatten().enumerate() {
         let (x0, y0, x1, y1) = edges(region)?;
         check(
             unsafe { imaging_request_add_pose_box(request.0.as_ptr(), x0, y0, x1, y1) },
-            Some(&format!("params.boxes[{i}]")),
+            Some(&format!("inputs.boxes[{i}]")),
         )?;
     }
     Ok(())

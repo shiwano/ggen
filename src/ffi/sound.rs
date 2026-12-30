@@ -495,7 +495,7 @@ impl AudioSession {
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
         let qwen3 = body["family"] == "qwen3_asr";
-        let params = &body["params"];
+        let inputs = &body["inputs"];
         let file = body["inputs"]["audios"][0]
             .as_str()
             .ok_or_else(|| Error::internal("missing audio"))?;
@@ -510,7 +510,7 @@ impl AudioSession {
                 channels.into(),
             )
         })?;
-        if let Some(code) = params["language"].as_str() {
+        if let Some(code) = inputs["language"].as_str() {
             req.option(
                 "language",
                 if qwen3 {
@@ -522,20 +522,20 @@ impl AudioSession {
         }
         let diarize = body["family"] == "moss_transcribe_diarize";
         let timestamps =
-            params["timestamps"] == true && (!qwen3 || body["components"]["aligner"].is_object());
+            inputs["timestamps"] == true && (!qwen3 || body["components"]["aligner"].is_object());
         if !diarize {
             req.option("return_timestamps", &timestamps.to_string())?;
         }
         if qwen3 {
             req.option("audio_chunk_mode", "fixed")?;
         }
-        if let Some(mode) = params["transcriptMode"].as_str() {
+        if let Some(mode) = inputs["transcriptMode"].as_str() {
             req.option("transcript_mode", mode)?;
         }
-        if let Some(tokens) = params["maxTokens"].as_i64() {
+        if let Some(tokens) = inputs["maxTokens"].as_i64() {
             req.option("max_tokens", &tokens.to_string())?;
         }
-        if let Some(beams) = params["numBeams"].as_i64() {
+        if let Some(beams) = inputs["numBeams"].as_i64() {
             req.option("num_beams", &beams.to_string())?;
         }
         if !notify("sample", 0, 1) {
@@ -680,14 +680,13 @@ impl Session for AudioSession {
         }
         let req = Request::new()?;
         let inputs = &body["inputs"];
-        let params = &body["params"];
         let voxcpm2 = body["family"] == "voxcpm2";
         let fish_drama3 = body["family"] == "fish_drama3";
         let zonos3 = body["family"] == "zonos3";
         let prompt = inputs["prompt"].as_str().unwrap_or("");
         let normalized;
         let prompt = if zonos3 {
-            normalized = zonos3_text(prompt, params["language"].as_str().unwrap());
+            normalized = zonos3_text(prompt, inputs["language"].as_str().unwrap());
             &normalized
         } else {
             prompt
@@ -717,66 +716,66 @@ impl Session for AudioSession {
             ("reference_text", &inputs["references"][0]["text"]),
             ("negative_prompt", &inputs["negativePrompt"]),
             ("instruct", &inputs["instruct"]),
-            ("duration_sec", &params["duration"]),
-            ("duration_sec", &params["maxDuration"]),
-            (steps, &params["steps"]),
-            ("guidance_scale", &params["cfgScale"]),
-            ("seed", &params["seed"]),
+            ("duration_sec", &inputs["duration"]),
+            ("duration_sec", &inputs["maxDuration"]),
+            (steps, &inputs["steps"]),
+            ("guidance_scale", &inputs["cfgScale"]),
+            ("seed", &inputs["seed"]),
             ("lyrics", &inputs["lyrics"]),
-            ("language", &params["language"]),
-            ("bpm", &params["bpm"]),
-            ("keyscale", &params["keyscale"]),
-            ("timesignature", &params["timesignature"]),
-            ("max_tokens", &params["maxTokens"]),
-            ("repetition_penalty", &params["repetitionPenalty"]),
-            ("repetition_window", &params["repetitionWindow"]),
-            ("repetition_codebooks", &params["repetitionCodebooks"]),
-            ("loudness", &params["loudness"]),
-            ("fmax", &params["fmax"]),
-            ("subtalker_temperature", &params["subtalkerTemperature"]),
-            ("subtalker_top_k", &params["subtalkerTopK"]),
-            ("subtalker_top_p", &params["subtalkerTopP"]),
-            ("guidance_mode", &params["cfgMode"]),
-            ("guidance_min_t", &params["cfgMinT"]),
-            ("guidance_max_t", &params["cfgMaxT"]),
-            ("t_schedule_mode", &params["scheduler"]),
-            ("sway_coeff", &params["swayCoefficient"]),
-            ("accurate_mode", &params["accurateMode"]),
-            (shift, &params["shift"]),
-            ("temperature", &params["temperature"]),
-            ("top_k", &params["topK"]),
-            ("top_p", &params["topP"]),
-            ("min_p", &params["minP"]),
-            ("speaking_rate_bucket", &params["speakingRateBucket"]),
-            ("speaking_rate_bps", &params["speakingRate"]),
-            ("text_guidance_scale", &params["textCfgScale"]),
-            ("speaker_guidance_scale", &params["speakerCfgScale"]),
-            ("caption_guidance_scale", &params["captionCfgScale"]),
-            ("duration_scale", &params["durationScale"]),
-            ("ar_guidance_scale", &params["arCfgScale"]),
-            ("lyrics_guidance_scale", &params["lyricsCfgScale"]),
-            ("apg_scale", &params["apgScale"]),
-            ("sampler_mode", &params["sampler"]),
-            ("enable_thinking", &params["thinking"]),
-            ("lm_temperature", &params["lmTemperature"]),
-            ("lm_guidance_scale", &params["lmCfgScale"]),
-            ("lm_top_k", &params["lmTopK"]),
-            ("lm_top_p", &params["lmTopP"]),
-            ("lm_repetition_penalty", &params["lmRepetitionPenalty"]),
-            ("abc_temperature", &params["abcTemperature"]),
-            ("abc_top_k", &params["abcTopK"]),
-            ("abc_top_p", &params["abcTopP"]),
-            ("abc_repetition_penalty", &params["abcRepetitionPenalty"]),
-            ("semantic_temperature", &params["semanticTemperature"]),
-            ("semantic_top_k", &params["semanticTopK"]),
-            ("semantic_top_p", &params["semanticTopP"]),
+            ("language", &inputs["language"]),
+            ("bpm", &inputs["bpm"]),
+            ("keyscale", &inputs["keyscale"]),
+            ("timesignature", &inputs["timesignature"]),
+            ("max_tokens", &inputs["maxTokens"]),
+            ("repetition_penalty", &inputs["repetitionPenalty"]),
+            ("repetition_window", &inputs["repetitionWindow"]),
+            ("repetition_codebooks", &inputs["repetitionCodebooks"]),
+            ("loudness", &inputs["loudness"]),
+            ("fmax", &inputs["fmax"]),
+            ("subtalker_temperature", &inputs["subtalkerTemperature"]),
+            ("subtalker_top_k", &inputs["subtalkerTopK"]),
+            ("subtalker_top_p", &inputs["subtalkerTopP"]),
+            ("guidance_mode", &inputs["cfgMode"]),
+            ("guidance_min_t", &inputs["cfgMinT"]),
+            ("guidance_max_t", &inputs["cfgMaxT"]),
+            ("t_schedule_mode", &inputs["scheduler"]),
+            ("sway_coeff", &inputs["swayCoefficient"]),
+            ("accurate_mode", &inputs["accurateMode"]),
+            (shift, &inputs["shift"]),
+            ("temperature", &inputs["temperature"]),
+            ("top_k", &inputs["topK"]),
+            ("top_p", &inputs["topP"]),
+            ("min_p", &inputs["minP"]),
+            ("speaking_rate_bucket", &inputs["speakingRateBucket"]),
+            ("speaking_rate_bps", &inputs["speakingRate"]),
+            ("text_guidance_scale", &inputs["textCfgScale"]),
+            ("speaker_guidance_scale", &inputs["speakerCfgScale"]),
+            ("caption_guidance_scale", &inputs["captionCfgScale"]),
+            ("duration_scale", &inputs["durationScale"]),
+            ("ar_guidance_scale", &inputs["arCfgScale"]),
+            ("lyrics_guidance_scale", &inputs["lyricsCfgScale"]),
+            ("apg_scale", &inputs["apgScale"]),
+            ("sampler_mode", &inputs["sampler"]),
+            ("enable_thinking", &inputs["thinking"]),
+            ("lm_temperature", &inputs["lmTemperature"]),
+            ("lm_guidance_scale", &inputs["lmCfgScale"]),
+            ("lm_top_k", &inputs["lmTopK"]),
+            ("lm_top_p", &inputs["lmTopP"]),
+            ("lm_repetition_penalty", &inputs["lmRepetitionPenalty"]),
+            ("abc_temperature", &inputs["abcTemperature"]),
+            ("abc_top_k", &inputs["abcTopK"]),
+            ("abc_top_p", &inputs["abcTopP"]),
+            ("abc_repetition_penalty", &inputs["abcRepetitionPenalty"]),
+            ("semantic_temperature", &inputs["semanticTemperature"]),
+            ("semantic_top_k", &inputs["semanticTopK"]),
+            ("semantic_top_p", &inputs["semanticTopP"]),
             (
                 "semantic_repetition_penalty",
-                &params["semanticRepetitionPenalty"],
+                &inputs["semanticRepetitionPenalty"],
             ),
             (
                 "clean_speaker_background",
-                &params["cleanSpeakerBackground"],
+                &inputs["cleanSpeakerBackground"],
             ),
         ] {
             if value.is_null()
@@ -862,7 +861,7 @@ impl Session for AudioSession {
                 )
             })?;
         }
-        if let Some(frames) = params["maxFrames"].as_u64() {
+        if let Some(frames) = inputs["maxFrames"].as_u64() {
             let cap = if frames == 0 {
                 150 + 4 * text.as_bytes().len() as u64
             } else {
@@ -877,11 +876,11 @@ impl Session for AudioSession {
         }
         if yue2 {
             req.option("style", inputs["prompt"].as_str().unwrap_or(""))?;
-            req.option("cot", params["mode"].as_str().unwrap())?;
+            req.option("cot", inputs["mode"].as_str().unwrap())?;
             req.option("stop_after", "abc")?;
             let plan = self.run(&req)?;
             let score = plan.score()?;
-            let bpm = params["bpm"]
+            let bpm = inputs["bpm"]
                 .as_i64()
                 .ok_or_else(|| Error::internal("missing tempo"))?;
             req.option("abc", &score_with_tempo(&score, bpm))?;
@@ -898,7 +897,7 @@ impl Session for AudioSession {
             return Err(Error::rejected_after_load(
                 "the speech reached the frame limit before it ended: raise maxFrames, or shorten the prompt, references or previousTakes",
             )
-            .at("params.maxFrames"));
+            .at("inputs.maxFrames"));
         }
         let (mut samples, mut frames, mut rate, mut channels) = (ptr::null(), 0, 0, 0);
         check(unsafe {
@@ -911,12 +910,12 @@ impl Session for AudioSession {
             )
         })?;
         let (ch, rate, mut samples) = audio_parts(samples, frames, rate, channels)?;
-        if let Some(seconds) = params["maxDuration"].as_f64() {
+        if let Some(seconds) = inputs["maxDuration"].as_f64() {
             let limit = ((seconds * rate as f64).round() as usize).saturating_mul(ch as usize);
             samples = &samples[..samples.len().min(limit)];
         }
         let trimmed;
-        if params["shortenLongPauses"] == true {
+        if inputs["shortenLongPauses"] == true {
             trimmed = shorten_pauses(samples, rate as usize, usize::from(ch));
             samples = &trimmed;
         }

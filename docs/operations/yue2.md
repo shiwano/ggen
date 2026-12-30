@@ -39,13 +39,6 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type     | Required | Default | Constraints | Description |
-| -------- | -------- | -------- | ------- | ----------- | ----------- |
-| `lyrics` | `string` | yes      |         |             |             |
-| `prompt` | `string` | yes      |         |             |             |
-
-### Params
-
 | Name                        | Type      | Required | Default  | Constraints          | Description                                                                                     |
 | --------------------------- | --------- | -------- | -------- | -------------------- | ----------------------------------------------------------------------------------------------- |
 | `abcRepetitionPenalty`      | `number`  |          |          | 0.01–100             | Omitted uses the value in components.generationConfig.                                          |
@@ -54,9 +47,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `abcTopP`                   | `number`  |          |          | 0.01–1               | Omitted uses the value in components.generationConfig.                                          |
 | `bpm`                       | `integer` |          | `120`    | 1–600                |                                                                                                 |
 | `cfgScale`                  | `number`  |          | `1`      | 0–20                 |                                                                                                 |
+| `lyrics`                    | `string`  | yes      |          |                      |                                                                                                 |
 | `lyricsCfgScale`            | `number`  |          |          | 0–20                 | Guidance of the lyrics apart from the style. Omitted uses cfgScale.                             |
 | `maxDuration`               | `number`  |          | `360`    | ≥ 0.01               | Seconds. A longer song is cut after it is generated, so a lower value does not shorten the job. |
 | `mode`                      | `string`  |          | `"full"` | `"full"`, `"melody"` |                                                                                                 |
+| `prompt`                    | `string`  | yes      |          |                      |                                                                                                 |
 | `seed`                      | `integer` |          |          | 0–9007199254740991   |                                                                                                 |
 | `semanticRepetitionPenalty` | `number`  |          |          | 0.01–100             | Omitted uses the value in components.generationConfig.                                          |
 | `semanticTemperature`       | `number`  |          |          | 0–5                  | Omitted uses the value in components.generationConfig.                                          |

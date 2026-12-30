@@ -24,7 +24,6 @@
       "description": "Lowercased; tokens past the 63rd are ignored."
     }
   },
-  "params": {},
   "outputs": {
     "embedding": {
       "type": "embedding"

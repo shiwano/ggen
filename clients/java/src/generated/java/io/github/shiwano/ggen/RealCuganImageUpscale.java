@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code real_cugan/image.upscale}. */
 public final class RealCuganImageUpscale extends GGenRequest<RealCuganImageUpscale.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenImageFormats formats;
   private Components components;
 
@@ -23,17 +22,6 @@ public final class RealCuganImageUpscale extends GGenRequest<RealCuganImageUpsca
   /** Sets the inputs. */
   public RealCuganImageUpscale inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public RealCuganImageUpscale params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -71,7 +59,7 @@ public final class RealCuganImageUpscale extends GGenRequest<RealCuganImageUpsca
         Json.convert(result.request(), RealCuganImageUpscale.class));
   }
 
-  /** The inputs of {@code real_cugan/image.upscale}. */
+  /** The inputs of {@code real_cugan/image.upscale}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> images;
 
@@ -100,13 +88,6 @@ public final class RealCuganImageUpscale extends GGenRequest<RealCuganImageUpsca
       this.images = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code real_cugan/image.upscale}; null takes the default. */
-  public static final class Params {
-
-    /** No values. */
-    public Params() {}
   }
 
   /** The components of {@code real_cugan/image.upscale}; null takes the default. */

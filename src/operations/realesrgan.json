@@ -25,7 +25,6 @@
       "description": "Upscaled 4×."
     }
   },
-  "params": {},
   "outputs": {
     "image": {
       "type": "image"

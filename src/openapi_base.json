@@ -851,7 +851,6 @@
           "requestSchema",
           "components",
           "inputs",
-          "params",
           "outputs"
         ],
         "properties": {
@@ -889,12 +888,6 @@
               "type": "object"
             }
           },
-          "params": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "object"
-            }
-          },
           "outputs": {
             "type": "object",
             "additionalProperties": {
@@ -906,13 +899,10 @@
             "description": "Name of the request schema in this document."
           },
           "requireOneOf": {
-            "type": "object",
-            "description": "For each group, field names of which a request gives at least one.",
-            "additionalProperties": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
+            "type": "array",
+            "description": "Input names of which a request gives at least one.",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -2630,7 +2620,7 @@
           "frame": {
             "type": "integer",
             "minimum": 0,
-            "description": "Must be less than the frame count: `params.length` rounded up to 5 + 17n."
+            "description": "Must be less than the frame count: `inputs.length` rounded up to 5 + 17n."
           },
           "upload": {
             "$ref": "#/components/schemas/UploadId"
@@ -2846,7 +2836,7 @@
           },
           "field": {
             "type": "string",
-            "description": "Request field that caused the error, such as `params.steps`."
+            "description": "Request field that caused the error, such as `inputs.steps`."
           }
         }
       },

@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code rtmw/image.pose}. */
 public final class RtmwImagePose extends GGenRequest<RtmwImagePose.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -22,17 +21,6 @@ public final class RtmwImagePose extends GGenRequest<RtmwImagePose.Result> {
   /** Sets the inputs. */
   public RtmwImagePose inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public RtmwImagePose params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -60,12 +48,67 @@ public final class RtmwImagePose extends GGenRequest<RtmwImagePose.Result> {
         Json.convert(result.request(), RtmwImagePose.class));
   }
 
-  /** The inputs of {@code rtmw/image.pose}. */
+  /** The inputs of {@code rtmw/image.pose}; null takes the default. */
   public static final class Inputs {
+    private List<GGenBox> boxes;
+    private Boolean drawBody;
+    private Boolean drawFace;
+    private Boolean drawHands;
     private List<GGenMedia> images;
+    private Double scoreThreshold;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code boxes}, or null. */
+    public List<GGenBox> boxes() {
+      return boxes;
+    }
+
+    /** Sets {@code boxes}. */
+    public Inputs boxes(List<GGenBox> boxes) {
+      this.boxes = boxes;
+      return this;
+    }
+
+    /** Sets {@code boxes}. */
+    public Inputs boxes(GGenBox... boxes) {
+      this.boxes = List.of(boxes);
+      return this;
+    }
+
+    /** The value of {@code drawBody}, or null. */
+    public Boolean drawBody() {
+      return drawBody;
+    }
+
+    /** Sets {@code drawBody}. */
+    public Inputs drawBody(boolean drawBody) {
+      this.drawBody = drawBody;
+      return this;
+    }
+
+    /** The value of {@code drawFace}, or null. */
+    public Boolean drawFace() {
+      return drawFace;
+    }
+
+    /** Sets {@code drawFace}. */
+    public Inputs drawFace(boolean drawFace) {
+      this.drawFace = drawFace;
+      return this;
+    }
+
+    /** The value of {@code drawHands}, or null. */
+    public Boolean drawHands() {
+      return drawHands;
+    }
+
+    /** Sets {@code drawHands}. */
+    public Inputs drawHands(boolean drawHands) {
+      this.drawHands = drawHands;
+      return this;
+    }
 
     /** The value of {@code images}, or null. */
     public List<GGenMedia> images() {
@@ -89,68 +132,6 @@ public final class RtmwImagePose extends GGenRequest<RtmwImagePose.Result> {
       this.images = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code rtmw/image.pose}; null takes the default. */
-  public static final class Params {
-    private List<GGenBox> boxes;
-    private Boolean drawBody;
-    private Boolean drawFace;
-    private Boolean drawHands;
-    private Double scoreThreshold;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code boxes}, or null. */
-    public List<GGenBox> boxes() {
-      return boxes;
-    }
-
-    /** Sets {@code boxes}. */
-    public Params boxes(List<GGenBox> boxes) {
-      this.boxes = boxes;
-      return this;
-    }
-
-    /** Sets {@code boxes}. */
-    public Params boxes(GGenBox... boxes) {
-      this.boxes = List.of(boxes);
-      return this;
-    }
-
-    /** The value of {@code drawBody}, or null. */
-    public Boolean drawBody() {
-      return drawBody;
-    }
-
-    /** Sets {@code drawBody}. */
-    public Params drawBody(boolean drawBody) {
-      this.drawBody = drawBody;
-      return this;
-    }
-
-    /** The value of {@code drawFace}, or null. */
-    public Boolean drawFace() {
-      return drawFace;
-    }
-
-    /** Sets {@code drawFace}. */
-    public Params drawFace(boolean drawFace) {
-      this.drawFace = drawFace;
-      return this;
-    }
-
-    /** The value of {@code drawHands}, or null. */
-    public Boolean drawHands() {
-      return drawHands;
-    }
-
-    /** Sets {@code drawHands}. */
-    public Params drawHands(boolean drawHands) {
-      this.drawHands = drawHands;
-      return this;
-    }
 
     /** The value of {@code scoreThreshold}, or null. */
     public Double scoreThreshold() {
@@ -158,7 +139,7 @@ public final class RtmwImagePose extends GGenRequest<RtmwImagePose.Result> {
     }
 
     /** Sets {@code scoreThreshold}. */
-    public Params scoreThreshold(double scoreThreshold) {
+    public Inputs scoreThreshold(double scoreThreshold) {
       this.scoreThreshold = scoreThreshold;
       return this;
     }

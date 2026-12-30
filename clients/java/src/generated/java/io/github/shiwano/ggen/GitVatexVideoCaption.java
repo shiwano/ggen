@@ -7,7 +7,6 @@ import java.util.List;
 /** A request of {@code git:vatex/video.caption}. */
 public final class GitVatexVideoCaption extends GGenRequest<GitVatexVideoCaption.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -21,17 +20,6 @@ public final class GitVatexVideoCaption extends GGenRequest<GitVatexVideoCaption
   /** Sets the inputs. */
   public GitVatexVideoCaption inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public GitVatexVideoCaption params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -58,7 +46,7 @@ public final class GitVatexVideoCaption extends GGenRequest<GitVatexVideoCaption
         Json.convert(result.request(), GitVatexVideoCaption.class));
   }
 
-  /** The inputs of {@code git:vatex/video.caption}. */
+  /** The inputs of {@code git:vatex/video.caption}; null takes the default. */
   public static final class Inputs {
     private List<GGenVideoInput> videos;
 
@@ -81,13 +69,6 @@ public final class GitVatexVideoCaption extends GGenRequest<GitVatexVideoCaption
       this.videos = List.of(videos);
       return this;
     }
-  }
-
-  /** The params of {@code git:vatex/video.caption}; null takes the default. */
-  public static final class Params {
-
-    /** No values. */
-    public Params() {}
   }
 
   /** The components of {@code git:vatex/video.caption}; null takes the default. */

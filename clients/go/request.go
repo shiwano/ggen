@@ -18,7 +18,6 @@ type Request[R any] interface {
 type Raw struct {
 	Kind       string
 	Inputs     map[string]any
-	Params     map[string]any
 	Formats    map[string]any
 	Components map[string]any
 }
@@ -36,11 +35,7 @@ func (r Raw) encode() (json.RawMessage, error) {
 		}
 		inputs[key] = value
 	}
-	params := r.Params
-	if params == nil {
-		params = map[string]any{}
-	}
-	request := map[string]any{"kind": r.Kind, "inputs": inputs, "params": params}
+	request := map[string]any{"kind": r.Kind, "inputs": inputs}
 	if r.Formats != nil {
 		request["formats"] = r.Formats
 	}

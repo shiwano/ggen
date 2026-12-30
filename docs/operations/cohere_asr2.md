@@ -36,14 +36,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description |
-| -------- | --------- | -------- | ------- | ----------- | ----------- |
-| `audios` | `audio[]` | yes      |         | 1 items     |             |
-
-### Params
-
 | Name             | Type      | Required | Default      | Constraints                                                                                                    | Description                                                              |
 | ---------------- | --------- | -------- | ------------ | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `audios`         | `audio[]` | yes      |              | 1 items                                                                                                        |                                                                          |
 | `language`       | `string`  |          |              | `"ar"`, `"de"`, `"el"`, `"en"`, `"es"`, `"fr"`, `"it"`, `"ja"`, `"ko"`, `"nl"`, `"pl"`, `"pt"`, `"vi"`, `"zh"` | Omitted detects the language.                                            |
 | `maxTokens`      | `integer` |          | `512`        | 1–4000                                                                                                         | Maximum tokens per audio chunk.                                          |
 | `numBeams`       | `integer` |          | `1`          | 1–16                                                                                                           | 1 decodes greedily.                                                      |

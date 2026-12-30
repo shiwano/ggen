@@ -63,9 +63,7 @@
       "minItems": 1,
       "maxItems": 9,
       "required": true
-    }
-  },
-  "params": {
+    },
     "seed": {
       "type": "integer",
       "required": false,

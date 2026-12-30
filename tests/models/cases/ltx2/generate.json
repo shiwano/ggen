@@ -3,9 +3,7 @@
   "inputs": {
     "prompt": "A white teapot on a wooden table, steam slowly rising from its spout.",
     "width": 320,
-    "height": 192
-  },
-  "params": {
+    "height": 192,
     "seed": 123,
     "steps": 8,
     "length": 25,

@@ -25,7 +25,6 @@
       "description": "Only the central square, 7/8 of the shorter edge on each side, is embedded."
     }
   },
-  "params": {},
   "outputs": {
     "embedding": {
       "type": "embedding"

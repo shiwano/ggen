@@ -28,9 +28,7 @@
         "frame": 0,
         "upload": "sha256:68d28f98d80c873010711480657944bd6a526b55f0d54c0b089b98cc4051c9f1"
       }
-    ]
-  },
-  "params": {
+    ],
     "seed": 123,
     "steps": 4,
     "length": 5,

@@ -7,7 +7,6 @@ import java.util.List;
 /** A request of {@code voxcpm2/audio.speech}. */
 public final class Voxcpm2AudioSpeech extends GGenRequest<Voxcpm2AudioSpeech.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenAudioFormats formats;
   private Components components;
 
@@ -22,17 +21,6 @@ public final class Voxcpm2AudioSpeech extends GGenRequest<Voxcpm2AudioSpeech.Res
   /** Sets the inputs. */
   public Voxcpm2AudioSpeech inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public Voxcpm2AudioSpeech params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -70,14 +58,29 @@ public final class Voxcpm2AudioSpeech extends GGenRequest<Voxcpm2AudioSpeech.Res
         Json.convert(result.request(), Voxcpm2AudioSpeech.class));
   }
 
-  /** The inputs of {@code voxcpm2/audio.speech}. */
+  /** The inputs of {@code voxcpm2/audio.speech}; null takes the default. */
   public static final class Inputs {
+    private Double cfgScale;
     private String instruct;
+    private Integer maxTokens;
     private String prompt;
     private List<GGenVoiceReference> references;
+    private Long seed;
+    private Integer steps;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code cfgScale}, or null. */
+    public Double cfgScale() {
+      return cfgScale;
+    }
+
+    /** Sets {@code cfgScale}. */
+    public Inputs cfgScale(double cfgScale) {
+      this.cfgScale = cfgScale;
+      return this;
+    }
 
     /** The value of {@code instruct}, or null. */
     public String instruct() {
@@ -87,6 +90,17 @@ public final class Voxcpm2AudioSpeech extends GGenRequest<Voxcpm2AudioSpeech.Res
     /** Sets {@code instruct}. */
     public Inputs instruct(String instruct) {
       this.instruct = instruct;
+      return this;
+    }
+
+    /** The value of {@code maxTokens}, or null. */
+    public Integer maxTokens() {
+      return maxTokens;
+    }
+
+    /** Sets {@code maxTokens}. */
+    public Inputs maxTokens(int maxTokens) {
+      this.maxTokens = maxTokens;
       return this;
     }
 
@@ -117,39 +131,6 @@ public final class Voxcpm2AudioSpeech extends GGenRequest<Voxcpm2AudioSpeech.Res
       this.references = List.of(references);
       return this;
     }
-  }
-
-  /** The params of {@code voxcpm2/audio.speech}; null takes the default. */
-  public static final class Params {
-    private Double cfgScale;
-    private Integer maxTokens;
-    private Long seed;
-    private Integer steps;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code cfgScale}, or null. */
-    public Double cfgScale() {
-      return cfgScale;
-    }
-
-    /** Sets {@code cfgScale}. */
-    public Params cfgScale(double cfgScale) {
-      this.cfgScale = cfgScale;
-      return this;
-    }
-
-    /** The value of {@code maxTokens}, or null. */
-    public Integer maxTokens() {
-      return maxTokens;
-    }
-
-    /** Sets {@code maxTokens}. */
-    public Params maxTokens(int maxTokens) {
-      this.maxTokens = maxTokens;
-      return this;
-    }
 
     /** The value of {@code seed}, or null. */
     public Long seed() {
@@ -157,7 +138,7 @@ public final class Voxcpm2AudioSpeech extends GGenRequest<Voxcpm2AudioSpeech.Res
     }
 
     /** Sets {@code seed}. */
-    public Params seed(long seed) {
+    public Inputs seed(long seed) {
       this.seed = seed;
       return this;
     }
@@ -168,7 +149,7 @@ public final class Voxcpm2AudioSpeech extends GGenRequest<Voxcpm2AudioSpeech.Res
     }
 
     /** Sets {@code steps}. */
-    public Params steps(int steps) {
+    public Inputs steps(int steps) {
       this.steps = steps;
       return this;
     }

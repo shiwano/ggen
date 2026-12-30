@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code lama/image.inpaint}. */
 public final class LamaImageInpaint extends GGenRequest<LamaImageInpaint.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenImageFormats formats;
   private Components components;
 
@@ -23,17 +22,6 @@ public final class LamaImageInpaint extends GGenRequest<LamaImageInpaint.Result>
   /** Sets the inputs. */
   public LamaImageInpaint inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public LamaImageInpaint params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -71,13 +59,25 @@ public final class LamaImageInpaint extends GGenRequest<LamaImageInpaint.Result>
         Json.convert(result.request(), LamaImageInpaint.class));
   }
 
-  /** The inputs of {@code lama/image.inpaint}. */
+  /** The inputs of {@code lama/image.inpaint}; null takes the default. */
   public static final class Inputs {
+    private Integer cropPadding;
     private List<GGenMedia> images;
     private List<GGenMedia> masks;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code cropPadding}, or null. */
+    public Integer cropPadding() {
+      return cropPadding;
+    }
+
+    /** Sets {@code cropPadding}. */
+    public Inputs cropPadding(int cropPadding) {
+      this.cropPadding = cropPadding;
+      return this;
+    }
 
     /** The value of {@code images}, or null. */
     public List<GGenMedia> images() {
@@ -122,25 +122,6 @@ public final class LamaImageInpaint extends GGenRequest<LamaImageInpaint.Result>
     /** Sets {@code masks} to the files at {@code paths}. */
     public Inputs masks(String... paths) {
       this.masks = Stream.of(paths).map(GGenInputs::media).toList();
-      return this;
-    }
-  }
-
-  /** The params of {@code lama/image.inpaint}; null takes the default. */
-  public static final class Params {
-    private Integer cropPadding;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code cropPadding}, or null. */
-    public Integer cropPadding() {
-      return cropPadding;
-    }
-
-    /** Sets {@code cropPadding}. */
-    public Params cropPadding(int cropPadding) {
-      this.cropPadding = cropPadding;
       return this;
     }
   }

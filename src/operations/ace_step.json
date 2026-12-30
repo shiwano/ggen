@@ -33,12 +33,10 @@
       "default": ""
     },
     "negativePrompt": {
-      "description": "Used while planning, with params.thinking and an lmCfgScale above 1.",
+      "description": "Used while planning, with thinking and an lmCfgScale above 1.",
       "type": "string",
       "default": ""
-    }
-  },
-  "params": {
+    },
     "seed": {
       "type": "integer",
       "required": false,

@@ -10,7 +10,7 @@ use crate::kinds::LogRecord;
 pub struct Error {
     pub code: Code,
     pub message: String,
-    /// The request field that caused the error, such as `params.steps`.
+    /// The request field that caused the error, such as `inputs.steps`.
     pub field: Option<String>,
     /// The log of a failed job.
     pub log: Vec<LogRecord>,

@@ -82,9 +82,7 @@
       "maxItems": 2,
       "default": [],
       "description": "The first frame, then optionally the last frame."
-    }
-  },
-  "params": {
+    },
     "seed": {
       "type": "integer",
       "required": false,
@@ -165,7 +163,7 @@
       "min": 0,
       "max": 1,
       "default": 0.75,
-      "description": "How closely the output keeps the frames in inputs.images."
+      "description": "How closely the output keeps the frames in images."
     }
   },
   "outputs": {

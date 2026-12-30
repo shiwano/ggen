@@ -8,7 +8,6 @@ import java.util.List;
 public final class DepthAnything3VideoVideoGeometry
     extends GGenRequest<DepthAnything3VideoVideoGeometry.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -22,17 +21,6 @@ public final class DepthAnything3VideoVideoGeometry
   /** Sets the inputs. */
   public DepthAnything3VideoVideoGeometry inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public DepthAnything3VideoVideoGeometry params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -61,12 +49,25 @@ public final class DepthAnything3VideoVideoGeometry
         Json.convert(result.request(), DepthAnything3VideoVideoGeometry.class));
   }
 
-  /** The inputs of {@code depth_anything3:video/video.geometry}. */
+  /** The inputs of {@code depth_anything3:video/video.geometry}; null takes the default. */
   public static final class Inputs {
+    private Integer inputSize;
     private List<GGenVideoInput> videos;
+    private Integer window;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code inputSize}, or null. */
+    public Integer inputSize() {
+      return inputSize;
+    }
+
+    /** Sets {@code inputSize}. */
+    public Inputs inputSize(int inputSize) {
+      this.inputSize = inputSize;
+      return this;
+    }
 
     /** The value of {@code videos}, or null. */
     public List<GGenVideoInput> videos() {
@@ -84,26 +85,6 @@ public final class DepthAnything3VideoVideoGeometry
       this.videos = List.of(videos);
       return this;
     }
-  }
-
-  /** The params of {@code depth_anything3:video/video.geometry}; null takes the default. */
-  public static final class Params {
-    private Integer inputSize;
-    private Integer window;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code inputSize}, or null. */
-    public Integer inputSize() {
-      return inputSize;
-    }
-
-    /** Sets {@code inputSize}. */
-    public Params inputSize(int inputSize) {
-      this.inputSize = inputSize;
-      return this;
-    }
 
     /** The value of {@code window}, or null. */
     public Integer window() {
@@ -111,7 +92,7 @@ public final class DepthAnything3VideoVideoGeometry
     }
 
     /** Sets {@code window}. */
-    public Params window(int window) {
+    public Inputs window(int window) {
       this.window = window;
       return this;
     }

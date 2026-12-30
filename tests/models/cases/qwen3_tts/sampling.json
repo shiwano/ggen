@@ -9,9 +9,7 @@
         },
         "text": "Good morning."
       }
-    ]
-  },
-  "params": {
+    ],
     "seed": 123,
     "temperature": 0.7,
     "topK": 20,

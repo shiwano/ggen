@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code htdemucs/audio.separate}. */
 public final class HtdemucsAudioSeparate extends GGenRequest<HtdemucsAudioSeparate.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenAudioFormats formats;
   private Components components;
 
@@ -23,17 +22,6 @@ public final class HtdemucsAudioSeparate extends GGenRequest<HtdemucsAudioSepara
   /** Sets the inputs. */
   public HtdemucsAudioSeparate inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public HtdemucsAudioSeparate params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -74,7 +62,7 @@ public final class HtdemucsAudioSeparate extends GGenRequest<HtdemucsAudioSepara
         Json.convert(result.request(), HtdemucsAudioSeparate.class));
   }
 
-  /** The inputs of {@code htdemucs/audio.separate}. */
+  /** The inputs of {@code htdemucs/audio.separate}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> audios;
 
@@ -103,13 +91,6 @@ public final class HtdemucsAudioSeparate extends GGenRequest<HtdemucsAudioSepara
       this.audios = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code htdemucs/audio.separate}; null takes the default. */
-  public static final class Params {
-
-    /** No values. */
-    public Params() {}
   }
 
   /** The components of {@code htdemucs/audio.separate}; null takes the default. */

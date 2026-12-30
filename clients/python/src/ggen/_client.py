@@ -249,7 +249,6 @@ def _media_ref(value: Any) -> Any:
 def _request(
     kind: str,
     inputs: Mapping[str, Any],
-    params: Mapping[str, Any] | None,
     formats: Mapping[str, Any] | None,
     components: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
@@ -257,7 +256,7 @@ def _request(
     for key in MEDIA_INPUTS.get(kind, ()):
         if key in converted:
             converted[key] = _media_ref(converted[key])
-    request: dict[str, Any] = {"kind": kind, "inputs": converted, "params": dict(params or {})}
+    request: dict[str, Any] = {"kind": kind, "inputs": converted}
     if components is not None:
         request["components"] = dict(components)
     if formats is not None:
@@ -402,7 +401,6 @@ class GGen(SyncKinds):
         kind: str,
         *,
         inputs: Mapping[str, Any],
-        params: Mapping[str, Any] | None = None,
         formats: Mapping[str, Any] | None = None,
         components: Mapping[str, Any] | None = None,
         id: str | None = None,
@@ -410,7 +408,7 @@ class GGen(SyncKinds):
         on_log: LogCallback | None = None,
     ) -> Job[Result]:
         kind = str(kind)
-        request = _request(kind, inputs, params, formats, components)
+        request = _request(kind, inputs, formats, components)
         job = Job(_job_id(id), self._session, _converter(kind, self._moves), on_progress, on_log)
         self._session.submit(job, request)
         return job
@@ -420,7 +418,6 @@ class GGen(SyncKinds):
         kind: str,
         *,
         inputs: Mapping[str, Any],
-        params: Mapping[str, Any] | None = None,
         formats: Mapping[str, Any] | None = None,
         components: Mapping[str, Any] | None = None,
         id: str | None = None,
@@ -432,7 +429,6 @@ class GGen(SyncKinds):
             self._submit(
                 kind,
                 inputs=inputs,
-                params=params,
                 formats=formats,
                 components=components,
                 id=id,
@@ -606,7 +602,6 @@ class AsyncGGen(AsyncKinds):
         kind: str,
         *,
         inputs: Mapping[str, Any],
-        params: Mapping[str, Any] | None = None,
         formats: Mapping[str, Any] | None = None,
         components: Mapping[str, Any] | None = None,
         id: str | None = None,
@@ -614,7 +609,7 @@ class AsyncGGen(AsyncKinds):
         on_log: LogCallback | None = None,
     ) -> Result:
         kind = str(kind)
-        request = _request(kind, inputs, params, formats, components)
+        request = _request(kind, inputs, formats, components)
         loop = asyncio.get_running_loop()
         state = _AsyncJob(_job_id(id), loop, _converter(kind, self._moves), on_progress, on_log)
         result: Result = await self._run(state, request)

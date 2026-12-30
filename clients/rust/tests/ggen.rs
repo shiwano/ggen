@@ -4,10 +4,9 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use ggen_rs::{
-    AudioFormat, Code, GGen, Krea2ImageGenerate, Krea2ImageGenerateInputs,
-    Krea2ImageGenerateParams, Ltx2VideoGenerate, Ltx2VideoGenerateInputs, Ltx2VideoGenerateParams,
-    Media, Output, Progress, Qwen3TtsAudioSpeech, Qwen3TtsAudioSpeechInputs, Raw,
-    StableAudioAudioGenerate, StableAudioAudioGenerateInputs, StableAudioAudioGenerateParams,
+    AudioFormat, Code, GGen, Krea2ImageGenerate, Krea2ImageGenerateInputs, Ltx2VideoGenerate,
+    Ltx2VideoGenerateInputs, Media, Output, Progress, Qwen3TtsAudioSpeech,
+    Qwen3TtsAudioSpeechInputs, Raw, StableAudioAudioGenerate, StableAudioAudioGenerateInputs,
     VideoFormats, VideoInput, VoiceReference,
 };
 use serde_json::json;
@@ -19,8 +18,6 @@ fn image(seed: u64) -> Krea2ImageGenerate {
             prompt: "A white ceramic teapot.".into(),
             width: 256,
             height: 256,
-        },
-        params: Krea2ImageGenerateParams {
             seed: Some(seed),
             ..Default::default()
         },
@@ -32,9 +29,6 @@ fn rain() -> StableAudioAudioGenerate {
     StableAudioAudioGenerate {
         inputs: StableAudioAudioGenerateInputs {
             prompt: "Rain.".into(),
-            ..Default::default()
-        },
-        params: StableAudioAudioGenerateParams {
             steps: Some(1000),
             ..Default::default()
         },
@@ -50,6 +44,7 @@ fn speech() -> Qwen3TtsAudioSpeech {
                 audio: support::media("voice.wav").into(),
                 text: None,
             }],
+            ..Default::default()
         },
         ..Default::default()
     }
@@ -121,7 +116,7 @@ async fn jobs_run_concurrently_and_report_status_and_progress() {
     let ggen = dirs.fake().open().await.unwrap();
     let seen = Mutex::new(Vec::<Progress>::new());
     let mut req = image(1);
-    req.params.steps = Some(40);
+    req.inputs.steps = Some(40);
     let (res, voice) = tokio::join!(
         ggen.run(req)
             .on_progress(|p| seen.lock().unwrap().push(p.clone()))
@@ -231,7 +226,7 @@ async fn a_job_id_resubmitted_while_running_is_a_conflict() {
     let mut dirs = Dirs::default();
     let ggen = dirs.fake().open().await.unwrap();
     let mut req = image(1);
-    req.params.steps = Some(10);
+    req.inputs.steps = Some(10);
     let started = tokio::sync::Notify::new();
     let running = ggen
         .run(req)
@@ -256,9 +251,6 @@ async fn a_result_is_the_type_of_its_kind_and_formats() {
             prompt: "Steam.".into(),
             width: 64,
             height: 64,
-            ..Default::default()
-        },
-        params: Ltx2VideoGenerateParams {
             length: Some(9),
             ..Default::default()
         },
@@ -273,8 +265,8 @@ async fn a_result_is_the_type_of_its_kind_and_formats() {
     assert!(frames.video.is_none() && frames.image.is_none() && frames.audio.is_none());
     assert_eq!(frames.frames.unwrap().items.len(), 9);
     assert_eq!(frames.request.formats, VideoFormats::Frames);
-    assert!(frames.request.params.seed.is_some());
-    assert!(frames.request.params.steps.unwrap() > 0);
+    assert!(frames.request.inputs.seed.is_some());
+    assert!(frames.request.inputs.steps.unwrap() > 0);
 
     video.formats = VideoFormats::Frame(3);
     let frame = ggen.run(&video).await.unwrap();

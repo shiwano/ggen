@@ -25,7 +25,6 @@
       "description": "The colors of a color image are ignored."
     }
   },
-  "params": {},
   "outputs": {
     "image": {
       "type": "image"

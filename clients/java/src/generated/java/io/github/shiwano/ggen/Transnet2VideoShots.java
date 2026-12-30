@@ -7,7 +7,6 @@ import java.util.List;
 /** A request of {@code transnet2/video.shots}. */
 public final class Transnet2VideoShots extends GGenRequest<Transnet2VideoShots.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -21,17 +20,6 @@ public final class Transnet2VideoShots extends GGenRequest<Transnet2VideoShots.R
   /** Sets the inputs. */
   public Transnet2VideoShots inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public Transnet2VideoShots params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -58,12 +46,24 @@ public final class Transnet2VideoShots extends GGenRequest<Transnet2VideoShots.R
         Json.convert(result.request(), Transnet2VideoShots.class));
   }
 
-  /** The inputs of {@code transnet2/video.shots}. */
+  /** The inputs of {@code transnet2/video.shots}; null takes the default. */
   public static final class Inputs {
+    private Double scoreThreshold;
     private List<GGenVideoInput> videos;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code scoreThreshold}, or null. */
+    public Double scoreThreshold() {
+      return scoreThreshold;
+    }
+
+    /** Sets {@code scoreThreshold}. */
+    public Inputs scoreThreshold(double scoreThreshold) {
+      this.scoreThreshold = scoreThreshold;
+      return this;
+    }
 
     /** The value of {@code videos}, or null. */
     public List<GGenVideoInput> videos() {
@@ -79,25 +79,6 @@ public final class Transnet2VideoShots extends GGenRequest<Transnet2VideoShots.R
     /** Sets {@code videos}. */
     public Inputs videos(GGenVideoInput... videos) {
       this.videos = List.of(videos);
-      return this;
-    }
-  }
-
-  /** The params of {@code transnet2/video.shots}; null takes the default. */
-  public static final class Params {
-    private Double scoreThreshold;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code scoreThreshold}, or null. */
-    public Double scoreThreshold() {
-      return scoreThreshold;
-    }
-
-    /** Sets {@code scoreThreshold}. */
-    public Params scoreThreshold(double scoreThreshold) {
-      this.scoreThreshold = scoreThreshold;
       return this;
     }
   }

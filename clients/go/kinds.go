@@ -379,20 +379,12 @@ var mediaInputs = map[string][]string{
 // AceStepAudioGenerate is a request of "ace_step/audio.generate".
 type AceStepAudioGenerate struct {
 	Inputs     AceStepAudioGenerateInputs     `json:"inputs"`
-	Params     AceStepAudioGenerateParams     `json:"params"`
 	Formats    AudioFormats                   `json:"formats,omitzero"`
 	Components AceStepAudioGenerateComponents `json:"components,omitzero"`
 }
 
-// AceStepAudioGenerateInputs are the inputs of "ace_step/audio.generate".
+// AceStepAudioGenerateInputs are the inputs of "ace_step/audio.generate"; nil takes the default.
 type AceStepAudioGenerateInputs struct {
-	Lyrics         *string `json:"lyrics,omitempty"`
-	NegativePrompt *string `json:"negativePrompt,omitempty"`
-	Prompt         string  `json:"prompt"`
-}
-
-// AceStepAudioGenerateParams are the params of "ace_step/audio.generate"; nil takes the default.
-type AceStepAudioGenerateParams struct {
 	BPM                 *int     `json:"bpm,omitempty"`
 	CFGScale            *float64 `json:"cfgScale,omitempty"`
 	Duration            *int64   `json:"duration,omitempty"`
@@ -403,6 +395,9 @@ type AceStepAudioGenerateParams struct {
 	LmTemperature       *float64 `json:"lmTemperature,omitempty"`
 	LmTopK              *int     `json:"lmTopK,omitempty"`
 	LmTopP              *float64 `json:"lmTopP,omitempty"`
+	Lyrics              *string  `json:"lyrics,omitempty"`
+	NegativePrompt      *string  `json:"negativePrompt,omitempty"`
+	Prompt              string   `json:"prompt"`
 	Sampler             *string  `json:"sampler,omitempty"`
 	Seed                *int64   `json:"seed,omitempty"`
 	Shift               *float64 `json:"shift,omitempty"`
@@ -439,28 +434,23 @@ func (AceStepAudioGenerate) newResult(r *Result) (*AceStepAudioGenerateResult, e
 // AnimaImageGenerate is a request of "anima/image.generate".
 type AnimaImageGenerate struct {
 	Inputs     AnimaImageGenerateInputs     `json:"inputs"`
-	Params     AnimaImageGenerateParams     `json:"params"`
 	Formats    ImageFormats                 `json:"formats,omitzero"`
 	Components AnimaImageGenerateComponents `json:"components,omitzero"`
 }
 
-// AnimaImageGenerateInputs are the inputs of "anima/image.generate".
+// AnimaImageGenerateInputs are the inputs of "anima/image.generate"; nil takes the default.
 type AnimaImageGenerateInputs struct {
-	Height         int     `json:"height"`
-	NegativePrompt *string `json:"negativePrompt,omitempty"`
-	Prompt         string  `json:"prompt"`
-	Width          int     `json:"width"`
-}
-
-// AnimaImageGenerateParams are the params of "anima/image.generate"; nil takes the default.
-type AnimaImageGenerateParams struct {
-	CFGScale  *float64 `json:"cfgScale,omitempty"`
-	Eta       *float64 `json:"eta,omitempty"`
-	Sampler   *string  `json:"sampler,omitempty"`
-	Scheduler *string  `json:"scheduler,omitempty"`
-	Seed      *int64   `json:"seed,omitempty"`
-	Shift     *float64 `json:"shift,omitempty"`
-	Steps     *int     `json:"steps,omitempty"`
+	CFGScale       *float64 `json:"cfgScale,omitempty"`
+	Eta            *float64 `json:"eta,omitempty"`
+	Height         int      `json:"height"`
+	NegativePrompt *string  `json:"negativePrompt,omitempty"`
+	Prompt         string   `json:"prompt"`
+	Sampler        *string  `json:"sampler,omitempty"`
+	Scheduler      *string  `json:"scheduler,omitempty"`
+	Seed           *int64   `json:"seed,omitempty"`
+	Shift          *float64 `json:"shift,omitempty"`
+	Steps          *int     `json:"steps,omitempty"`
+	Width          int      `json:"width"`
 }
 
 // AnimaImageGenerateComponents are the components of "anima/image.generate"; nil takes the default.
@@ -493,22 +483,17 @@ func (AnimaImageGenerate) newResult(r *Result) (*AnimaImageGenerateResult, error
 // AnylineImageLineart is a request of "anyline/image.lineart".
 type AnylineImageLineart struct {
 	Inputs     AnylineImageLineartInputs     `json:"inputs"`
-	Params     AnylineImageLineartParams     `json:"params"`
 	Formats    ImageFormats                  `json:"formats,omitzero"`
 	Components AnylineImageLineartComponents `json:"components,omitzero"`
 }
 
-// AnylineImageLineartInputs are the inputs of "anyline/image.lineart".
+// AnylineImageLineartInputs are the inputs of "anyline/image.lineart"; nil takes the default.
 type AnylineImageLineartInputs struct {
-	Images []Media `json:"images"`
-}
-
-// AnylineImageLineartParams are the params of "anyline/image.lineart"; nil takes the default.
-type AnylineImageLineartParams struct {
-	InputSize  *int `json:"inputSize,omitempty"`
-	LowerBound *int `json:"lowerBound,omitempty"`
-	MinSize    *int `json:"minSize,omitempty"`
-	UpperBound *int `json:"upperBound,omitempty"`
+	Images     []Media `json:"images"`
+	InputSize  *int    `json:"inputSize,omitempty"`
+	LowerBound *int    `json:"lowerBound,omitempty"`
+	MinSize    *int    `json:"minSize,omitempty"`
+	UpperBound *int    `json:"upperBound,omitempty"`
 }
 
 // AnylineImageLineartComponents are the components of "anyline/image.lineart"; nil takes the default.
@@ -539,18 +524,13 @@ func (AnylineImageLineart) newResult(r *Result) (*AnylineImageLineartResult, err
 // BeatThisAudioBeats is a request of "beat_this/audio.beats".
 type BeatThisAudioBeats struct {
 	Inputs     BeatThisAudioBeatsInputs     `json:"inputs"`
-	Params     BeatThisAudioBeatsParams     `json:"params"`
 	Formats    BeatsFormats                 `json:"formats,omitzero"`
 	Components BeatThisAudioBeatsComponents `json:"components,omitzero"`
 }
 
-// BeatThisAudioBeatsInputs are the inputs of "beat_this/audio.beats".
+// BeatThisAudioBeatsInputs are the inputs of "beat_this/audio.beats"; nil takes the default.
 type BeatThisAudioBeatsInputs struct {
 	Audios []Media `json:"audios"`
-}
-
-// BeatThisAudioBeatsParams are the params of "beat_this/audio.beats"; nil takes the default.
-type BeatThisAudioBeatsParams struct {
 }
 
 // BeatThisAudioBeatsComponents are the components of "beat_this/audio.beats"; nil takes the default.
@@ -581,20 +561,15 @@ func (BeatThisAudioBeats) newResult(r *Result) (*BeatThisAudioBeatsResult, error
 // Ben2ImageMatte is a request of "ben2/image.matte".
 type Ben2ImageMatte struct {
 	Inputs     Ben2ImageMatteInputs     `json:"inputs"`
-	Params     Ben2ImageMatteParams     `json:"params"`
 	Formats    ImageFormats             `json:"formats,omitzero"`
 	Components Ben2ImageMatteComponents `json:"components,omitzero"`
 }
 
-// Ben2ImageMatteInputs are the inputs of "ben2/image.matte".
+// Ben2ImageMatteInputs are the inputs of "ben2/image.matte"; nil takes the default.
 type Ben2ImageMatteInputs struct {
-	Images []Media `json:"images"`
-}
-
-// Ben2ImageMatteParams are the params of "ben2/image.matte"; nil takes the default.
-type Ben2ImageMatteParams struct {
-	InputSize        *int  `json:"inputSize,omitempty"`
-	RefineForeground *bool `json:"refineForeground,omitempty"`
+	Images           []Media `json:"images"`
+	InputSize        *int    `json:"inputSize,omitempty"`
+	RefineForeground *bool   `json:"refineForeground,omitempty"`
 }
 
 // Ben2ImageMatteComponents are the components of "ben2/image.matte"; nil takes the default.
@@ -627,19 +602,14 @@ func (Ben2ImageMatte) newResult(r *Result) (*Ben2ImageMatteResult, error) {
 // BirefnetImageMatte is a request of "birefnet/image.matte".
 type BirefnetImageMatte struct {
 	Inputs     BirefnetImageMatteInputs     `json:"inputs"`
-	Params     BirefnetImageMatteParams     `json:"params"`
 	Formats    ImageFormats                 `json:"formats,omitzero"`
 	Components BirefnetImageMatteComponents `json:"components,omitzero"`
 }
 
-// BirefnetImageMatteInputs are the inputs of "birefnet/image.matte".
+// BirefnetImageMatteInputs are the inputs of "birefnet/image.matte"; nil takes the default.
 type BirefnetImageMatteInputs struct {
-	Images []Media `json:"images"`
-}
-
-// BirefnetImageMatteParams are the params of "birefnet/image.matte"; nil takes the default.
-type BirefnetImageMatteParams struct {
-	InputSize *int `json:"inputSize,omitempty"`
+	Images    []Media `json:"images"`
+	InputSize *int    `json:"inputSize,omitempty"`
 }
 
 // BirefnetImageMatteComponents are the components of "birefnet/image.matte"; nil takes the default.
@@ -672,19 +642,14 @@ func (BirefnetImageMatte) newResult(r *Result) (*BirefnetImageMatteResult, error
 // BirefnetMattingImageMatte is a request of "birefnet:matting/image.matte".
 type BirefnetMattingImageMatte struct {
 	Inputs     BirefnetMattingImageMatteInputs     `json:"inputs"`
-	Params     BirefnetMattingImageMatteParams     `json:"params"`
 	Formats    ImageFormats                        `json:"formats,omitzero"`
 	Components BirefnetMattingImageMatteComponents `json:"components,omitzero"`
 }
 
-// BirefnetMattingImageMatteInputs are the inputs of "birefnet:matting/image.matte".
+// BirefnetMattingImageMatteInputs are the inputs of "birefnet:matting/image.matte"; nil takes the default.
 type BirefnetMattingImageMatteInputs struct {
-	Images []Media `json:"images"`
-}
-
-// BirefnetMattingImageMatteParams are the params of "birefnet:matting/image.matte"; nil takes the default.
-type BirefnetMattingImageMatteParams struct {
-	InputSize *int `json:"inputSize,omitempty"`
+	Images    []Media `json:"images"`
+	InputSize *int    `json:"inputSize,omitempty"`
 }
 
 // BirefnetMattingImageMatteComponents are the components of "birefnet:matting/image.matte"; nil takes the default.
@@ -717,18 +682,13 @@ func (BirefnetMattingImageMatte) newResult(r *Result) (*BirefnetMattingImageMatt
 // BsRoformerAudioSeparate is a request of "bs_roformer/audio.separate".
 type BsRoformerAudioSeparate struct {
 	Inputs     BsRoformerAudioSeparateInputs     `json:"inputs"`
-	Params     BsRoformerAudioSeparateParams     `json:"params"`
 	Formats    AudioFormats                      `json:"formats,omitzero"`
 	Components BsRoformerAudioSeparateComponents `json:"components,omitzero"`
 }
 
-// BsRoformerAudioSeparateInputs are the inputs of "bs_roformer/audio.separate".
+// BsRoformerAudioSeparateInputs are the inputs of "bs_roformer/audio.separate"; nil takes the default.
 type BsRoformerAudioSeparateInputs struct {
 	Audios []Media `json:"audios"`
-}
-
-// BsRoformerAudioSeparateParams are the params of "bs_roformer/audio.separate"; nil takes the default.
-type BsRoformerAudioSeparateParams struct {
 }
 
 // BsRoformerAudioSeparateComponents are the components of "bs_roformer/audio.separate"; nil takes the default.
@@ -761,18 +721,13 @@ func (BsRoformerAudioSeparate) newResult(r *Result) (*BsRoformerAudioSeparateRes
 // CohereAsr2AudioTranscribe is a request of "cohere_asr2/audio.transcribe".
 type CohereAsr2AudioTranscribe struct {
 	Inputs     CohereAsr2AudioTranscribeInputs     `json:"inputs"`
-	Params     CohereAsr2AudioTranscribeParams     `json:"params"`
 	Formats    TranscriptFormats                   `json:"formats,omitzero"`
 	Components CohereAsr2AudioTranscribeComponents `json:"components,omitzero"`
 }
 
-// CohereAsr2AudioTranscribeInputs are the inputs of "cohere_asr2/audio.transcribe".
+// CohereAsr2AudioTranscribeInputs are the inputs of "cohere_asr2/audio.transcribe"; nil takes the default.
 type CohereAsr2AudioTranscribeInputs struct {
-	Audios []Media `json:"audios"`
-}
-
-// CohereAsr2AudioTranscribeParams are the params of "cohere_asr2/audio.transcribe"; nil takes the default.
-type CohereAsr2AudioTranscribeParams struct {
+	Audios         []Media `json:"audios"`
 	Language       *string `json:"language,omitempty"`
 	MaxTokens      *int    `json:"maxTokens,omitempty"`
 	NumBeams       *int    `json:"numBeams,omitempty"`
@@ -808,19 +763,14 @@ func (CohereAsr2AudioTranscribe) newResult(r *Result) (*CohereAsr2AudioTranscrib
 // Cotracker3VideoTrack is a request of "cotracker3/video.track".
 type Cotracker3VideoTrack struct {
 	Inputs     Cotracker3VideoTrackInputs     `json:"inputs"`
-	Params     Cotracker3VideoTrackParams     `json:"params"`
 	Formats    TrajectoriesFormats            `json:"formats,omitzero"`
 	Components Cotracker3VideoTrackComponents `json:"components,omitzero"`
 }
 
-// Cotracker3VideoTrackInputs are the inputs of "cotracker3/video.track".
+// Cotracker3VideoTrackInputs are the inputs of "cotracker3/video.track"; nil takes the default.
 type Cotracker3VideoTrackInputs struct {
 	Points []Point      `json:"points"`
 	Videos []VideoInput `json:"videos"`
-}
-
-// Cotracker3VideoTrackParams are the params of "cotracker3/video.track"; nil takes the default.
-type Cotracker3VideoTrackParams struct {
 }
 
 // Cotracker3VideoTrackComponents are the components of "cotracker3/video.track"; nil takes the default.
@@ -851,18 +801,13 @@ func (Cotracker3VideoTrack) newResult(r *Result) (*Cotracker3VideoTrackResult, e
 // DdcolorImageColorize is a request of "ddcolor/image.colorize".
 type DdcolorImageColorize struct {
 	Inputs     DdcolorImageColorizeInputs     `json:"inputs"`
-	Params     DdcolorImageColorizeParams     `json:"params"`
 	Formats    ImageFormats                   `json:"formats,omitzero"`
 	Components DdcolorImageColorizeComponents `json:"components,omitzero"`
 }
 
-// DdcolorImageColorizeInputs are the inputs of "ddcolor/image.colorize".
+// DdcolorImageColorizeInputs are the inputs of "ddcolor/image.colorize"; nil takes the default.
 type DdcolorImageColorizeInputs struct {
 	Images []Media `json:"images"`
-}
-
-// DdcolorImageColorizeParams are the params of "ddcolor/image.colorize"; nil takes the default.
-type DdcolorImageColorizeParams struct {
 }
 
 // DdcolorImageColorizeComponents are the components of "ddcolor/image.colorize"; nil takes the default.
@@ -893,19 +838,14 @@ func (DdcolorImageColorize) newResult(r *Result) (*DdcolorImageColorizeResult, e
 // DepthAnything3ImageGeometry is a request of "depth_anything3/image.geometry".
 type DepthAnything3ImageGeometry struct {
 	Inputs     DepthAnything3ImageGeometryInputs     `json:"inputs"`
-	Params     DepthAnything3ImageGeometryParams     `json:"params"`
 	Formats    RasterFormats                         `json:"formats,omitzero"`
 	Components DepthAnything3ImageGeometryComponents `json:"components,omitzero"`
 }
 
-// DepthAnything3ImageGeometryInputs are the inputs of "depth_anything3/image.geometry".
+// DepthAnything3ImageGeometryInputs are the inputs of "depth_anything3/image.geometry"; nil takes the default.
 type DepthAnything3ImageGeometryInputs struct {
-	Images []Media `json:"images"`
-}
-
-// DepthAnything3ImageGeometryParams are the params of "depth_anything3/image.geometry"; nil takes the default.
-type DepthAnything3ImageGeometryParams struct {
-	InputSize *int `json:"inputSize,omitempty"`
+	Images    []Media `json:"images"`
+	InputSize *int    `json:"inputSize,omitempty"`
 }
 
 // DepthAnything3ImageGeometryComponents are the components of "depth_anything3/image.geometry"; nil takes the default.
@@ -942,20 +882,15 @@ func (DepthAnything3ImageGeometry) newResult(r *Result) (*DepthAnything3ImageGeo
 // DepthAnything3VideoVideoGeometry is a request of "depth_anything3:video/video.geometry".
 type DepthAnything3VideoVideoGeometry struct {
 	Inputs     DepthAnything3VideoVideoGeometryInputs     `json:"inputs"`
-	Params     DepthAnything3VideoVideoGeometryParams     `json:"params"`
 	Formats    RasterFormats                              `json:"formats,omitzero"`
 	Components DepthAnything3VideoVideoGeometryComponents `json:"components,omitzero"`
 }
 
-// DepthAnything3VideoVideoGeometryInputs are the inputs of "depth_anything3:video/video.geometry".
+// DepthAnything3VideoVideoGeometryInputs are the inputs of "depth_anything3:video/video.geometry"; nil takes the default.
 type DepthAnything3VideoVideoGeometryInputs struct {
-	Videos []VideoInput `json:"videos"`
-}
-
-// DepthAnything3VideoVideoGeometryParams are the params of "depth_anything3:video/video.geometry"; nil takes the default.
-type DepthAnything3VideoVideoGeometryParams struct {
-	InputSize *int `json:"inputSize,omitempty"`
-	Window    *int `json:"window,omitempty"`
+	InputSize *int         `json:"inputSize,omitempty"`
+	Videos    []VideoInput `json:"videos"`
+	Window    *int         `json:"window,omitempty"`
 }
 
 // DepthAnything3VideoVideoGeometryComponents are the components of "depth_anything3:video/video.geometry"; nil takes the default.
@@ -992,18 +927,13 @@ func (DepthAnything3VideoVideoGeometry) newResult(r *Result) (*DepthAnything3Vid
 // Dinov2ImageEmbed is a request of "dinov2/image.embed".
 type Dinov2ImageEmbed struct {
 	Inputs     Dinov2ImageEmbedInputs     `json:"inputs"`
-	Params     Dinov2ImageEmbedParams     `json:"params"`
 	Formats    EmbeddingFormats           `json:"formats,omitzero"`
 	Components Dinov2ImageEmbedComponents `json:"components,omitzero"`
 }
 
-// Dinov2ImageEmbedInputs are the inputs of "dinov2/image.embed".
+// Dinov2ImageEmbedInputs are the inputs of "dinov2/image.embed"; nil takes the default.
 type Dinov2ImageEmbedInputs struct {
 	Images []Media `json:"images"`
-}
-
-// Dinov2ImageEmbedParams are the params of "dinov2/image.embed"; nil takes the default.
-type Dinov2ImageEmbedParams struct {
 }
 
 // Dinov2ImageEmbedComponents are the components of "dinov2/image.embed"; nil takes the default.
@@ -1034,22 +964,17 @@ func (Dinov2ImageEmbed) newResult(r *Result) (*Dinov2ImageEmbedResult, error) {
 // DwposeImagePose is a request of "dwpose/image.pose".
 type DwposeImagePose struct {
 	Inputs     DwposeImagePoseInputs     `json:"inputs"`
-	Params     DwposeImagePoseParams     `json:"params"`
 	Formats    PosesFormats              `json:"formats,omitzero"`
 	Components DwposeImagePoseComponents `json:"components,omitzero"`
 }
 
-// DwposeImagePoseInputs are the inputs of "dwpose/image.pose".
+// DwposeImagePoseInputs are the inputs of "dwpose/image.pose"; nil takes the default.
 type DwposeImagePoseInputs struct {
-	Images []Media `json:"images"`
-}
-
-// DwposeImagePoseParams are the params of "dwpose/image.pose"; nil takes the default.
-type DwposeImagePoseParams struct {
 	Boxes          []Box    `json:"boxes,omitempty"`
 	DrawBody       *bool    `json:"drawBody,omitempty"`
 	DrawFace       *bool    `json:"drawFace,omitempty"`
 	DrawHands      *bool    `json:"drawHands,omitempty"`
+	Images         []Media  `json:"images"`
 	ScoreThreshold *float64 `json:"scoreThreshold,omitempty"`
 }
 
@@ -1083,21 +1008,16 @@ func (DwposeImagePose) newResult(r *Result) (*DwposeImagePoseResult, error) {
 // FgtVideoInpaint is a request of "fgt/video.inpaint".
 type FgtVideoInpaint struct {
 	Inputs     FgtVideoInpaintInputs     `json:"inputs"`
-	Params     FgtVideoInpaintParams     `json:"params"`
 	Formats    VideoFormats              `json:"formats,omitzero"`
 	Components FgtVideoInpaintComponents `json:"components,omitzero"`
 }
 
-// FgtVideoInpaintInputs are the inputs of "fgt/video.inpaint".
+// FgtVideoInpaintInputs are the inputs of "fgt/video.inpaint"; nil takes the default.
 type FgtVideoInpaintInputs struct {
-	Masks  []VideoInput `json:"masks"`
-	Videos []VideoInput `json:"videos"`
-}
-
-// FgtVideoInpaintParams are the params of "fgt/video.inpaint"; nil takes the default.
-type FgtVideoInpaintParams struct {
-	MaskGrow *int  `json:"maskGrow,omitempty"`
-	TrackIds []int `json:"trackIds,omitempty"`
+	MaskGrow *int         `json:"maskGrow,omitempty"`
+	Masks    []VideoInput `json:"masks"`
+	TrackIds []int        `json:"trackIds,omitempty"`
+	Videos   []VideoInput `json:"videos"`
 }
 
 // FgtVideoInpaintComponents are the components of "fgt/video.inpaint"; nil takes the default.
@@ -1139,29 +1059,24 @@ func (FgtVideoInpaint) newResult(r *Result) (*FgtVideoInpaintResult, error) {
 // Fibo2ImageEdit is a request of "fibo2/image.edit".
 type Fibo2ImageEdit struct {
 	Inputs     Fibo2ImageEditInputs     `json:"inputs"`
-	Params     Fibo2ImageEditParams     `json:"params"`
 	Formats    ImageFormats             `json:"formats,omitzero"`
 	Components Fibo2ImageEditComponents `json:"components,omitzero"`
 }
 
-// Fibo2ImageEditInputs are the inputs of "fibo2/image.edit".
+// Fibo2ImageEditInputs are the inputs of "fibo2/image.edit"; nil takes the default.
 type Fibo2ImageEditInputs struct {
-	Height         int     `json:"height"`
-	Images         []Media `json:"images"`
-	NegativePrompt *string `json:"negativePrompt,omitempty"`
-	Prompt         string  `json:"prompt"`
-	Width          int     `json:"width"`
-}
-
-// Fibo2ImageEditParams are the params of "fibo2/image.edit"; nil takes the default.
-type Fibo2ImageEditParams struct {
-	CFGScale  *float64 `json:"cfgScale,omitempty"`
-	Eta       *float64 `json:"eta,omitempty"`
-	Sampler   *string  `json:"sampler,omitempty"`
-	Scheduler *string  `json:"scheduler,omitempty"`
-	Seed      *int64   `json:"seed,omitempty"`
-	Shift     *float64 `json:"shift,omitempty"`
-	Steps     *int     `json:"steps,omitempty"`
+	CFGScale       *float64 `json:"cfgScale,omitempty"`
+	Eta            *float64 `json:"eta,omitempty"`
+	Height         int      `json:"height"`
+	Images         []Media  `json:"images"`
+	NegativePrompt *string  `json:"negativePrompt,omitempty"`
+	Prompt         string   `json:"prompt"`
+	Sampler        *string  `json:"sampler,omitempty"`
+	Scheduler      *string  `json:"scheduler,omitempty"`
+	Seed           *int64   `json:"seed,omitempty"`
+	Shift          *float64 `json:"shift,omitempty"`
+	Steps          *int     `json:"steps,omitempty"`
+	Width          int      `json:"width"`
 }
 
 // Fibo2ImageEditComponents are the components of "fibo2/image.edit"; nil takes the default.
@@ -1194,28 +1109,23 @@ func (Fibo2ImageEdit) newResult(r *Result) (*Fibo2ImageEditResult, error) {
 // Fibo2ImageGenerate is a request of "fibo2/image.generate".
 type Fibo2ImageGenerate struct {
 	Inputs     Fibo2ImageGenerateInputs     `json:"inputs"`
-	Params     Fibo2ImageGenerateParams     `json:"params"`
 	Formats    ImageFormats                 `json:"formats,omitzero"`
 	Components Fibo2ImageGenerateComponents `json:"components,omitzero"`
 }
 
-// Fibo2ImageGenerateInputs are the inputs of "fibo2/image.generate".
+// Fibo2ImageGenerateInputs are the inputs of "fibo2/image.generate"; nil takes the default.
 type Fibo2ImageGenerateInputs struct {
-	Height         int     `json:"height"`
-	NegativePrompt *string `json:"negativePrompt,omitempty"`
-	Prompt         string  `json:"prompt"`
-	Width          int     `json:"width"`
-}
-
-// Fibo2ImageGenerateParams are the params of "fibo2/image.generate"; nil takes the default.
-type Fibo2ImageGenerateParams struct {
-	CFGScale  *float64 `json:"cfgScale,omitempty"`
-	Eta       *float64 `json:"eta,omitempty"`
-	Sampler   *string  `json:"sampler,omitempty"`
-	Scheduler *string  `json:"scheduler,omitempty"`
-	Seed      *int64   `json:"seed,omitempty"`
-	Shift     *float64 `json:"shift,omitempty"`
-	Steps     *int     `json:"steps,omitempty"`
+	CFGScale       *float64 `json:"cfgScale,omitempty"`
+	Eta            *float64 `json:"eta,omitempty"`
+	Height         int      `json:"height"`
+	NegativePrompt *string  `json:"negativePrompt,omitempty"`
+	Prompt         string   `json:"prompt"`
+	Sampler        *string  `json:"sampler,omitempty"`
+	Scheduler      *string  `json:"scheduler,omitempty"`
+	Seed           *int64   `json:"seed,omitempty"`
+	Shift          *float64 `json:"shift,omitempty"`
+	Steps          *int     `json:"steps,omitempty"`
+	Width          int      `json:"width"`
 }
 
 // Fibo2ImageGenerateComponents are the components of "fibo2/image.generate"; nil takes the default.
@@ -1248,26 +1158,21 @@ func (Fibo2ImageGenerate) newResult(r *Result) (*Fibo2ImageGenerateResult, error
 // FishDrama3AudioSpeech is a request of "fish_drama3/audio.speech".
 type FishDrama3AudioSpeech struct {
 	Inputs     FishDrama3AudioSpeechInputs     `json:"inputs"`
-	Params     FishDrama3AudioSpeechParams     `json:"params"`
 	Formats    AudioFormats                    `json:"formats,omitzero"`
 	Components FishDrama3AudioSpeechComponents `json:"components,omitzero"`
 }
 
-// FishDrama3AudioSpeechInputs are the inputs of "fish_drama3/audio.speech".
+// FishDrama3AudioSpeechInputs are the inputs of "fish_drama3/audio.speech"; nil takes the default.
 type FishDrama3AudioSpeechInputs struct {
-	PreviousTakes []Take           `json:"previousTakes,omitempty"`
-	Prompt        string           `json:"prompt"`
-	References    []VoiceReference `json:"references,omitempty"`
-}
-
-// FishDrama3AudioSpeechParams are the params of "fish_drama3/audio.speech"; nil takes the default.
-type FishDrama3AudioSpeechParams struct {
-	MaxFrames         *int     `json:"maxFrames,omitempty"`
-	Seed              *int64   `json:"seed,omitempty"`
-	ShortenLongPauses *bool    `json:"shortenLongPauses,omitempty"`
-	Temperature       *float64 `json:"temperature,omitempty"`
-	TopK              *int     `json:"topK,omitempty"`
-	TopP              *float64 `json:"topP,omitempty"`
+	MaxFrames         *int             `json:"maxFrames,omitempty"`
+	PreviousTakes     []Take           `json:"previousTakes,omitempty"`
+	Prompt            string           `json:"prompt"`
+	References        []VoiceReference `json:"references,omitempty"`
+	Seed              *int64           `json:"seed,omitempty"`
+	ShortenLongPauses *bool            `json:"shortenLongPauses,omitempty"`
+	Temperature       *float64         `json:"temperature,omitempty"`
+	TopK              *int             `json:"topK,omitempty"`
+	TopP              *float64         `json:"topP,omitempty"`
 }
 
 // FishDrama3AudioSpeechComponents are the components of "fish_drama3/audio.speech"; nil takes the default.
@@ -1299,28 +1204,23 @@ func (FishDrama3AudioSpeech) newResult(r *Result) (*FishDrama3AudioSpeechResult,
 // Flux3ImageEdit is a request of "flux3/image.edit".
 type Flux3ImageEdit struct {
 	Inputs     Flux3ImageEditInputs     `json:"inputs"`
-	Params     Flux3ImageEditParams     `json:"params"`
 	Formats    ImageFormats             `json:"formats,omitzero"`
 	Components Flux3ImageEditComponents `json:"components,omitzero"`
 }
 
-// Flux3ImageEditInputs are the inputs of "flux3/image.edit".
+// Flux3ImageEditInputs are the inputs of "flux3/image.edit"; nil takes the default.
 type Flux3ImageEditInputs struct {
-	Height int     `json:"height"`
-	Images []Media `json:"images"`
-	Prompt string  `json:"prompt"`
-	Width  int     `json:"width"`
-}
-
-// Flux3ImageEditParams are the params of "flux3/image.edit"; nil takes the default.
-type Flux3ImageEditParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
 	Eta       *float64 `json:"eta,omitempty"`
+	Height    int      `json:"height"`
+	Images    []Media  `json:"images"`
+	Prompt    string   `json:"prompt"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
 	Shift     *float64 `json:"shift,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
+	Width     int      `json:"width"`
 }
 
 // Flux3ImageEditComponents are the components of "flux3/image.edit"; nil takes the default.
@@ -1353,27 +1253,22 @@ func (Flux3ImageEdit) newResult(r *Result) (*Flux3ImageEditResult, error) {
 // Flux3ImageGenerate is a request of "flux3/image.generate".
 type Flux3ImageGenerate struct {
 	Inputs     Flux3ImageGenerateInputs     `json:"inputs"`
-	Params     Flux3ImageGenerateParams     `json:"params"`
 	Formats    ImageFormats                 `json:"formats,omitzero"`
 	Components Flux3ImageGenerateComponents `json:"components,omitzero"`
 }
 
-// Flux3ImageGenerateInputs are the inputs of "flux3/image.generate".
+// Flux3ImageGenerateInputs are the inputs of "flux3/image.generate"; nil takes the default.
 type Flux3ImageGenerateInputs struct {
-	Height int    `json:"height"`
-	Prompt string `json:"prompt"`
-	Width  int    `json:"width"`
-}
-
-// Flux3ImageGenerateParams are the params of "flux3/image.generate"; nil takes the default.
-type Flux3ImageGenerateParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
 	Eta       *float64 `json:"eta,omitempty"`
+	Height    int      `json:"height"`
+	Prompt    string   `json:"prompt"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
 	Shift     *float64 `json:"shift,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
+	Width     int      `json:"width"`
 }
 
 // Flux3ImageGenerateComponents are the components of "flux3/image.generate"; nil takes the default.
@@ -1406,18 +1301,13 @@ func (Flux3ImageGenerate) newResult(r *Result) (*Flux3ImageGenerateResult, error
 // GitImageCaption is a request of "git/image.caption".
 type GitImageCaption struct {
 	Inputs     GitImageCaptionInputs     `json:"inputs"`
-	Params     GitImageCaptionParams     `json:"params"`
 	Formats    CaptionFormats            `json:"formats,omitzero"`
 	Components GitImageCaptionComponents `json:"components,omitzero"`
 }
 
-// GitImageCaptionInputs are the inputs of "git/image.caption".
+// GitImageCaptionInputs are the inputs of "git/image.caption"; nil takes the default.
 type GitImageCaptionInputs struct {
 	Images []Media `json:"images"`
-}
-
-// GitImageCaptionParams are the params of "git/image.caption"; nil takes the default.
-type GitImageCaptionParams struct {
 }
 
 // GitImageCaptionComponents are the components of "git/image.caption"; nil takes the default.
@@ -1448,18 +1338,13 @@ func (GitImageCaption) newResult(r *Result) (*GitImageCaptionResult, error) {
 // GitVatexVideoCaption is a request of "git:vatex/video.caption".
 type GitVatexVideoCaption struct {
 	Inputs     GitVatexVideoCaptionInputs     `json:"inputs"`
-	Params     GitVatexVideoCaptionParams     `json:"params"`
 	Formats    CaptionFormats                 `json:"formats,omitzero"`
 	Components GitVatexVideoCaptionComponents `json:"components,omitzero"`
 }
 
-// GitVatexVideoCaptionInputs are the inputs of "git:vatex/video.caption".
+// GitVatexVideoCaptionInputs are the inputs of "git:vatex/video.caption"; nil takes the default.
 type GitVatexVideoCaptionInputs struct {
 	Videos []VideoInput `json:"videos"`
-}
-
-// GitVatexVideoCaptionParams are the params of "git:vatex/video.caption"; nil takes the default.
-type GitVatexVideoCaptionParams struct {
 }
 
 // GitVatexVideoCaptionComponents are the components of "git:vatex/video.caption"; nil takes the default.
@@ -1490,18 +1375,13 @@ func (GitVatexVideoCaption) newResult(r *Result) (*GitVatexVideoCaptionResult, e
 // HtdemucsAudioSeparate is a request of "htdemucs/audio.separate".
 type HtdemucsAudioSeparate struct {
 	Inputs     HtdemucsAudioSeparateInputs     `json:"inputs"`
-	Params     HtdemucsAudioSeparateParams     `json:"params"`
 	Formats    AudioFormats                    `json:"formats,omitzero"`
 	Components HtdemucsAudioSeparateComponents `json:"components,omitzero"`
 }
 
-// HtdemucsAudioSeparateInputs are the inputs of "htdemucs/audio.separate".
+// HtdemucsAudioSeparateInputs are the inputs of "htdemucs/audio.separate"; nil takes the default.
 type HtdemucsAudioSeparateInputs struct {
 	Audios []Media `json:"audios"`
-}
-
-// HtdemucsAudioSeparateParams are the params of "htdemucs/audio.separate"; nil takes the default.
-type HtdemucsAudioSeparateParams struct {
 }
 
 // HtdemucsAudioSeparateComponents are the components of "htdemucs/audio.separate"; nil takes the default.
@@ -1538,27 +1418,22 @@ func (HtdemucsAudioSeparate) newResult(r *Result) (*HtdemucsAudioSeparateResult,
 // Ideogram4ImageGenerate is a request of "ideogram4/image.generate".
 type Ideogram4ImageGenerate struct {
 	Inputs     Ideogram4ImageGenerateInputs     `json:"inputs"`
-	Params     Ideogram4ImageGenerateParams     `json:"params"`
 	Formats    ImageFormats                     `json:"formats,omitzero"`
 	Components Ideogram4ImageGenerateComponents `json:"components,omitzero"`
 }
 
-// Ideogram4ImageGenerateInputs are the inputs of "ideogram4/image.generate".
+// Ideogram4ImageGenerateInputs are the inputs of "ideogram4/image.generate"; nil takes the default.
 type Ideogram4ImageGenerateInputs struct {
-	Height int    `json:"height"`
-	Prompt string `json:"prompt"`
-	Width  int    `json:"width"`
-}
-
-// Ideogram4ImageGenerateParams are the params of "ideogram4/image.generate"; nil takes the default.
-type Ideogram4ImageGenerateParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
 	Eta       *float64 `json:"eta,omitempty"`
+	Height    int      `json:"height"`
+	Prompt    string   `json:"prompt"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
 	Shift     *float64 `json:"shift,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
+	Width     int      `json:"width"`
 }
 
 // Ideogram4ImageGenerateComponents are the components of "ideogram4/image.generate"; nil takes the default.
@@ -1592,32 +1467,27 @@ func (Ideogram4ImageGenerate) newResult(r *Result) (*Ideogram4ImageGenerateResul
 // IrodoriTtsAudioSpeech is a request of "irodori_tts/audio.speech".
 type IrodoriTtsAudioSpeech struct {
 	Inputs     IrodoriTtsAudioSpeechInputs     `json:"inputs"`
-	Params     IrodoriTtsAudioSpeechParams     `json:"params"`
 	Formats    AudioFormats                    `json:"formats,omitzero"`
 	Components IrodoriTtsAudioSpeechComponents `json:"components,omitzero"`
 }
 
-// IrodoriTtsAudioSpeechInputs are the inputs of "irodori_tts/audio.speech".
+// IrodoriTtsAudioSpeechInputs are the inputs of "irodori_tts/audio.speech"; nil takes the default.
 type IrodoriTtsAudioSpeechInputs struct {
-	Instruct   *string          `json:"instruct,omitempty"`
-	Prompt     string           `json:"prompt"`
-	References []VoiceReference `json:"references,omitempty"`
-}
-
-// IrodoriTtsAudioSpeechParams are the params of "irodori_tts/audio.speech"; nil takes the default.
-type IrodoriTtsAudioSpeechParams struct {
-	CaptionCFGScale *float64 `json:"captionCfgScale,omitempty"`
-	CFGMaxT         *float64 `json:"cfgMaxT,omitempty"`
-	CFGMinT         *float64 `json:"cfgMinT,omitempty"`
-	CFGMode         *string  `json:"cfgMode,omitempty"`
-	Duration        *float64 `json:"duration,omitempty"`
-	DurationScale   *float64 `json:"durationScale,omitempty"`
-	Scheduler       *string  `json:"scheduler,omitempty"`
-	Seed            *int64   `json:"seed,omitempty"`
-	SpeakerCFGScale *float64 `json:"speakerCfgScale,omitempty"`
-	Steps           *int     `json:"steps,omitempty"`
-	SwayCoefficient *float64 `json:"swayCoefficient,omitempty"`
-	TextCFGScale    *float64 `json:"textCfgScale,omitempty"`
+	CaptionCFGScale *float64         `json:"captionCfgScale,omitempty"`
+	CFGMaxT         *float64         `json:"cfgMaxT,omitempty"`
+	CFGMinT         *float64         `json:"cfgMinT,omitempty"`
+	CFGMode         *string          `json:"cfgMode,omitempty"`
+	Duration        *float64         `json:"duration,omitempty"`
+	DurationScale   *float64         `json:"durationScale,omitempty"`
+	Instruct        *string          `json:"instruct,omitempty"`
+	Prompt          string           `json:"prompt"`
+	References      []VoiceReference `json:"references,omitempty"`
+	Scheduler       *string          `json:"scheduler,omitempty"`
+	Seed            *int64           `json:"seed,omitempty"`
+	SpeakerCFGScale *float64         `json:"speakerCfgScale,omitempty"`
+	Steps           *int             `json:"steps,omitempty"`
+	SwayCoefficient *float64         `json:"swayCoefficient,omitempty"`
+	TextCFGScale    *float64         `json:"textCfgScale,omitempty"`
 }
 
 // IrodoriTtsAudioSpeechComponents are the components of "irodori_tts/audio.speech"; nil takes the default.
@@ -1648,19 +1518,14 @@ func (IrodoriTtsAudioSpeech) newResult(r *Result) (*IrodoriTtsAudioSpeechResult,
 // KandinskyImagesrImageUpscale is a request of "kandinsky_imagesr/image.upscale".
 type KandinskyImagesrImageUpscale struct {
 	Inputs     KandinskyImagesrImageUpscaleInputs     `json:"inputs"`
-	Params     KandinskyImagesrImageUpscaleParams     `json:"params"`
 	Formats    ImageFormats                           `json:"formats,omitzero"`
 	Components KandinskyImagesrImageUpscaleComponents `json:"components,omitzero"`
 }
 
-// KandinskyImagesrImageUpscaleInputs are the inputs of "kandinsky_imagesr/image.upscale".
+// KandinskyImagesrImageUpscaleInputs are the inputs of "kandinsky_imagesr/image.upscale"; nil takes the default.
 type KandinskyImagesrImageUpscaleInputs struct {
 	Images []Media `json:"images"`
-}
-
-// KandinskyImagesrImageUpscaleParams are the params of "kandinsky_imagesr/image.upscale"; nil takes the default.
-type KandinskyImagesrImageUpscaleParams struct {
-	Scale *int `json:"scale,omitempty"`
+	Scale  *int    `json:"scale,omitempty"`
 }
 
 // KandinskyImagesrImageUpscaleComponents are the components of "kandinsky_imagesr/image.upscale"; nil takes the default.
@@ -1692,27 +1557,22 @@ func (KandinskyImagesrImageUpscale) newResult(r *Result) (*KandinskyImagesrImage
 // Krea2ImageGenerate is a request of "krea2/image.generate".
 type Krea2ImageGenerate struct {
 	Inputs     Krea2ImageGenerateInputs     `json:"inputs"`
-	Params     Krea2ImageGenerateParams     `json:"params"`
 	Formats    ImageFormats                 `json:"formats,omitzero"`
 	Components Krea2ImageGenerateComponents `json:"components,omitzero"`
 }
 
-// Krea2ImageGenerateInputs are the inputs of "krea2/image.generate".
+// Krea2ImageGenerateInputs are the inputs of "krea2/image.generate"; nil takes the default.
 type Krea2ImageGenerateInputs struct {
-	Height int    `json:"height"`
-	Prompt string `json:"prompt"`
-	Width  int    `json:"width"`
-}
-
-// Krea2ImageGenerateParams are the params of "krea2/image.generate"; nil takes the default.
-type Krea2ImageGenerateParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
 	Eta       *float64 `json:"eta,omitempty"`
+	Height    int      `json:"height"`
+	Prompt    string   `json:"prompt"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
 	Shift     *float64 `json:"shift,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
+	Width     int      `json:"width"`
 }
 
 // Krea2ImageGenerateComponents are the components of "krea2/image.generate"; nil takes the default.
@@ -1745,20 +1605,15 @@ func (Krea2ImageGenerate) newResult(r *Result) (*Krea2ImageGenerateResult, error
 // LamaImageInpaint is a request of "lama/image.inpaint".
 type LamaImageInpaint struct {
 	Inputs     LamaImageInpaintInputs     `json:"inputs"`
-	Params     LamaImageInpaintParams     `json:"params"`
 	Formats    ImageFormats               `json:"formats,omitzero"`
 	Components LamaImageInpaintComponents `json:"components,omitzero"`
 }
 
-// LamaImageInpaintInputs are the inputs of "lama/image.inpaint".
+// LamaImageInpaintInputs are the inputs of "lama/image.inpaint"; nil takes the default.
 type LamaImageInpaintInputs struct {
-	Images []Media `json:"images"`
-	Masks  []Media `json:"masks"`
-}
-
-// LamaImageInpaintParams are the params of "lama/image.inpaint"; nil takes the default.
-type LamaImageInpaintParams struct {
-	CropPadding *int `json:"cropPadding,omitempty"`
+	CropPadding *int    `json:"cropPadding,omitempty"`
+	Images      []Media `json:"images"`
+	Masks       []Media `json:"masks"`
 }
 
 // LamaImageInpaintComponents are the components of "lama/image.inpaint"; nil takes the default.
@@ -1789,32 +1644,27 @@ func (LamaImageInpaint) newResult(r *Result) (*LamaImageInpaintResult, error) {
 // Ltx2VideoGenerate is a request of "ltx2/video.generate".
 type Ltx2VideoGenerate struct {
 	Inputs     Ltx2VideoGenerateInputs     `json:"inputs"`
-	Params     Ltx2VideoGenerateParams     `json:"params"`
 	Formats    VideoFormats                `json:"formats,omitzero"`
 	Components Ltx2VideoGenerateComponents `json:"components,omitzero"`
 }
 
-// Ltx2VideoGenerateInputs are the inputs of "ltx2/video.generate".
+// Ltx2VideoGenerateInputs are the inputs of "ltx2/video.generate"; nil takes the default.
 type Ltx2VideoGenerateInputs struct {
-	Height         int     `json:"height"`
-	Images         []Media `json:"images,omitempty"`
-	NegativePrompt *string `json:"negativePrompt,omitempty"`
-	Prompt         string  `json:"prompt"`
-	Width          int     `json:"width"`
-}
-
-// Ltx2VideoGenerateParams are the params of "ltx2/video.generate"; nil takes the default.
-type Ltx2VideoGenerateParams struct {
-	CFGScale      *float64 `json:"cfgScale,omitempty"`
-	Duration      *float64 `json:"duration,omitempty"`
-	Eta           *float64 `json:"eta,omitempty"`
-	FPS           *int     `json:"fps,omitempty"`
-	ImageStrength *float64 `json:"imageStrength,omitempty"`
-	Length        *int     `json:"length,omitempty"`
-	Sampler       *string  `json:"sampler,omitempty"`
-	Scheduler     *string  `json:"scheduler,omitempty"`
-	Seed          *int64   `json:"seed,omitempty"`
-	Steps         *int     `json:"steps,omitempty"`
+	CFGScale       *float64 `json:"cfgScale,omitempty"`
+	Duration       *float64 `json:"duration,omitempty"`
+	Eta            *float64 `json:"eta,omitempty"`
+	FPS            *int     `json:"fps,omitempty"`
+	Height         int      `json:"height"`
+	ImageStrength  *float64 `json:"imageStrength,omitempty"`
+	Images         []Media  `json:"images,omitempty"`
+	Length         *int     `json:"length,omitempty"`
+	NegativePrompt *string  `json:"negativePrompt,omitempty"`
+	Prompt         string   `json:"prompt"`
+	Sampler        *string  `json:"sampler,omitempty"`
+	Scheduler      *string  `json:"scheduler,omitempty"`
+	Seed           *int64   `json:"seed,omitempty"`
+	Steps          *int     `json:"steps,omitempty"`
+	Width          int      `json:"width"`
 }
 
 // Ltx2VideoGenerateComponents are the components of "ltx2/video.generate"; nil takes the default.
@@ -1859,33 +1709,28 @@ func (Ltx2VideoGenerate) newResult(r *Result) (*Ltx2VideoGenerateResult, error) 
 // Ltx2BaseVideoGenerate is a request of "ltx2:base/video.generate".
 type Ltx2BaseVideoGenerate struct {
 	Inputs     Ltx2BaseVideoGenerateInputs     `json:"inputs"`
-	Params     Ltx2BaseVideoGenerateParams     `json:"params"`
 	Formats    VideoFormats                    `json:"formats,omitzero"`
 	Components Ltx2BaseVideoGenerateComponents `json:"components,omitzero"`
 }
 
-// Ltx2BaseVideoGenerateInputs are the inputs of "ltx2:base/video.generate".
+// Ltx2BaseVideoGenerateInputs are the inputs of "ltx2:base/video.generate"; nil takes the default.
 type Ltx2BaseVideoGenerateInputs struct {
-	Height         int     `json:"height"`
-	Images         []Media `json:"images,omitempty"`
-	NegativePrompt *string `json:"negativePrompt,omitempty"`
-	Prompt         string  `json:"prompt"`
-	Width          int     `json:"width"`
-}
-
-// Ltx2BaseVideoGenerateParams are the params of "ltx2:base/video.generate"; nil takes the default.
-type Ltx2BaseVideoGenerateParams struct {
-	CFGScale      *float64 `json:"cfgScale,omitempty"`
-	Duration      *float64 `json:"duration,omitempty"`
-	Eta           *float64 `json:"eta,omitempty"`
-	FPS           *int     `json:"fps,omitempty"`
-	ImageStrength *float64 `json:"imageStrength,omitempty"`
-	Length        *int     `json:"length,omitempty"`
-	Sampler       *string  `json:"sampler,omitempty"`
-	Scheduler     *string  `json:"scheduler,omitempty"`
-	Seed          *int64   `json:"seed,omitempty"`
-	Shift         *float64 `json:"shift,omitempty"`
-	Steps         *int     `json:"steps,omitempty"`
+	CFGScale       *float64 `json:"cfgScale,omitempty"`
+	Duration       *float64 `json:"duration,omitempty"`
+	Eta            *float64 `json:"eta,omitempty"`
+	FPS            *int     `json:"fps,omitempty"`
+	Height         int      `json:"height"`
+	ImageStrength  *float64 `json:"imageStrength,omitempty"`
+	Images         []Media  `json:"images,omitempty"`
+	Length         *int     `json:"length,omitempty"`
+	NegativePrompt *string  `json:"negativePrompt,omitempty"`
+	Prompt         string   `json:"prompt"`
+	Sampler        *string  `json:"sampler,omitempty"`
+	Scheduler      *string  `json:"scheduler,omitempty"`
+	Seed           *int64   `json:"seed,omitempty"`
+	Shift          *float64 `json:"shift,omitempty"`
+	Steps          *int     `json:"steps,omitempty"`
+	Width          int      `json:"width"`
 }
 
 // Ltx2BaseVideoGenerateComponents are the components of "ltx2:base/video.generate"; nil takes the default.
@@ -1930,31 +1775,26 @@ func (Ltx2BaseVideoGenerate) newResult(r *Result) (*Ltx2BaseVideoGenerateResult,
 // MinimaxH3VideoGenerate is a request of "minimax_h3/video.generate".
 type MinimaxH3VideoGenerate struct {
 	Inputs     MinimaxH3VideoGenerateInputs     `json:"inputs"`
-	Params     MinimaxH3VideoGenerateParams     `json:"params"`
 	Formats    VideoFormats                     `json:"formats,omitzero"`
 	Components MinimaxH3VideoGenerateComponents `json:"components,omitzero"`
 }
 
-// MinimaxH3VideoGenerateInputs are the inputs of "minimax_h3/video.generate".
+// MinimaxH3VideoGenerateInputs are the inputs of "minimax_h3/video.generate"; nil takes the default.
 type MinimaxH3VideoGenerateInputs struct {
-	Height int     `json:"height"`
-	Images []Media `json:"images,omitempty"`
-	Prompt string  `json:"prompt"`
-	Width  int     `json:"width"`
-}
-
-// MinimaxH3VideoGenerateParams are the params of "minimax_h3/video.generate"; nil takes the default.
-type MinimaxH3VideoGenerateParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
 	Duration  *float64 `json:"duration,omitempty"`
 	Eta       *float64 `json:"eta,omitempty"`
 	FPS       *int     `json:"fps,omitempty"`
+	Height    int      `json:"height"`
+	Images    []Media  `json:"images,omitempty"`
 	Length    *int     `json:"length,omitempty"`
+	Prompt    string   `json:"prompt"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
 	Shift     *float64 `json:"shift,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
+	Width     int      `json:"width"`
 }
 
 // MinimaxH3VideoGenerateComponents are the components of "minimax_h3/video.generate"; nil takes the default.
@@ -1998,31 +1838,26 @@ func (MinimaxH3VideoGenerate) newResult(r *Result) (*MinimaxH3VideoGenerateResul
 // MinimaxH3BaseVideoGenerate is a request of "minimax_h3:base/video.generate".
 type MinimaxH3BaseVideoGenerate struct {
 	Inputs     MinimaxH3BaseVideoGenerateInputs     `json:"inputs"`
-	Params     MinimaxH3BaseVideoGenerateParams     `json:"params"`
 	Formats    VideoFormats                         `json:"formats,omitzero"`
 	Components MinimaxH3BaseVideoGenerateComponents `json:"components,omitzero"`
 }
 
-// MinimaxH3BaseVideoGenerateInputs are the inputs of "minimax_h3:base/video.generate".
+// MinimaxH3BaseVideoGenerateInputs are the inputs of "minimax_h3:base/video.generate"; nil takes the default.
 type MinimaxH3BaseVideoGenerateInputs struct {
-	Height int     `json:"height"`
-	Images []Media `json:"images,omitempty"`
-	Prompt string  `json:"prompt"`
-	Width  int     `json:"width"`
-}
-
-// MinimaxH3BaseVideoGenerateParams are the params of "minimax_h3:base/video.generate"; nil takes the default.
-type MinimaxH3BaseVideoGenerateParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
 	Duration  *float64 `json:"duration,omitempty"`
 	Eta       *float64 `json:"eta,omitempty"`
 	FPS       *int     `json:"fps,omitempty"`
+	Height    int      `json:"height"`
+	Images    []Media  `json:"images,omitempty"`
 	Length    *int     `json:"length,omitempty"`
+	Prompt    string   `json:"prompt"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
 	Shift     *float64 `json:"shift,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
+	Width     int      `json:"width"`
 }
 
 // MinimaxH3BaseVideoGenerateComponents are the components of "minimax_h3:base/video.generate"; nil takes the default.
@@ -2066,36 +1901,31 @@ func (MinimaxH3BaseVideoGenerate) newResult(r *Result) (*MinimaxH3BaseVideoGener
 // MinimaxH3Ref2vaVideoGenerate is a request of "minimax_h3:ref2va/video.generate".
 type MinimaxH3Ref2vaVideoGenerate struct {
 	Inputs     MinimaxH3Ref2vaVideoGenerateInputs     `json:"inputs"`
-	Params     MinimaxH3Ref2vaVideoGenerateParams     `json:"params"`
 	Formats    VideoFormats                           `json:"formats,omitzero"`
 	Components MinimaxH3Ref2vaVideoGenerateComponents `json:"components,omitzero"`
 }
 
-// MinimaxH3Ref2vaVideoGenerateInputs are the inputs of "minimax_h3:ref2va/video.generate".
+// MinimaxH3Ref2vaVideoGenerateInputs are the inputs of "minimax_h3:ref2va/video.generate"; nil takes the default.
 type MinimaxH3Ref2vaVideoGenerateInputs struct {
-	Audios      []Media      `json:"audios,omitempty"`
-	GuideAudios []GuideMedia `json:"guideAudios,omitempty"`
-	GuideImages []GuideMedia `json:"guideImages,omitempty"`
-	Height      int          `json:"height"`
-	Images      []Media      `json:"images,omitempty"`
-	Prompt      string       `json:"prompt"`
-	Videos      []VideoInput `json:"videos,omitempty"`
-	Width       int          `json:"width"`
-}
-
-// MinimaxH3Ref2vaVideoGenerateParams are the params of "minimax_h3:ref2va/video.generate"; nil takes the default.
-type MinimaxH3Ref2vaVideoGenerateParams struct {
-	CFGScale     *float64 `json:"cfgScale,omitempty"`
-	Duration     *float64 `json:"duration,omitempty"`
-	Eta          *float64 `json:"eta,omitempty"`
-	FPS          *int     `json:"fps,omitempty"`
-	Length       *int     `json:"length,omitempty"`
-	RefImageSize *string  `json:"refImageSize,omitempty"`
-	Sampler      *string  `json:"sampler,omitempty"`
-	Scheduler    *string  `json:"scheduler,omitempty"`
-	Seed         *int64   `json:"seed,omitempty"`
-	Shift        *float64 `json:"shift,omitempty"`
-	Steps        *int     `json:"steps,omitempty"`
+	Audios       []Media      `json:"audios,omitempty"`
+	CFGScale     *float64     `json:"cfgScale,omitempty"`
+	Duration     *float64     `json:"duration,omitempty"`
+	Eta          *float64     `json:"eta,omitempty"`
+	FPS          *int         `json:"fps,omitempty"`
+	GuideAudios  []GuideMedia `json:"guideAudios,omitempty"`
+	GuideImages  []GuideMedia `json:"guideImages,omitempty"`
+	Height       int          `json:"height"`
+	Images       []Media      `json:"images,omitempty"`
+	Length       *int         `json:"length,omitempty"`
+	Prompt       string       `json:"prompt"`
+	RefImageSize *string      `json:"refImageSize,omitempty"`
+	Sampler      *string      `json:"sampler,omitempty"`
+	Scheduler    *string      `json:"scheduler,omitempty"`
+	Seed         *int64       `json:"seed,omitempty"`
+	Shift        *float64     `json:"shift,omitempty"`
+	Steps        *int         `json:"steps,omitempty"`
+	Videos       []VideoInput `json:"videos,omitempty"`
+	Width        int          `json:"width"`
 }
 
 // MinimaxH3Ref2vaVideoGenerateComponents are the components of "minimax_h3:ref2va/video.generate"; nil takes the default.
@@ -2139,36 +1969,31 @@ func (MinimaxH3Ref2vaVideoGenerate) newResult(r *Result) (*MinimaxH3Ref2vaVideoG
 // MinimaxH3Ref2vaBaseVideoGenerate is a request of "minimax_h3:ref2va_base/video.generate".
 type MinimaxH3Ref2vaBaseVideoGenerate struct {
 	Inputs     MinimaxH3Ref2vaBaseVideoGenerateInputs     `json:"inputs"`
-	Params     MinimaxH3Ref2vaBaseVideoGenerateParams     `json:"params"`
 	Formats    VideoFormats                               `json:"formats,omitzero"`
 	Components MinimaxH3Ref2vaBaseVideoGenerateComponents `json:"components,omitzero"`
 }
 
-// MinimaxH3Ref2vaBaseVideoGenerateInputs are the inputs of "minimax_h3:ref2va_base/video.generate".
+// MinimaxH3Ref2vaBaseVideoGenerateInputs are the inputs of "minimax_h3:ref2va_base/video.generate"; nil takes the default.
 type MinimaxH3Ref2vaBaseVideoGenerateInputs struct {
-	Audios      []Media      `json:"audios,omitempty"`
-	GuideAudios []GuideMedia `json:"guideAudios,omitempty"`
-	GuideImages []GuideMedia `json:"guideImages,omitempty"`
-	Height      int          `json:"height"`
-	Images      []Media      `json:"images,omitempty"`
-	Prompt      string       `json:"prompt"`
-	Videos      []VideoInput `json:"videos,omitempty"`
-	Width       int          `json:"width"`
-}
-
-// MinimaxH3Ref2vaBaseVideoGenerateParams are the params of "minimax_h3:ref2va_base/video.generate"; nil takes the default.
-type MinimaxH3Ref2vaBaseVideoGenerateParams struct {
-	CFGScale     *float64 `json:"cfgScale,omitempty"`
-	Duration     *float64 `json:"duration,omitempty"`
-	Eta          *float64 `json:"eta,omitempty"`
-	FPS          *int     `json:"fps,omitempty"`
-	Length       *int     `json:"length,omitempty"`
-	RefImageSize *string  `json:"refImageSize,omitempty"`
-	Sampler      *string  `json:"sampler,omitempty"`
-	Scheduler    *string  `json:"scheduler,omitempty"`
-	Seed         *int64   `json:"seed,omitempty"`
-	Shift        *float64 `json:"shift,omitempty"`
-	Steps        *int     `json:"steps,omitempty"`
+	Audios       []Media      `json:"audios,omitempty"`
+	CFGScale     *float64     `json:"cfgScale,omitempty"`
+	Duration     *float64     `json:"duration,omitempty"`
+	Eta          *float64     `json:"eta,omitempty"`
+	FPS          *int         `json:"fps,omitempty"`
+	GuideAudios  []GuideMedia `json:"guideAudios,omitempty"`
+	GuideImages  []GuideMedia `json:"guideImages,omitempty"`
+	Height       int          `json:"height"`
+	Images       []Media      `json:"images,omitempty"`
+	Length       *int         `json:"length,omitempty"`
+	Prompt       string       `json:"prompt"`
+	RefImageSize *string      `json:"refImageSize,omitempty"`
+	Sampler      *string      `json:"sampler,omitempty"`
+	Scheduler    *string      `json:"scheduler,omitempty"`
+	Seed         *int64       `json:"seed,omitempty"`
+	Shift        *float64     `json:"shift,omitempty"`
+	Steps        *int         `json:"steps,omitempty"`
+	Videos       []VideoInput `json:"videos,omitempty"`
+	Width        int          `json:"width"`
 }
 
 // MinimaxH3Ref2vaBaseVideoGenerateComponents are the components of "minimax_h3:ref2va_base/video.generate"; nil takes the default.
@@ -2214,26 +2039,21 @@ func (MinimaxH3Ref2vaBaseVideoGenerate) newResult(r *Result) (*MinimaxH3Ref2vaBa
 // MinimaxH3ImageImageEdit is a request of "minimax_h3_image/image.edit".
 type MinimaxH3ImageImageEdit struct {
 	Inputs     MinimaxH3ImageImageEditInputs     `json:"inputs"`
-	Params     MinimaxH3ImageImageEditParams     `json:"params"`
 	Formats    ImageFormats                      `json:"formats,omitzero"`
 	Components MinimaxH3ImageImageEditComponents `json:"components,omitzero"`
 }
 
-// MinimaxH3ImageImageEditInputs are the inputs of "minimax_h3_image/image.edit".
+// MinimaxH3ImageImageEditInputs are the inputs of "minimax_h3_image/image.edit"; nil takes the default.
 type MinimaxH3ImageImageEditInputs struct {
-	Height int     `json:"height"`
-	Images []Media `json:"images"`
-	Prompt string  `json:"prompt"`
-	Width  int     `json:"width"`
-}
-
-// MinimaxH3ImageImageEditParams are the params of "minimax_h3_image/image.edit"; nil takes the default.
-type MinimaxH3ImageImageEditParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
+	Height    int      `json:"height"`
+	Images    []Media  `json:"images"`
+	Prompt    string   `json:"prompt"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
+	Width     int      `json:"width"`
 }
 
 // MinimaxH3ImageImageEditComponents are the components of "minimax_h3_image/image.edit"; nil takes the default.
@@ -2266,22 +2086,17 @@ func (MinimaxH3ImageImageEdit) newResult(r *Result) (*MinimaxH3ImageImageEditRes
 // MinimaxMusic3AudioGenerate is a request of "minimax_music3/audio.generate".
 type MinimaxMusic3AudioGenerate struct {
 	Inputs     MinimaxMusic3AudioGenerateInputs     `json:"inputs"`
-	Params     MinimaxMusic3AudioGenerateParams     `json:"params"`
 	Formats    AudioFormats                         `json:"formats,omitzero"`
 	Components MinimaxMusic3AudioGenerateComponents `json:"components,omitzero"`
 }
 
-// MinimaxMusic3AudioGenerateInputs are the inputs of "minimax_music3/audio.generate".
+// MinimaxMusic3AudioGenerateInputs are the inputs of "minimax_music3/audio.generate"; nil takes the default.
 type MinimaxMusic3AudioGenerateInputs struct {
-	Lyrics string `json:"lyrics"`
-	Prompt string `json:"prompt"`
-}
-
-// MinimaxMusic3AudioGenerateParams are the params of "minimax_music3/audio.generate"; nil takes the default.
-type MinimaxMusic3AudioGenerateParams struct {
 	ArCFGScale  *float64 `json:"arCfgScale,omitempty"`
 	CFGScale    *float64 `json:"cfgScale,omitempty"`
+	Lyrics      string   `json:"lyrics"`
 	MaxDuration *float64 `json:"maxDuration,omitempty"`
+	Prompt      string   `json:"prompt"`
 	Seed        *int64   `json:"seed,omitempty"`
 	Steps       *int     `json:"steps,omitempty"`
 	TopK        *int     `json:"topK,omitempty"`
@@ -2327,19 +2142,14 @@ func (MinimaxMusic3AudioGenerate) newResult(r *Result) (*MinimaxMusic3AudioGener
 // Moge2ImageGeometry is a request of "moge2/image.geometry".
 type Moge2ImageGeometry struct {
 	Inputs     Moge2ImageGeometryInputs     `json:"inputs"`
-	Params     Moge2ImageGeometryParams     `json:"params"`
 	Formats    RasterFormats                `json:"formats,omitzero"`
 	Components Moge2ImageGeometryComponents `json:"components,omitzero"`
 }
 
-// Moge2ImageGeometryInputs are the inputs of "moge2/image.geometry".
+// Moge2ImageGeometryInputs are the inputs of "moge2/image.geometry"; nil takes the default.
 type Moge2ImageGeometryInputs struct {
 	Images []Media `json:"images"`
-}
-
-// Moge2ImageGeometryParams are the params of "moge2/image.geometry"; nil takes the default.
-type Moge2ImageGeometryParams struct {
-	Tokens *int `json:"tokens,omitempty"`
+	Tokens *int    `json:"tokens,omitempty"`
 }
 
 // Moge2ImageGeometryComponents are the components of "moge2/image.geometry"; nil takes the default.
@@ -2378,20 +2188,15 @@ func (Moge2ImageGeometry) newResult(r *Result) (*Moge2ImageGeometryResult, error
 // Moge3ImageGeometry is a request of "moge3/image.geometry".
 type Moge3ImageGeometry struct {
 	Inputs     Moge3ImageGeometryInputs     `json:"inputs"`
-	Params     Moge3ImageGeometryParams     `json:"params"`
 	Formats    RasterFormats                `json:"formats,omitzero"`
 	Components Moge3ImageGeometryComponents `json:"components,omitzero"`
 }
 
-// Moge3ImageGeometryInputs are the inputs of "moge3/image.geometry".
+// Moge3ImageGeometryInputs are the inputs of "moge3/image.geometry"; nil takes the default.
 type Moge3ImageGeometryInputs struct {
-	Images []Media `json:"images"`
-}
-
-// Moge3ImageGeometryParams are the params of "moge3/image.geometry"; nil takes the default.
-type Moge3ImageGeometryParams struct {
-	RefineSteps *int `json:"refineSteps,omitempty"`
-	Tokens      *int `json:"tokens,omitempty"`
+	Images      []Media `json:"images"`
+	RefineSteps *int    `json:"refineSteps,omitempty"`
+	Tokens      *int    `json:"tokens,omitempty"`
 }
 
 // Moge3ImageGeometryComponents are the components of "moge3/image.geometry"; nil takes the default.
@@ -2430,28 +2235,23 @@ func (Moge3ImageGeometry) newResult(r *Result) (*Moge3ImageGeometryResult, error
 // MossImageImageGenerate is a request of "moss_image/image.generate".
 type MossImageImageGenerate struct {
 	Inputs     MossImageImageGenerateInputs     `json:"inputs"`
-	Params     MossImageImageGenerateParams     `json:"params"`
 	Formats    ImageFormats                     `json:"formats,omitzero"`
 	Components MossImageImageGenerateComponents `json:"components,omitzero"`
 }
 
-// MossImageImageGenerateInputs are the inputs of "moss_image/image.generate".
+// MossImageImageGenerateInputs are the inputs of "moss_image/image.generate"; nil takes the default.
 type MossImageImageGenerateInputs struct {
-	Height         int     `json:"height"`
-	NegativePrompt *string `json:"negativePrompt,omitempty"`
-	Prompt         string  `json:"prompt"`
-	Width          int     `json:"width"`
-}
-
-// MossImageImageGenerateParams are the params of "moss_image/image.generate"; nil takes the default.
-type MossImageImageGenerateParams struct {
-	CFGScale  *float64 `json:"cfgScale,omitempty"`
-	Eta       *float64 `json:"eta,omitempty"`
-	Sampler   *string  `json:"sampler,omitempty"`
-	Scheduler *string  `json:"scheduler,omitempty"`
-	Seed      *int64   `json:"seed,omitempty"`
-	Shift     *float64 `json:"shift,omitempty"`
-	Steps     *int     `json:"steps,omitempty"`
+	CFGScale       *float64 `json:"cfgScale,omitempty"`
+	Eta            *float64 `json:"eta,omitempty"`
+	Height         int      `json:"height"`
+	NegativePrompt *string  `json:"negativePrompt,omitempty"`
+	Prompt         string   `json:"prompt"`
+	Sampler        *string  `json:"sampler,omitempty"`
+	Scheduler      *string  `json:"scheduler,omitempty"`
+	Seed           *int64   `json:"seed,omitempty"`
+	Shift          *float64 `json:"shift,omitempty"`
+	Steps          *int     `json:"steps,omitempty"`
+	Width          int      `json:"width"`
 }
 
 // MossImageImageGenerateComponents are the components of "moss_image/image.generate"; nil takes the default.
@@ -2485,24 +2285,19 @@ func (MossImageImageGenerate) newResult(r *Result) (*MossImageImageGenerateResul
 // MossSoundeffectAudioGenerate is a request of "moss_soundeffect/audio.generate".
 type MossSoundeffectAudioGenerate struct {
 	Inputs     MossSoundeffectAudioGenerateInputs     `json:"inputs"`
-	Params     MossSoundeffectAudioGenerateParams     `json:"params"`
 	Formats    AudioFormats                           `json:"formats,omitzero"`
 	Components MossSoundeffectAudioGenerateComponents `json:"components,omitzero"`
 }
 
-// MossSoundeffectAudioGenerateInputs are the inputs of "moss_soundeffect/audio.generate".
+// MossSoundeffectAudioGenerateInputs are the inputs of "moss_soundeffect/audio.generate"; nil takes the default.
 type MossSoundeffectAudioGenerateInputs struct {
-	NegativePrompt *string `json:"negativePrompt,omitempty"`
-	Prompt         string  `json:"prompt"`
-}
-
-// MossSoundeffectAudioGenerateParams are the params of "moss_soundeffect/audio.generate"; nil takes the default.
-type MossSoundeffectAudioGenerateParams struct {
-	CFGScale *float64 `json:"cfgScale,omitempty"`
-	Duration *float64 `json:"duration,omitempty"`
-	Seed     *int64   `json:"seed,omitempty"`
-	Shift    *float64 `json:"shift,omitempty"`
-	Steps    *int     `json:"steps,omitempty"`
+	CFGScale       *float64 `json:"cfgScale,omitempty"`
+	Duration       *float64 `json:"duration,omitempty"`
+	NegativePrompt *string  `json:"negativePrompt,omitempty"`
+	Prompt         string   `json:"prompt"`
+	Seed           *int64   `json:"seed,omitempty"`
+	Shift          *float64 `json:"shift,omitempty"`
+	Steps          *int     `json:"steps,omitempty"`
 }
 
 // MossSoundeffectAudioGenerateComponents are the components of "moss_soundeffect/audio.generate"; nil takes the default.
@@ -2533,19 +2328,14 @@ func (MossSoundeffectAudioGenerate) newResult(r *Result) (*MossSoundeffectAudioG
 // MossTranscribeDiarizeAudioTranscribe is a request of "moss_transcribe_diarize/audio.transcribe".
 type MossTranscribeDiarizeAudioTranscribe struct {
 	Inputs     MossTranscribeDiarizeAudioTranscribeInputs     `json:"inputs"`
-	Params     MossTranscribeDiarizeAudioTranscribeParams     `json:"params"`
 	Formats    TranscriptFormats                              `json:"formats,omitzero"`
 	Components MossTranscribeDiarizeAudioTranscribeComponents `json:"components,omitzero"`
 }
 
-// MossTranscribeDiarizeAudioTranscribeInputs are the inputs of "moss_transcribe_diarize/audio.transcribe".
+// MossTranscribeDiarizeAudioTranscribeInputs are the inputs of "moss_transcribe_diarize/audio.transcribe"; nil takes the default.
 type MossTranscribeDiarizeAudioTranscribeInputs struct {
-	Audios []Media `json:"audios"`
-}
-
-// MossTranscribeDiarizeAudioTranscribeParams are the params of "moss_transcribe_diarize/audio.transcribe"; nil takes the default.
-type MossTranscribeDiarizeAudioTranscribeParams struct {
-	MaxTokens *int `json:"maxTokens,omitempty"`
+	Audios    []Media `json:"audios"`
+	MaxTokens *int    `json:"maxTokens,omitempty"`
 }
 
 // MossTranscribeDiarizeAudioTranscribeComponents are the components of "moss_transcribe_diarize/audio.transcribe"; nil takes the default.
@@ -2580,18 +2370,13 @@ func (MossTranscribeDiarizeAudioTranscribe) newResult(r *Result) (*MossTranscrib
 // NafnetImageEnhance is a request of "nafnet/image.enhance".
 type NafnetImageEnhance struct {
 	Inputs     NafnetImageEnhanceInputs     `json:"inputs"`
-	Params     NafnetImageEnhanceParams     `json:"params"`
 	Formats    ImageFormats                 `json:"formats,omitzero"`
 	Components NafnetImageEnhanceComponents `json:"components,omitzero"`
 }
 
-// NafnetImageEnhanceInputs are the inputs of "nafnet/image.enhance".
+// NafnetImageEnhanceInputs are the inputs of "nafnet/image.enhance"; nil takes the default.
 type NafnetImageEnhanceInputs struct {
 	Images []Media `json:"images"`
-}
-
-// NafnetImageEnhanceParams are the params of "nafnet/image.enhance"; nil takes the default.
-type NafnetImageEnhanceParams struct {
 }
 
 // NafnetImageEnhanceComponents are the components of "nafnet/image.enhance"; nil takes the default.
@@ -2622,18 +2407,13 @@ func (NafnetImageEnhance) newResult(r *Result) (*NafnetImageEnhanceResult, error
 // NafnetDeblurImageEnhance is a request of "nafnet:deblur/image.enhance".
 type NafnetDeblurImageEnhance struct {
 	Inputs     NafnetDeblurImageEnhanceInputs     `json:"inputs"`
-	Params     NafnetDeblurImageEnhanceParams     `json:"params"`
 	Formats    ImageFormats                       `json:"formats,omitzero"`
 	Components NafnetDeblurImageEnhanceComponents `json:"components,omitzero"`
 }
 
-// NafnetDeblurImageEnhanceInputs are the inputs of "nafnet:deblur/image.enhance".
+// NafnetDeblurImageEnhanceInputs are the inputs of "nafnet:deblur/image.enhance"; nil takes the default.
 type NafnetDeblurImageEnhanceInputs struct {
 	Images []Media `json:"images"`
-}
-
-// NafnetDeblurImageEnhanceParams are the params of "nafnet:deblur/image.enhance"; nil takes the default.
-type NafnetDeblurImageEnhanceParams struct {
 }
 
 // NafnetDeblurImageEnhanceComponents are the components of "nafnet:deblur/image.enhance"; nil takes the default.
@@ -2664,18 +2444,13 @@ func (NafnetDeblurImageEnhance) newResult(r *Result) (*NafnetDeblurImageEnhanceR
 // Qwen3AsrAudioTranscribe is a request of "qwen3_asr/audio.transcribe".
 type Qwen3AsrAudioTranscribe struct {
 	Inputs     Qwen3AsrAudioTranscribeInputs     `json:"inputs"`
-	Params     Qwen3AsrAudioTranscribeParams     `json:"params"`
 	Formats    TranscriptFormats                 `json:"formats,omitzero"`
 	Components Qwen3AsrAudioTranscribeComponents `json:"components,omitzero"`
 }
 
-// Qwen3AsrAudioTranscribeInputs are the inputs of "qwen3_asr/audio.transcribe".
+// Qwen3AsrAudioTranscribeInputs are the inputs of "qwen3_asr/audio.transcribe"; nil takes the default.
 type Qwen3AsrAudioTranscribeInputs struct {
-	Audios []Media `json:"audios"`
-}
-
-// Qwen3AsrAudioTranscribeParams are the params of "qwen3_asr/audio.transcribe"; nil takes the default.
-type Qwen3AsrAudioTranscribeParams struct {
+	Audios     []Media `json:"audios"`
 	Language   *string `json:"language,omitempty"`
 	MaxTokens  *int    `json:"maxTokens,omitempty"`
 	Timestamps *bool   `json:"timestamps,omitempty"`
@@ -2710,29 +2485,24 @@ func (Qwen3AsrAudioTranscribe) newResult(r *Result) (*Qwen3AsrAudioTranscribeRes
 // Qwen3TtsAudioSpeech is a request of "qwen3_tts/audio.speech".
 type Qwen3TtsAudioSpeech struct {
 	Inputs     Qwen3TtsAudioSpeechInputs     `json:"inputs"`
-	Params     Qwen3TtsAudioSpeechParams     `json:"params"`
 	Formats    AudioFormats                  `json:"formats,omitzero"`
 	Components Qwen3TtsAudioSpeechComponents `json:"components,omitzero"`
 }
 
-// Qwen3TtsAudioSpeechInputs are the inputs of "qwen3_tts/audio.speech".
+// Qwen3TtsAudioSpeechInputs are the inputs of "qwen3_tts/audio.speech"; nil takes the default.
 type Qwen3TtsAudioSpeechInputs struct {
-	Prompt     string           `json:"prompt"`
-	References []VoiceReference `json:"references"`
-}
-
-// Qwen3TtsAudioSpeechParams are the params of "qwen3_tts/audio.speech"; nil takes the default.
-type Qwen3TtsAudioSpeechParams struct {
-	Language             *string  `json:"language,omitempty"`
-	MaxTokens            *int     `json:"maxTokens,omitempty"`
-	RepetitionPenalty    *float64 `json:"repetitionPenalty,omitempty"`
-	Seed                 *int64   `json:"seed,omitempty"`
-	SubtalkerTemperature *float64 `json:"subtalkerTemperature,omitempty"`
-	SubtalkerTopK        *int     `json:"subtalkerTopK,omitempty"`
-	SubtalkerTopP        *float64 `json:"subtalkerTopP,omitempty"`
-	Temperature          *float64 `json:"temperature,omitempty"`
-	TopK                 *int     `json:"topK,omitempty"`
-	TopP                 *float64 `json:"topP,omitempty"`
+	Language             *string          `json:"language,omitempty"`
+	MaxTokens            *int             `json:"maxTokens,omitempty"`
+	Prompt               string           `json:"prompt"`
+	References           []VoiceReference `json:"references"`
+	RepetitionPenalty    *float64         `json:"repetitionPenalty,omitempty"`
+	Seed                 *int64           `json:"seed,omitempty"`
+	SubtalkerTemperature *float64         `json:"subtalkerTemperature,omitempty"`
+	SubtalkerTopK        *int             `json:"subtalkerTopK,omitempty"`
+	SubtalkerTopP        *float64         `json:"subtalkerTopP,omitempty"`
+	Temperature          *float64         `json:"temperature,omitempty"`
+	TopK                 *int             `json:"topK,omitempty"`
+	TopP                 *float64         `json:"topP,omitempty"`
 }
 
 // Qwen3TtsAudioSpeechComponents are the components of "qwen3_tts/audio.speech"; nil takes the default.
@@ -2764,21 +2534,16 @@ func (Qwen3TtsAudioSpeech) newResult(r *Result) (*Qwen3TtsAudioSpeechResult, err
 // Qwen3TtsVoicedesignAudioSpeech is a request of "qwen3_tts:voicedesign/audio.speech".
 type Qwen3TtsVoicedesignAudioSpeech struct {
 	Inputs     Qwen3TtsVoicedesignAudioSpeechInputs     `json:"inputs"`
-	Params     Qwen3TtsVoicedesignAudioSpeechParams     `json:"params"`
 	Formats    AudioFormats                             `json:"formats,omitzero"`
 	Components Qwen3TtsVoicedesignAudioSpeechComponents `json:"components,omitzero"`
 }
 
-// Qwen3TtsVoicedesignAudioSpeechInputs are the inputs of "qwen3_tts:voicedesign/audio.speech".
+// Qwen3TtsVoicedesignAudioSpeechInputs are the inputs of "qwen3_tts:voicedesign/audio.speech"; nil takes the default.
 type Qwen3TtsVoicedesignAudioSpeechInputs struct {
-	Instruct string `json:"instruct"`
-	Prompt   string `json:"prompt"`
-}
-
-// Qwen3TtsVoicedesignAudioSpeechParams are the params of "qwen3_tts:voicedesign/audio.speech"; nil takes the default.
-type Qwen3TtsVoicedesignAudioSpeechParams struct {
+	Instruct             string   `json:"instruct"`
 	Language             *string  `json:"language,omitempty"`
 	MaxTokens            *int     `json:"maxTokens,omitempty"`
+	Prompt               string   `json:"prompt"`
 	RepetitionPenalty    *float64 `json:"repetitionPenalty,omitempty"`
 	Seed                 *int64   `json:"seed,omitempty"`
 	SubtalkerTemperature *float64 `json:"subtalkerTemperature,omitempty"`
@@ -2819,30 +2584,25 @@ func (Qwen3TtsVoicedesignAudioSpeech) newResult(r *Result) (*Qwen3TtsVoicedesign
 // QwenImage21ImageEdit is a request of "qwen_image2_1/image.edit".
 type QwenImage21ImageEdit struct {
 	Inputs     QwenImage21ImageEditInputs     `json:"inputs"`
-	Params     QwenImage21ImageEditParams     `json:"params"`
 	Formats    ImageFormats                   `json:"formats,omitzero"`
 	Components QwenImage21ImageEditComponents `json:"components,omitzero"`
 }
 
-// QwenImage21ImageEditInputs are the inputs of "qwen_image2_1/image.edit".
+// QwenImage21ImageEditInputs are the inputs of "qwen_image2_1/image.edit"; nil takes the default.
 type QwenImage21ImageEditInputs struct {
-	Height         int     `json:"height"`
-	Images         []Media `json:"images"`
-	NegativePrompt *string `json:"negativePrompt,omitempty"`
-	Prompt         string  `json:"prompt"`
-	Width          int     `json:"width"`
-}
-
-// QwenImage21ImageEditParams are the params of "qwen_image2_1/image.edit"; nil takes the default.
-type QwenImage21ImageEditParams struct {
-	Alpha     *bool    `json:"alpha,omitempty"`
-	CFGScale  *float64 `json:"cfgScale,omitempty"`
-	Eta       *float64 `json:"eta,omitempty"`
-	Sampler   *string  `json:"sampler,omitempty"`
-	Scheduler *string  `json:"scheduler,omitempty"`
-	Seed      *int64   `json:"seed,omitempty"`
-	Shift     *float64 `json:"shift,omitempty"`
-	Steps     *int     `json:"steps,omitempty"`
+	Alpha          *bool    `json:"alpha,omitempty"`
+	CFGScale       *float64 `json:"cfgScale,omitempty"`
+	Eta            *float64 `json:"eta,omitempty"`
+	Height         int      `json:"height"`
+	Images         []Media  `json:"images"`
+	NegativePrompt *string  `json:"negativePrompt,omitempty"`
+	Prompt         string   `json:"prompt"`
+	Sampler        *string  `json:"sampler,omitempty"`
+	Scheduler      *string  `json:"scheduler,omitempty"`
+	Seed           *int64   `json:"seed,omitempty"`
+	Shift          *float64 `json:"shift,omitempty"`
+	Steps          *int     `json:"steps,omitempty"`
+	Width          int      `json:"width"`
 }
 
 // QwenImage21ImageEditComponents are the components of "qwen_image2_1/image.edit"; nil takes the default.
@@ -2875,29 +2635,24 @@ func (QwenImage21ImageEdit) newResult(r *Result) (*QwenImage21ImageEditResult, e
 // QwenImage21ImageGenerate is a request of "qwen_image2_1/image.generate".
 type QwenImage21ImageGenerate struct {
 	Inputs     QwenImage21ImageGenerateInputs     `json:"inputs"`
-	Params     QwenImage21ImageGenerateParams     `json:"params"`
 	Formats    ImageFormats                       `json:"formats,omitzero"`
 	Components QwenImage21ImageGenerateComponents `json:"components,omitzero"`
 }
 
-// QwenImage21ImageGenerateInputs are the inputs of "qwen_image2_1/image.generate".
+// QwenImage21ImageGenerateInputs are the inputs of "qwen_image2_1/image.generate"; nil takes the default.
 type QwenImage21ImageGenerateInputs struct {
-	Height         int     `json:"height"`
-	NegativePrompt *string `json:"negativePrompt,omitempty"`
-	Prompt         string  `json:"prompt"`
-	Width          int     `json:"width"`
-}
-
-// QwenImage21ImageGenerateParams are the params of "qwen_image2_1/image.generate"; nil takes the default.
-type QwenImage21ImageGenerateParams struct {
-	Alpha     *bool    `json:"alpha,omitempty"`
-	CFGScale  *float64 `json:"cfgScale,omitempty"`
-	Eta       *float64 `json:"eta,omitempty"`
-	Sampler   *string  `json:"sampler,omitempty"`
-	Scheduler *string  `json:"scheduler,omitempty"`
-	Seed      *int64   `json:"seed,omitempty"`
-	Shift     *float64 `json:"shift,omitempty"`
-	Steps     *int     `json:"steps,omitempty"`
+	Alpha          *bool    `json:"alpha,omitempty"`
+	CFGScale       *float64 `json:"cfgScale,omitempty"`
+	Eta            *float64 `json:"eta,omitempty"`
+	Height         int      `json:"height"`
+	NegativePrompt *string  `json:"negativePrompt,omitempty"`
+	Prompt         string   `json:"prompt"`
+	Sampler        *string  `json:"sampler,omitempty"`
+	Scheduler      *string  `json:"scheduler,omitempty"`
+	Seed           *int64   `json:"seed,omitempty"`
+	Shift          *float64 `json:"shift,omitempty"`
+	Steps          *int     `json:"steps,omitempty"`
+	Width          int      `json:"width"`
 }
 
 // QwenImage21ImageGenerateComponents are the components of "qwen_image2_1/image.generate"; nil takes the default.
@@ -2930,18 +2685,13 @@ func (QwenImage21ImageGenerate) newResult(r *Result) (*QwenImage21ImageGenerateR
 // RealCuganImageUpscale is a request of "real_cugan/image.upscale".
 type RealCuganImageUpscale struct {
 	Inputs     RealCuganImageUpscaleInputs     `json:"inputs"`
-	Params     RealCuganImageUpscaleParams     `json:"params"`
 	Formats    ImageFormats                    `json:"formats,omitzero"`
 	Components RealCuganImageUpscaleComponents `json:"components,omitzero"`
 }
 
-// RealCuganImageUpscaleInputs are the inputs of "real_cugan/image.upscale".
+// RealCuganImageUpscaleInputs are the inputs of "real_cugan/image.upscale"; nil takes the default.
 type RealCuganImageUpscaleInputs struct {
 	Images []Media `json:"images"`
-}
-
-// RealCuganImageUpscaleParams are the params of "real_cugan/image.upscale"; nil takes the default.
-type RealCuganImageUpscaleParams struct {
 }
 
 // RealCuganImageUpscaleComponents are the components of "real_cugan/image.upscale"; nil takes the default.
@@ -2972,18 +2722,13 @@ func (RealCuganImageUpscale) newResult(r *Result) (*RealCuganImageUpscaleResult,
 // RealesrganImageUpscale is a request of "realesrgan/image.upscale".
 type RealesrganImageUpscale struct {
 	Inputs     RealesrganImageUpscaleInputs     `json:"inputs"`
-	Params     RealesrganImageUpscaleParams     `json:"params"`
 	Formats    ImageFormats                     `json:"formats,omitzero"`
 	Components RealesrganImageUpscaleComponents `json:"components,omitzero"`
 }
 
-// RealesrganImageUpscaleInputs are the inputs of "realesrgan/image.upscale".
+// RealesrganImageUpscaleInputs are the inputs of "realesrgan/image.upscale"; nil takes the default.
 type RealesrganImageUpscaleInputs struct {
 	Images []Media `json:"images"`
-}
-
-// RealesrganImageUpscaleParams are the params of "realesrgan/image.upscale"; nil takes the default.
-type RealesrganImageUpscaleParams struct {
 }
 
 // RealesrganImageUpscaleComponents are the components of "realesrgan/image.upscale"; nil takes the default.
@@ -3014,18 +2759,13 @@ func (RealesrganImageUpscale) newResult(r *Result) (*RealesrganImageUpscaleResul
 // RealesrganAnimevideov3ImageUpscale is a request of "realesrgan:animevideov3/image.upscale".
 type RealesrganAnimevideov3ImageUpscale struct {
 	Inputs     RealesrganAnimevideov3ImageUpscaleInputs     `json:"inputs"`
-	Params     RealesrganAnimevideov3ImageUpscaleParams     `json:"params"`
 	Formats    ImageFormats                                 `json:"formats,omitzero"`
 	Components RealesrganAnimevideov3ImageUpscaleComponents `json:"components,omitzero"`
 }
 
-// RealesrganAnimevideov3ImageUpscaleInputs are the inputs of "realesrgan:animevideov3/image.upscale".
+// RealesrganAnimevideov3ImageUpscaleInputs are the inputs of "realesrgan:animevideov3/image.upscale"; nil takes the default.
 type RealesrganAnimevideov3ImageUpscaleInputs struct {
 	Images []Media `json:"images"`
-}
-
-// RealesrganAnimevideov3ImageUpscaleParams are the params of "realesrgan:animevideov3/image.upscale"; nil takes the default.
-type RealesrganAnimevideov3ImageUpscaleParams struct {
 }
 
 // RealesrganAnimevideov3ImageUpscaleComponents are the components of "realesrgan:animevideov3/image.upscale"; nil takes the default.
@@ -3060,21 +2800,16 @@ func (RealesrganAnimevideov3ImageUpscale) newResult(r *Result) (*RealesrganAnime
 // RelayVsrVideoUpscale is a request of "relay_vsr/video.upscale".
 type RelayVsrVideoUpscale struct {
 	Inputs     RelayVsrVideoUpscaleInputs     `json:"inputs"`
-	Params     RelayVsrVideoUpscaleParams     `json:"params"`
 	Formats    VideoFormats                   `json:"formats,omitzero"`
 	Components RelayVsrVideoUpscaleComponents `json:"components,omitzero"`
 }
 
-// RelayVsrVideoUpscaleInputs are the inputs of "relay_vsr/video.upscale".
+// RelayVsrVideoUpscaleInputs are the inputs of "relay_vsr/video.upscale"; nil takes the default.
 type RelayVsrVideoUpscaleInputs struct {
-	Videos []VideoInput `json:"videos"`
-}
-
-// RelayVsrVideoUpscaleParams are the params of "relay_vsr/video.upscale"; nil takes the default.
-type RelayVsrVideoUpscaleParams struct {
-	Scale      *int   `json:"scale,omitempty"`
-	Seed       *int64 `json:"seed,omitempty"`
-	WindowSize *int   `json:"windowSize,omitempty"`
+	Scale      *int         `json:"scale,omitempty"`
+	Seed       *int64       `json:"seed,omitempty"`
+	Videos     []VideoInput `json:"videos"`
+	WindowSize *int         `json:"windowSize,omitempty"`
 }
 
 // RelayVsrVideoUpscaleComponents are the components of "relay_vsr/video.upscale"; nil takes the default.
@@ -3116,18 +2851,13 @@ func (RelayVsrVideoUpscale) newResult(r *Result) (*RelayVsrVideoUpscaleResult, e
 // RfDetrImageDetect is a request of "rf_detr/image.detect".
 type RfDetrImageDetect struct {
 	Inputs     RfDetrImageDetectInputs     `json:"inputs"`
-	Params     RfDetrImageDetectParams     `json:"params"`
 	Formats    DetectionsFormats           `json:"formats,omitzero"`
 	Components RfDetrImageDetectComponents `json:"components,omitzero"`
 }
 
-// RfDetrImageDetectInputs are the inputs of "rf_detr/image.detect".
+// RfDetrImageDetectInputs are the inputs of "rf_detr/image.detect"; nil takes the default.
 type RfDetrImageDetectInputs struct {
-	Images []Media `json:"images"`
-}
-
-// RfDetrImageDetectParams are the params of "rf_detr/image.detect"; nil takes the default.
-type RfDetrImageDetectParams struct {
+	Images         []Media  `json:"images"`
 	ScoreThreshold *float64 `json:"scoreThreshold,omitempty"`
 }
 
@@ -3159,21 +2889,16 @@ func (RfDetrImageDetect) newResult(r *Result) (*RfDetrImageDetectResult, error) 
 // RfDetrVideoTrack is a request of "rf_detr/video.track".
 type RfDetrVideoTrack struct {
 	Inputs     RfDetrVideoTrackInputs     `json:"inputs"`
-	Params     RfDetrVideoTrackParams     `json:"params"`
 	Formats    TracksFormats              `json:"formats,omitzero"`
 	Components RfDetrVideoTrackComponents `json:"components,omitzero"`
 }
 
-// RfDetrVideoTrackInputs are the inputs of "rf_detr/video.track".
+// RfDetrVideoTrackInputs are the inputs of "rf_detr/video.track"; nil takes the default.
 type RfDetrVideoTrackInputs struct {
-	Videos []VideoInput `json:"videos"`
-}
-
-// RfDetrVideoTrackParams are the params of "rf_detr/video.track"; nil takes the default.
-type RfDetrVideoTrackParams struct {
-	Cuts           []int    `json:"cuts,omitempty"`
-	MaxLostFrames  *int     `json:"maxLostFrames,omitempty"`
-	ScoreThreshold *float64 `json:"scoreThreshold,omitempty"`
+	Cuts           []int        `json:"cuts,omitempty"`
+	MaxLostFrames  *int         `json:"maxLostFrames,omitempty"`
+	ScoreThreshold *float64     `json:"scoreThreshold,omitempty"`
+	Videos         []VideoInput `json:"videos"`
 }
 
 // RfDetrVideoTrackComponents are the components of "rf_detr/video.track"; nil takes the default.
@@ -3204,19 +2929,14 @@ func (RfDetrVideoTrack) newResult(r *Result) (*RfDetrVideoTrackResult, error) {
 // RifeVideoInterpolate is a request of "rife/video.interpolate".
 type RifeVideoInterpolate struct {
 	Inputs     RifeVideoInterpolateInputs     `json:"inputs"`
-	Params     RifeVideoInterpolateParams     `json:"params"`
 	Formats    VideoFormats                   `json:"formats,omitzero"`
 	Components RifeVideoInterpolateComponents `json:"components,omitzero"`
 }
 
-// RifeVideoInterpolateInputs are the inputs of "rife/video.interpolate".
+// RifeVideoInterpolateInputs are the inputs of "rife/video.interpolate"; nil takes the default.
 type RifeVideoInterpolateInputs struct {
+	Cuts   []int        `json:"cuts,omitempty"`
 	Videos []VideoInput `json:"videos"`
-}
-
-// RifeVideoInterpolateParams are the params of "rife/video.interpolate"; nil takes the default.
-type RifeVideoInterpolateParams struct {
-	Cuts []int `json:"cuts,omitempty"`
 }
 
 // RifeVideoInterpolateComponents are the components of "rife/video.interpolate"; nil takes the default.
@@ -3257,22 +2977,17 @@ func (RifeVideoInterpolate) newResult(r *Result) (*RifeVideoInterpolateResult, e
 // RtmwImagePose is a request of "rtmw/image.pose".
 type RtmwImagePose struct {
 	Inputs     RtmwImagePoseInputs     `json:"inputs"`
-	Params     RtmwImagePoseParams     `json:"params"`
 	Formats    PosesFormats            `json:"formats,omitzero"`
 	Components RtmwImagePoseComponents `json:"components,omitzero"`
 }
 
-// RtmwImagePoseInputs are the inputs of "rtmw/image.pose".
+// RtmwImagePoseInputs are the inputs of "rtmw/image.pose"; nil takes the default.
 type RtmwImagePoseInputs struct {
-	Images []Media `json:"images"`
-}
-
-// RtmwImagePoseParams are the params of "rtmw/image.pose"; nil takes the default.
-type RtmwImagePoseParams struct {
 	Boxes          []Box    `json:"boxes,omitempty"`
 	DrawBody       *bool    `json:"drawBody,omitempty"`
 	DrawFace       *bool    `json:"drawFace,omitempty"`
 	DrawHands      *bool    `json:"drawHands,omitempty"`
+	Images         []Media  `json:"images"`
 	ScoreThreshold *float64 `json:"scoreThreshold,omitempty"`
 }
 
@@ -3306,19 +3021,14 @@ func (RtmwImagePose) newResult(r *Result) (*RtmwImagePoseResult, error) {
 // SamImageSegment is a request of "sam/image.segment".
 type SamImageSegment struct {
 	Inputs     SamImageSegmentInputs     `json:"inputs"`
-	Params     SamImageSegmentParams     `json:"params"`
 	Formats    ImageFormats              `json:"formats,omitzero"`
 	Components SamImageSegmentComponents `json:"components,omitzero"`
 }
 
-// SamImageSegmentInputs are the inputs of "sam/image.segment".
+// SamImageSegmentInputs are the inputs of "sam/image.segment"; nil takes the default.
 type SamImageSegmentInputs struct {
-	Images []Media `json:"images"`
-}
-
-// SamImageSegmentParams are the params of "sam/image.segment"; nil takes the default.
-type SamImageSegmentParams struct {
 	Box    *Box    `json:"box,omitempty"`
+	Images []Media `json:"images"`
 	Points []Point `json:"points,omitempty"`
 }
 
@@ -3350,19 +3060,14 @@ func (SamImageSegment) newResult(r *Result) (*SamImageSegmentResult, error) {
 // Sam21ImageSegment is a request of "sam2_1/image.segment".
 type Sam21ImageSegment struct {
 	Inputs     Sam21ImageSegmentInputs     `json:"inputs"`
-	Params     Sam21ImageSegmentParams     `json:"params"`
 	Formats    ImageFormats                `json:"formats,omitzero"`
 	Components Sam21ImageSegmentComponents `json:"components,omitzero"`
 }
 
-// Sam21ImageSegmentInputs are the inputs of "sam2_1/image.segment".
+// Sam21ImageSegmentInputs are the inputs of "sam2_1/image.segment"; nil takes the default.
 type Sam21ImageSegmentInputs struct {
-	Images []Media `json:"images"`
-}
-
-// Sam21ImageSegmentParams are the params of "sam2_1/image.segment"; nil takes the default.
-type Sam21ImageSegmentParams struct {
 	Box    *Box    `json:"box,omitempty"`
+	Images []Media `json:"images"`
 	Points []Point `json:"points,omitempty"`
 }
 
@@ -3394,20 +3099,15 @@ func (Sam21ImageSegment) newResult(r *Result) (*Sam21ImageSegmentResult, error) 
 // Sam21VideoSegment is a request of "sam2_1/video.segment".
 type Sam21VideoSegment struct {
 	Inputs     Sam21VideoSegmentInputs     `json:"inputs"`
-	Params     Sam21VideoSegmentParams     `json:"params"`
 	Formats    VideoFormats                `json:"formats,omitzero"`
 	Components Sam21VideoSegmentComponents `json:"components,omitzero"`
 }
 
-// Sam21VideoSegmentInputs are the inputs of "sam2_1/video.segment".
+// Sam21VideoSegmentInputs are the inputs of "sam2_1/video.segment"; nil takes the default.
 type Sam21VideoSegmentInputs struct {
+	Box    *Box         `json:"box,omitempty"`
+	Points []Point      `json:"points,omitempty"`
 	Videos []VideoInput `json:"videos"`
-}
-
-// Sam21VideoSegmentParams are the params of "sam2_1/video.segment"; nil takes the default.
-type Sam21VideoSegmentParams struct {
-	Box    *Box    `json:"box,omitempty"`
-	Points []Point `json:"points,omitempty"`
 }
 
 // Sam21VideoSegmentComponents are the components of "sam2_1/video.segment"; nil takes the default.
@@ -3445,19 +3145,14 @@ func (Sam21VideoSegment) newResult(r *Result) (*Sam21VideoSegmentResult, error) 
 // Sam3ImageSegment is a request of "sam3/image.segment".
 type Sam3ImageSegment struct {
 	Inputs     Sam3ImageSegmentInputs     `json:"inputs"`
-	Params     Sam3ImageSegmentParams     `json:"params"`
 	Formats    DetectionsFormats          `json:"formats,omitzero"`
 	Components Sam3ImageSegmentComponents `json:"components,omitzero"`
 }
 
-// Sam3ImageSegmentInputs are the inputs of "sam3/image.segment".
+// Sam3ImageSegmentInputs are the inputs of "sam3/image.segment"; nil takes the default.
 type Sam3ImageSegmentInputs struct {
-	Images []Media `json:"images"`
-	Prompt string  `json:"prompt"`
-}
-
-// Sam3ImageSegmentParams are the params of "sam3/image.segment"; nil takes the default.
-type Sam3ImageSegmentParams struct {
+	Images         []Media  `json:"images"`
+	Prompt         string   `json:"prompt"`
 	ScoreThreshold *float64 `json:"scoreThreshold,omitempty"`
 }
 
@@ -3491,19 +3186,14 @@ func (Sam3ImageSegment) newResult(r *Result) (*Sam3ImageSegmentResult, error) {
 // Sam31ImageSegment is a request of "sam3_1/image.segment".
 type Sam31ImageSegment struct {
 	Inputs     Sam31ImageSegmentInputs     `json:"inputs"`
-	Params     Sam31ImageSegmentParams     `json:"params"`
 	Formats    DetectionsFormats           `json:"formats,omitzero"`
 	Components Sam31ImageSegmentComponents `json:"components,omitzero"`
 }
 
-// Sam31ImageSegmentInputs are the inputs of "sam3_1/image.segment".
+// Sam31ImageSegmentInputs are the inputs of "sam3_1/image.segment"; nil takes the default.
 type Sam31ImageSegmentInputs struct {
-	Images []Media `json:"images"`
-	Prompt string  `json:"prompt"`
-}
-
-// Sam31ImageSegmentParams are the params of "sam3_1/image.segment"; nil takes the default.
-type Sam31ImageSegmentParams struct {
+	Images         []Media  `json:"images"`
+	Prompt         string   `json:"prompt"`
 	ScoreThreshold *float64 `json:"scoreThreshold,omitempty"`
 }
 
@@ -3537,22 +3227,17 @@ func (Sam31ImageSegment) newResult(r *Result) (*Sam31ImageSegmentResult, error) 
 // Sam31VideoSegment is a request of "sam3_1/video.segment".
 type Sam31VideoSegment struct {
 	Inputs     Sam31VideoSegmentInputs     `json:"inputs"`
-	Params     Sam31VideoSegmentParams     `json:"params"`
 	Formats    VideoFormats                `json:"formats,omitzero"`
 	Components Sam31VideoSegmentComponents `json:"components,omitzero"`
 }
 
-// Sam31VideoSegmentInputs are the inputs of "sam3_1/video.segment".
+// Sam31VideoSegmentInputs are the inputs of "sam3_1/video.segment"; nil takes the default.
 type Sam31VideoSegmentInputs struct {
-	Prompt string       `json:"prompt"`
-	Videos []VideoInput `json:"videos"`
-}
-
-// Sam31VideoSegmentParams are the params of "sam3_1/video.segment"; nil takes the default.
-type Sam31VideoSegmentParams struct {
-	MemoryHistory  *int     `json:"memoryHistory,omitempty"`
-	PointerHistory *int     `json:"pointerHistory,omitempty"`
-	ScoreThreshold *float64 `json:"scoreThreshold,omitempty"`
+	MemoryHistory  *int         `json:"memoryHistory,omitempty"`
+	PointerHistory *int         `json:"pointerHistory,omitempty"`
+	Prompt         string       `json:"prompt"`
+	ScoreThreshold *float64     `json:"scoreThreshold,omitempty"`
+	Videos         []VideoInput `json:"videos"`
 }
 
 // Sam31VideoSegmentComponents are the components of "sam3_1/video.segment"; nil takes the default.
@@ -3592,21 +3277,16 @@ func (Sam31VideoSegment) newResult(r *Result) (*Sam31VideoSegmentResult, error) 
 // Seedvr2VideoUpscale is a request of "seedvr2/video.upscale".
 type Seedvr2VideoUpscale struct {
 	Inputs     Seedvr2VideoUpscaleInputs     `json:"inputs"`
-	Params     Seedvr2VideoUpscaleParams     `json:"params"`
 	Formats    VideoFormats                  `json:"formats,omitzero"`
 	Components Seedvr2VideoUpscaleComponents `json:"components,omitzero"`
 }
 
-// Seedvr2VideoUpscaleInputs are the inputs of "seedvr2/video.upscale".
+// Seedvr2VideoUpscaleInputs are the inputs of "seedvr2/video.upscale"; nil takes the default.
 type Seedvr2VideoUpscaleInputs struct {
-	Videos []VideoInput `json:"videos"`
-}
-
-// Seedvr2VideoUpscaleParams are the params of "seedvr2/video.upscale"; nil takes the default.
-type Seedvr2VideoUpscaleParams struct {
-	Resolution        *int   `json:"resolution,omitempty"`
-	Seed              *int64 `json:"seed,omitempty"`
-	TemporalChunkSize *int   `json:"temporalChunkSize,omitempty"`
+	Resolution        *int         `json:"resolution,omitempty"`
+	Seed              *int64       `json:"seed,omitempty"`
+	TemporalChunkSize *int         `json:"temporalChunkSize,omitempty"`
+	Videos            []VideoInput `json:"videos"`
 }
 
 // Seedvr2VideoUpscaleComponents are the components of "seedvr2/video.upscale"; nil takes the default.
@@ -3648,18 +3328,13 @@ func (Seedvr2VideoUpscale) newResult(r *Result) (*Seedvr2VideoUpscaleResult, err
 // SidonAudioEnhance is a request of "sidon/audio.enhance".
 type SidonAudioEnhance struct {
 	Inputs     SidonAudioEnhanceInputs     `json:"inputs"`
-	Params     SidonAudioEnhanceParams     `json:"params"`
 	Formats    AudioFormats                `json:"formats,omitzero"`
 	Components SidonAudioEnhanceComponents `json:"components,omitzero"`
 }
 
-// SidonAudioEnhanceInputs are the inputs of "sidon/audio.enhance".
+// SidonAudioEnhanceInputs are the inputs of "sidon/audio.enhance"; nil takes the default.
 type SidonAudioEnhanceInputs struct {
 	Audios []Media `json:"audios"`
-}
-
-// SidonAudioEnhanceParams are the params of "sidon/audio.enhance"; nil takes the default.
-type SidonAudioEnhanceParams struct {
 }
 
 // SidonAudioEnhanceComponents are the components of "sidon/audio.enhance"; nil takes the default.
@@ -3690,18 +3365,13 @@ func (SidonAudioEnhance) newResult(r *Result) (*SidonAudioEnhanceResult, error) 
 // Siglip2ImageEmbed is a request of "siglip2/image.embed".
 type Siglip2ImageEmbed struct {
 	Inputs     Siglip2ImageEmbedInputs     `json:"inputs"`
-	Params     Siglip2ImageEmbedParams     `json:"params"`
 	Formats    EmbeddingFormats            `json:"formats,omitzero"`
 	Components Siglip2ImageEmbedComponents `json:"components,omitzero"`
 }
 
-// Siglip2ImageEmbedInputs are the inputs of "siglip2/image.embed".
+// Siglip2ImageEmbedInputs are the inputs of "siglip2/image.embed"; nil takes the default.
 type Siglip2ImageEmbedInputs struct {
 	Images []Media `json:"images"`
-}
-
-// Siglip2ImageEmbedParams are the params of "siglip2/image.embed"; nil takes the default.
-type Siglip2ImageEmbedParams struct {
 }
 
 // Siglip2ImageEmbedComponents are the components of "siglip2/image.embed"; nil takes the default.
@@ -3732,18 +3402,13 @@ func (Siglip2ImageEmbed) newResult(r *Result) (*Siglip2ImageEmbedResult, error) 
 // Siglip2TextEmbed is a request of "siglip2/text.embed".
 type Siglip2TextEmbed struct {
 	Inputs     Siglip2TextEmbedInputs     `json:"inputs"`
-	Params     Siglip2TextEmbedParams     `json:"params"`
 	Formats    EmbeddingFormats           `json:"formats,omitzero"`
 	Components Siglip2TextEmbedComponents `json:"components,omitzero"`
 }
 
-// Siglip2TextEmbedInputs are the inputs of "siglip2/text.embed".
+// Siglip2TextEmbedInputs are the inputs of "siglip2/text.embed"; nil takes the default.
 type Siglip2TextEmbedInputs struct {
 	Prompt string `json:"prompt"`
-}
-
-// Siglip2TextEmbedParams are the params of "siglip2/text.embed"; nil takes the default.
-type Siglip2TextEmbedParams struct {
 }
 
 // Siglip2TextEmbedComponents are the components of "siglip2/text.embed"; nil takes the default.
@@ -3774,25 +3439,20 @@ func (Siglip2TextEmbed) newResult(r *Result) (*Siglip2TextEmbedResult, error) {
 // StableAudioAudioGenerate is a request of "stable_audio/audio.generate".
 type StableAudioAudioGenerate struct {
 	Inputs     StableAudioAudioGenerateInputs     `json:"inputs"`
-	Params     StableAudioAudioGenerateParams     `json:"params"`
 	Formats    AudioFormats                       `json:"formats,omitzero"`
 	Components StableAudioAudioGenerateComponents `json:"components,omitzero"`
 }
 
-// StableAudioAudioGenerateInputs are the inputs of "stable_audio/audio.generate".
+// StableAudioAudioGenerateInputs are the inputs of "stable_audio/audio.generate"; nil takes the default.
 type StableAudioAudioGenerateInputs struct {
-	NegativePrompt *string `json:"negativePrompt,omitempty"`
-	Prompt         string  `json:"prompt"`
-}
-
-// StableAudioAudioGenerateParams are the params of "stable_audio/audio.generate"; nil takes the default.
-type StableAudioAudioGenerateParams struct {
-	ApgScale *float64 `json:"apgScale,omitempty"`
-	CFGScale *float64 `json:"cfgScale,omitempty"`
-	Duration *float64 `json:"duration,omitempty"`
-	Sampler  *string  `json:"sampler,omitempty"`
-	Seed     *int64   `json:"seed,omitempty"`
-	Steps    *int     `json:"steps,omitempty"`
+	ApgScale       *float64 `json:"apgScale,omitempty"`
+	CFGScale       *float64 `json:"cfgScale,omitempty"`
+	Duration       *float64 `json:"duration,omitempty"`
+	NegativePrompt *string  `json:"negativePrompt,omitempty"`
+	Prompt         string   `json:"prompt"`
+	Sampler        *string  `json:"sampler,omitempty"`
+	Seed           *int64   `json:"seed,omitempty"`
+	Steps          *int     `json:"steps,omitempty"`
 }
 
 // StableAudioAudioGenerateComponents are the components of "stable_audio/audio.generate"; nil takes the default.
@@ -3823,19 +3483,14 @@ func (StableAudioAudioGenerate) newResult(r *Result) (*StableAudioAudioGenerateR
 // Transnet2VideoShots is a request of "transnet2/video.shots".
 type Transnet2VideoShots struct {
 	Inputs     Transnet2VideoShotsInputs     `json:"inputs"`
-	Params     Transnet2VideoShotsParams     `json:"params"`
 	Formats    ShotsFormats                  `json:"formats,omitzero"`
 	Components Transnet2VideoShotsComponents `json:"components,omitzero"`
 }
 
-// Transnet2VideoShotsInputs are the inputs of "transnet2/video.shots".
+// Transnet2VideoShotsInputs are the inputs of "transnet2/video.shots"; nil takes the default.
 type Transnet2VideoShotsInputs struct {
-	Videos []VideoInput `json:"videos"`
-}
-
-// Transnet2VideoShotsParams are the params of "transnet2/video.shots"; nil takes the default.
-type Transnet2VideoShotsParams struct {
-	ScoreThreshold *float64 `json:"scoreThreshold,omitempty"`
+	ScoreThreshold *float64     `json:"scoreThreshold,omitempty"`
+	Videos         []VideoInput `json:"videos"`
 }
 
 // Transnet2VideoShotsComponents are the components of "transnet2/video.shots"; nil takes the default.
@@ -3866,19 +3521,14 @@ func (Transnet2VideoShots) newResult(r *Result) (*Transnet2VideoShotsResult, err
 // VideoDepthAnythingVideoGeometry is a request of "video_depth_anything/video.geometry".
 type VideoDepthAnythingVideoGeometry struct {
 	Inputs     VideoDepthAnythingVideoGeometryInputs     `json:"inputs"`
-	Params     VideoDepthAnythingVideoGeometryParams     `json:"params"`
 	Formats    VideoFormats                              `json:"formats,omitzero"`
 	Components VideoDepthAnythingVideoGeometryComponents `json:"components,omitzero"`
 }
 
-// VideoDepthAnythingVideoGeometryInputs are the inputs of "video_depth_anything/video.geometry".
+// VideoDepthAnythingVideoGeometryInputs are the inputs of "video_depth_anything/video.geometry"; nil takes the default.
 type VideoDepthAnythingVideoGeometryInputs struct {
-	Videos []VideoInput `json:"videos"`
-}
-
-// VideoDepthAnythingVideoGeometryParams are the params of "video_depth_anything/video.geometry"; nil takes the default.
-type VideoDepthAnythingVideoGeometryParams struct {
-	InputSize *int `json:"inputSize,omitempty"`
+	InputSize *int         `json:"inputSize,omitempty"`
+	Videos    []VideoInput `json:"videos"`
 }
 
 // VideoDepthAnythingVideoGeometryComponents are the components of "video_depth_anything/video.geometry"; nil takes the default.
@@ -3921,19 +3571,14 @@ func (VideoDepthAnythingVideoGeometry) newResult(r *Result) (*VideoDepthAnything
 // VideoDepthAnythingMetricVideoGeometry is a request of "video_depth_anything:metric/video.geometry".
 type VideoDepthAnythingMetricVideoGeometry struct {
 	Inputs     VideoDepthAnythingMetricVideoGeometryInputs     `json:"inputs"`
-	Params     VideoDepthAnythingMetricVideoGeometryParams     `json:"params"`
 	Formats    VideoFormats                                    `json:"formats,omitzero"`
 	Components VideoDepthAnythingMetricVideoGeometryComponents `json:"components,omitzero"`
 }
 
-// VideoDepthAnythingMetricVideoGeometryInputs are the inputs of "video_depth_anything:metric/video.geometry".
+// VideoDepthAnythingMetricVideoGeometryInputs are the inputs of "video_depth_anything:metric/video.geometry"; nil takes the default.
 type VideoDepthAnythingMetricVideoGeometryInputs struct {
-	Videos []VideoInput `json:"videos"`
-}
-
-// VideoDepthAnythingMetricVideoGeometryParams are the params of "video_depth_anything:metric/video.geometry"; nil takes the default.
-type VideoDepthAnythingMetricVideoGeometryParams struct {
-	InputSize *int `json:"inputSize,omitempty"`
+	InputSize *int         `json:"inputSize,omitempty"`
+	Videos    []VideoInput `json:"videos"`
 }
 
 // VideoDepthAnythingMetricVideoGeometryComponents are the components of "video_depth_anything:metric/video.geometry"; nil takes the default.
@@ -3978,18 +3623,13 @@ func (VideoDepthAnythingMetricVideoGeometry) newResult(r *Result) (*VideoDepthAn
 // VideomaeVideoClassify is a request of "videomae/video.classify".
 type VideomaeVideoClassify struct {
 	Inputs     VideomaeVideoClassifyInputs     `json:"inputs"`
-	Params     VideomaeVideoClassifyParams     `json:"params"`
 	Formats    ClassesFormats                  `json:"formats,omitzero"`
 	Components VideomaeVideoClassifyComponents `json:"components,omitzero"`
 }
 
-// VideomaeVideoClassifyInputs are the inputs of "videomae/video.classify".
+// VideomaeVideoClassifyInputs are the inputs of "videomae/video.classify"; nil takes the default.
 type VideomaeVideoClassifyInputs struct {
 	Videos []VideoInput `json:"videos"`
-}
-
-// VideomaeVideoClassifyParams are the params of "videomae/video.classify"; nil takes the default.
-type VideomaeVideoClassifyParams struct {
 }
 
 // VideomaeVideoClassifyComponents are the components of "videomae/video.classify"; nil takes the default.
@@ -4020,18 +3660,13 @@ func (VideomaeVideoClassify) newResult(r *Result) (*VideomaeVideoClassifyResult,
 // VideoprismTextEmbed is a request of "videoprism/text.embed".
 type VideoprismTextEmbed struct {
 	Inputs     VideoprismTextEmbedInputs     `json:"inputs"`
-	Params     VideoprismTextEmbedParams     `json:"params"`
 	Formats    EmbeddingFormats              `json:"formats,omitzero"`
 	Components VideoprismTextEmbedComponents `json:"components,omitzero"`
 }
 
-// VideoprismTextEmbedInputs are the inputs of "videoprism/text.embed".
+// VideoprismTextEmbedInputs are the inputs of "videoprism/text.embed"; nil takes the default.
 type VideoprismTextEmbedInputs struct {
 	Prompt string `json:"prompt"`
-}
-
-// VideoprismTextEmbedParams are the params of "videoprism/text.embed"; nil takes the default.
-type VideoprismTextEmbedParams struct {
 }
 
 // VideoprismTextEmbedComponents are the components of "videoprism/text.embed"; nil takes the default.
@@ -4062,18 +3697,13 @@ func (VideoprismTextEmbed) newResult(r *Result) (*VideoprismTextEmbedResult, err
 // VideoprismVideoEmbed is a request of "videoprism/video.embed".
 type VideoprismVideoEmbed struct {
 	Inputs     VideoprismVideoEmbedInputs     `json:"inputs"`
-	Params     VideoprismVideoEmbedParams     `json:"params"`
 	Formats    EmbeddingFormats               `json:"formats,omitzero"`
 	Components VideoprismVideoEmbedComponents `json:"components,omitzero"`
 }
 
-// VideoprismVideoEmbedInputs are the inputs of "videoprism/video.embed".
+// VideoprismVideoEmbedInputs are the inputs of "videoprism/video.embed"; nil takes the default.
 type VideoprismVideoEmbedInputs struct {
 	Videos []VideoInput `json:"videos"`
-}
-
-// VideoprismVideoEmbedParams are the params of "videoprism/video.embed"; nil takes the default.
-type VideoprismVideoEmbedParams struct {
 }
 
 // VideoprismVideoEmbedComponents are the components of "videoprism/video.embed"; nil takes the default.
@@ -4104,21 +3734,16 @@ func (VideoprismVideoEmbed) newResult(r *Result) (*VideoprismVideoEmbedResult, e
 // VitmatteImageMatte is a request of "vitmatte/image.matte".
 type VitmatteImageMatte struct {
 	Inputs     VitmatteImageMatteInputs     `json:"inputs"`
-	Params     VitmatteImageMatteParams     `json:"params"`
 	Formats    ImageFormats                 `json:"formats,omitzero"`
 	Components VitmatteImageMatteComponents `json:"components,omitzero"`
 }
 
-// VitmatteImageMatteInputs are the inputs of "vitmatte/image.matte".
+// VitmatteImageMatteInputs are the inputs of "vitmatte/image.matte"; nil takes the default.
 type VitmatteImageMatteInputs struct {
-	Images []Media `json:"images"`
-	Masks  []Media `json:"masks"`
-}
-
-// VitmatteImageMatteParams are the params of "vitmatte/image.matte"; nil takes the default.
-type VitmatteImageMatteParams struct {
-	InputSize    *int `json:"inputSize,omitempty"`
-	TrimapRadius *int `json:"trimapRadius,omitempty"`
+	Images       []Media `json:"images"`
+	InputSize    *int    `json:"inputSize,omitempty"`
+	Masks        []Media `json:"masks"`
+	TrimapRadius *int    `json:"trimapRadius,omitempty"`
 }
 
 // VitmatteImageMatteComponents are the components of "vitmatte/image.matte"; nil takes the default.
@@ -4151,18 +3776,13 @@ func (VitmatteImageMatte) newResult(r *Result) (*VitmatteImageMatteResult, error
 // VoiceIsolatorAudioEnhance is a request of "voice_isolator/audio.enhance".
 type VoiceIsolatorAudioEnhance struct {
 	Inputs     VoiceIsolatorAudioEnhanceInputs     `json:"inputs"`
-	Params     VoiceIsolatorAudioEnhanceParams     `json:"params"`
 	Formats    AudioFormats                        `json:"formats,omitzero"`
 	Components VoiceIsolatorAudioEnhanceComponents `json:"components,omitzero"`
 }
 
-// VoiceIsolatorAudioEnhanceInputs are the inputs of "voice_isolator/audio.enhance".
+// VoiceIsolatorAudioEnhanceInputs are the inputs of "voice_isolator/audio.enhance"; nil takes the default.
 type VoiceIsolatorAudioEnhanceInputs struct {
 	Audios []Media `json:"audios"`
-}
-
-// VoiceIsolatorAudioEnhanceParams are the params of "voice_isolator/audio.enhance"; nil takes the default.
-type VoiceIsolatorAudioEnhanceParams struct {
 }
 
 // VoiceIsolatorAudioEnhanceComponents are the components of "voice_isolator/audio.enhance"; nil takes the default.
@@ -4193,24 +3813,19 @@ func (VoiceIsolatorAudioEnhance) newResult(r *Result) (*VoiceIsolatorAudioEnhanc
 // Voxcpm2AudioSpeech is a request of "voxcpm2/audio.speech".
 type Voxcpm2AudioSpeech struct {
 	Inputs     Voxcpm2AudioSpeechInputs     `json:"inputs"`
-	Params     Voxcpm2AudioSpeechParams     `json:"params"`
 	Formats    AudioFormats                 `json:"formats,omitzero"`
 	Components Voxcpm2AudioSpeechComponents `json:"components,omitzero"`
 }
 
-// Voxcpm2AudioSpeechInputs are the inputs of "voxcpm2/audio.speech".
+// Voxcpm2AudioSpeechInputs are the inputs of "voxcpm2/audio.speech"; nil takes the default.
 type Voxcpm2AudioSpeechInputs struct {
+	CFGScale   *float64         `json:"cfgScale,omitempty"`
 	Instruct   *string          `json:"instruct,omitempty"`
+	MaxTokens  *int             `json:"maxTokens,omitempty"`
 	Prompt     string           `json:"prompt"`
 	References []VoiceReference `json:"references,omitempty"`
-}
-
-// Voxcpm2AudioSpeechParams are the params of "voxcpm2/audio.speech"; nil takes the default.
-type Voxcpm2AudioSpeechParams struct {
-	CFGScale  *float64 `json:"cfgScale,omitempty"`
-	MaxTokens *int     `json:"maxTokens,omitempty"`
-	Seed      *int64   `json:"seed,omitempty"`
-	Steps     *int     `json:"steps,omitempty"`
+	Seed       *int64           `json:"seed,omitempty"`
+	Steps      *int             `json:"steps,omitempty"`
 }
 
 // Voxcpm2AudioSpeechComponents are the components of "voxcpm2/audio.speech"; nil takes the default.
@@ -4241,28 +3856,23 @@ func (Voxcpm2AudioSpeech) newResult(r *Result) (*Voxcpm2AudioSpeechResult, error
 // Yue2AudioGenerate is a request of "yue2/audio.generate".
 type Yue2AudioGenerate struct {
 	Inputs     Yue2AudioGenerateInputs     `json:"inputs"`
-	Params     Yue2AudioGenerateParams     `json:"params"`
 	Formats    AudioFormats                `json:"formats,omitzero"`
 	Components Yue2AudioGenerateComponents `json:"components,omitzero"`
 }
 
-// Yue2AudioGenerateInputs are the inputs of "yue2/audio.generate".
+// Yue2AudioGenerateInputs are the inputs of "yue2/audio.generate"; nil takes the default.
 type Yue2AudioGenerateInputs struct {
-	Lyrics string `json:"lyrics"`
-	Prompt string `json:"prompt"`
-}
-
-// Yue2AudioGenerateParams are the params of "yue2/audio.generate"; nil takes the default.
-type Yue2AudioGenerateParams struct {
 	AbcRepetitionPenalty      *float64 `json:"abcRepetitionPenalty,omitempty"`
 	AbcTemperature            *float64 `json:"abcTemperature,omitempty"`
 	AbcTopK                   *int     `json:"abcTopK,omitempty"`
 	AbcTopP                   *float64 `json:"abcTopP,omitempty"`
 	BPM                       *int     `json:"bpm,omitempty"`
 	CFGScale                  *float64 `json:"cfgScale,omitempty"`
+	Lyrics                    string   `json:"lyrics"`
 	LyricsCFGScale            *float64 `json:"lyricsCfgScale,omitempty"`
 	MaxDuration               *float64 `json:"maxDuration,omitempty"`
 	Mode                      *string  `json:"mode,omitempty"`
+	Prompt                    string   `json:"prompt"`
 	Seed                      *int64   `json:"seed,omitempty"`
 	SemanticRepetitionPenalty *float64 `json:"semanticRepetitionPenalty,omitempty"`
 	SemanticTemperature       *float64 `json:"semanticTemperature,omitempty"`
@@ -4304,18 +3914,13 @@ func (Yue2AudioGenerate) newResult(r *Result) (*Yue2AudioGenerateResult, error) 
 // YunetImageDetect is a request of "yunet/image.detect".
 type YunetImageDetect struct {
 	Inputs     YunetImageDetectInputs     `json:"inputs"`
-	Params     YunetImageDetectParams     `json:"params"`
 	Formats    FacesFormats               `json:"formats,omitzero"`
 	Components YunetImageDetectComponents `json:"components,omitzero"`
 }
 
-// YunetImageDetectInputs are the inputs of "yunet/image.detect".
+// YunetImageDetectInputs are the inputs of "yunet/image.detect"; nil takes the default.
 type YunetImageDetectInputs struct {
-	Images []Media `json:"images"`
-}
-
-// YunetImageDetectParams are the params of "yunet/image.detect"; nil takes the default.
-type YunetImageDetectParams struct {
+	Images         []Media  `json:"images"`
 	ScoreThreshold *float64 `json:"scoreThreshold,omitempty"`
 }
 
@@ -4347,27 +3952,22 @@ func (YunetImageDetect) newResult(r *Result) (*YunetImageDetectResult, error) {
 // ZImageImageGenerate is a request of "z_image/image.generate".
 type ZImageImageGenerate struct {
 	Inputs     ZImageImageGenerateInputs     `json:"inputs"`
-	Params     ZImageImageGenerateParams     `json:"params"`
 	Formats    ImageFormats                  `json:"formats,omitzero"`
 	Components ZImageImageGenerateComponents `json:"components,omitzero"`
 }
 
-// ZImageImageGenerateInputs are the inputs of "z_image/image.generate".
+// ZImageImageGenerateInputs are the inputs of "z_image/image.generate"; nil takes the default.
 type ZImageImageGenerateInputs struct {
-	Height int    `json:"height"`
-	Prompt string `json:"prompt"`
-	Width  int    `json:"width"`
-}
-
-// ZImageImageGenerateParams are the params of "z_image/image.generate"; nil takes the default.
-type ZImageImageGenerateParams struct {
 	CFGScale  *float64 `json:"cfgScale,omitempty"`
 	Eta       *float64 `json:"eta,omitempty"`
+	Height    int      `json:"height"`
+	Prompt    string   `json:"prompt"`
 	Sampler   *string  `json:"sampler,omitempty"`
 	Scheduler *string  `json:"scheduler,omitempty"`
 	Seed      *int64   `json:"seed,omitempty"`
 	Shift     *float64 `json:"shift,omitempty"`
 	Steps     *int     `json:"steps,omitempty"`
+	Width     int      `json:"width"`
 }
 
 // ZImageImageGenerateComponents are the components of "z_image/image.generate"; nil takes the default.
@@ -4400,31 +4000,26 @@ func (ZImageImageGenerate) newResult(r *Result) (*ZImageImageGenerateResult, err
 // Zonos2AudioSpeech is a request of "zonos2/audio.speech".
 type Zonos2AudioSpeech struct {
 	Inputs     Zonos2AudioSpeechInputs     `json:"inputs"`
-	Params     Zonos2AudioSpeechParams     `json:"params"`
 	Formats    AudioFormats                `json:"formats,omitzero"`
 	Components Zonos2AudioSpeechComponents `json:"components,omitzero"`
 }
 
-// Zonos2AudioSpeechInputs are the inputs of "zonos2/audio.speech".
+// Zonos2AudioSpeechInputs are the inputs of "zonos2/audio.speech"; nil takes the default.
 type Zonos2AudioSpeechInputs struct {
-	Prompt     string           `json:"prompt"`
-	References []VoiceReference `json:"references"`
-}
-
-// Zonos2AudioSpeechParams are the params of "zonos2/audio.speech"; nil takes the default.
-type Zonos2AudioSpeechParams struct {
-	AccurateMode           *bool    `json:"accurateMode,omitempty"`
-	CleanSpeakerBackground *bool    `json:"cleanSpeakerBackground,omitempty"`
-	MaxTokens              *int     `json:"maxTokens,omitempty"`
-	MinP                   *float64 `json:"minP,omitempty"`
-	RepetitionCodebooks    *int     `json:"repetitionCodebooks,omitempty"`
-	RepetitionPenalty      *float64 `json:"repetitionPenalty,omitempty"`
-	RepetitionWindow       *int     `json:"repetitionWindow,omitempty"`
-	Seed                   *int64   `json:"seed,omitempty"`
-	SpeakingRateBucket     *int     `json:"speakingRateBucket,omitempty"`
-	Temperature            *float64 `json:"temperature,omitempty"`
-	TopK                   *int     `json:"topK,omitempty"`
-	TopP                   *float64 `json:"topP,omitempty"`
+	AccurateMode           *bool            `json:"accurateMode,omitempty"`
+	CleanSpeakerBackground *bool            `json:"cleanSpeakerBackground,omitempty"`
+	MaxTokens              *int             `json:"maxTokens,omitempty"`
+	MinP                   *float64         `json:"minP,omitempty"`
+	Prompt                 string           `json:"prompt"`
+	References             []VoiceReference `json:"references"`
+	RepetitionCodebooks    *int             `json:"repetitionCodebooks,omitempty"`
+	RepetitionPenalty      *float64         `json:"repetitionPenalty,omitempty"`
+	RepetitionWindow       *int             `json:"repetitionWindow,omitempty"`
+	Seed                   *int64           `json:"seed,omitempty"`
+	SpeakingRateBucket     *int             `json:"speakingRateBucket,omitempty"`
+	Temperature            *float64         `json:"temperature,omitempty"`
+	TopK                   *int             `json:"topK,omitempty"`
+	TopP                   *float64         `json:"topP,omitempty"`
 }
 
 // Zonos2AudioSpeechComponents are the components of "zonos2/audio.speech"; nil takes the default.
@@ -4457,33 +4052,28 @@ func (Zonos2AudioSpeech) newResult(r *Result) (*Zonos2AudioSpeechResult, error) 
 // Zonos3AudioSpeech is a request of "zonos3/audio.speech".
 type Zonos3AudioSpeech struct {
 	Inputs     Zonos3AudioSpeechInputs     `json:"inputs"`
-	Params     Zonos3AudioSpeechParams     `json:"params"`
 	Formats    AudioFormats                `json:"formats,omitzero"`
 	Components Zonos3AudioSpeechComponents `json:"components,omitzero"`
 }
 
-// Zonos3AudioSpeechInputs are the inputs of "zonos3/audio.speech".
+// Zonos3AudioSpeechInputs are the inputs of "zonos3/audio.speech"; nil takes the default.
 type Zonos3AudioSpeechInputs struct {
-	Prompt     string           `json:"prompt"`
-	References []VoiceReference `json:"references,omitempty"`
-}
-
-// Zonos3AudioSpeechParams are the params of "zonos3/audio.speech"; nil takes the default.
-type Zonos3AudioSpeechParams struct {
-	CFGScale            *float64 `json:"cfgScale,omitempty"`
-	Fmax                *float64 `json:"fmax,omitempty"`
-	Language            *string  `json:"language,omitempty"`
-	Loudness            *float64 `json:"loudness,omitempty"`
-	MaxTokens           *int     `json:"maxTokens,omitempty"`
-	MinP                *float64 `json:"minP,omitempty"`
-	RepetitionCodebooks *int     `json:"repetitionCodebooks,omitempty"`
-	RepetitionPenalty   *float64 `json:"repetitionPenalty,omitempty"`
-	RepetitionWindow    *int     `json:"repetitionWindow,omitempty"`
-	Seed                *int64   `json:"seed,omitempty"`
-	SpeakingRate        *float64 `json:"speakingRate,omitempty"`
-	Temperature         *float64 `json:"temperature,omitempty"`
-	TopK                *int     `json:"topK,omitempty"`
-	TopP                *float64 `json:"topP,omitempty"`
+	CFGScale            *float64         `json:"cfgScale,omitempty"`
+	Fmax                *float64         `json:"fmax,omitempty"`
+	Language            *string          `json:"language,omitempty"`
+	Loudness            *float64         `json:"loudness,omitempty"`
+	MaxTokens           *int             `json:"maxTokens,omitempty"`
+	MinP                *float64         `json:"minP,omitempty"`
+	Prompt              string           `json:"prompt"`
+	References          []VoiceReference `json:"references,omitempty"`
+	RepetitionCodebooks *int             `json:"repetitionCodebooks,omitempty"`
+	RepetitionPenalty   *float64         `json:"repetitionPenalty,omitempty"`
+	RepetitionWindow    *int             `json:"repetitionWindow,omitempty"`
+	Seed                *int64           `json:"seed,omitempty"`
+	SpeakingRate        *float64         `json:"speakingRate,omitempty"`
+	Temperature         *float64         `json:"temperature,omitempty"`
+	TopK                *int             `json:"topK,omitempty"`
+	TopP                *float64         `json:"topP,omitempty"`
 }
 
 // Zonos3AudioSpeechComponents are the components of "zonos3/audio.speech"; nil takes the default.

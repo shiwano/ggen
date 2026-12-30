@@ -26,7 +26,6 @@
       "description": "Motion blur is removed. Noise in the image can corrupt the result. With each edge rounded up to a multiple of 16, the image has fewer than 33554432 pixels."
     }
   },
-  "params": {},
   "outputs": {
     "image": {
       "type": "image"

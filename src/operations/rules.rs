@@ -38,9 +38,9 @@ pub(crate) fn rejects_silent_audio(family: &str) -> bool {
 
 pub(super) fn unused_component(family: &str, key: &str, body: &Value) -> bool {
     if (family, key) == ("qwen3_asr", "aligner") {
-        let params = &body["params"];
-        return params["timestamps"] == false
-            || params["language"]
+        let inputs = &body["inputs"];
+        return inputs["timestamps"] == false
+            || inputs["language"]
                 .as_str()
                 .is_some_and(|code| !QWEN3_ALIGNER_LANGUAGES.contains(&code));
     }
@@ -102,7 +102,7 @@ const NAFNET_PIXEL_LIMIT: u64 = 33_554_432;
 const YUNET_CELL_LIMIT: u64 = i32::MAX as u64 / 64;
 const RIFE_PIXEL_LIMIT: u64 = 1 << 24;
 
-/// Checks the uploaded images of an imaging.cpp family against each other and the params.
+/// Checks the uploaded images of an imaging.cpp family against each other and the inputs.
 pub(crate) fn check_images(
     family: &str,
     request: &Value,
@@ -133,17 +133,17 @@ pub(crate) fn check_images(
             &format!("must be {width}x{height}, the size of inputs.images[0]"),
         ));
     }
-    let params = &request["params"];
+    let inputs = &request["inputs"];
     if family == "depth_anything3" {
-        depth_anything3_input(params, (width, height))?;
+        depth_anything3_input(inputs, (width, height))?;
     }
     if family == "anyline" {
-        let scale = params["inputSize"].as_f64().unwrap() / f64::from(width.min(height));
+        let scale = inputs["inputSize"].as_f64().unwrap() / f64::from(width.min(height));
         let long = (f64::from(width.max(height)) * scale).round_ties_even();
         if long > f64::from(IMAGING_MAX_EDGE) {
             return Err(error(
                 Code::InputInvalid,
-                "params.inputSize",
+                "inputs.inputSize",
                 &format!("must resize the longer edge to at most {IMAGING_MAX_EDGE} pixels"),
             ));
         }
@@ -170,7 +170,7 @@ pub(crate) fn check_images(
             ));
         }
     }
-    check_subject(params, (width, height))
+    check_subject(inputs, (width, height))
 }
 
 fn check_points(field: &str, points: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
@@ -188,9 +188,9 @@ fn check_points(field: &str, points: &Value, (width, height): (u32, u32)) -> Res
 }
 
 /// Checks the points and the boxes that select subjects against the size of the image.
-fn check_subject(params: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
-    check_points("params.points", &params["points"], (width, height))?;
-    for (field, region) in boxes(params) {
+fn check_subject(inputs: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
+    check_points("inputs.points", &inputs["points"], (width, height))?;
+    for (field, region) in boxes(inputs) {
         if !(region["x1"].as_u64().is_some_and(|n| n <= width.into())
             && region["y1"].as_u64().is_some_and(|n| n <= height.into()))
         {
@@ -204,21 +204,21 @@ fn check_subject(params: &Value, (width, height): (u32, u32)) -> Result<(), Erro
     Ok(())
 }
 
-/// `params.box` and `params.boxes` with the names of their fields.
-fn boxes(params: &Value) -> impl Iterator<Item = (String, &Value)> {
-    let listed = params["boxes"].as_array().into_iter().flatten();
+/// `inputs.box` and `inputs.boxes` with the names of their fields.
+fn boxes(inputs: &Value) -> impl Iterator<Item = (String, &Value)> {
+    let listed = inputs["boxes"].as_array().into_iter().flatten();
     let named = listed
         .enumerate()
-        .map(|(i, region)| (format!("params.boxes[{i}]"), region));
-    params
+        .map(|(i, region)| (format!("inputs.boxes[{i}]"), region));
+    inputs
         .get("box")
-        .map(|region| ("params.box".to_owned(), region))
+        .map(|region| ("inputs.box".to_owned(), region))
         .into_iter()
         .chain(named)
 }
 
 fn check_boxes(request: &Value) -> Result<(), Error> {
-    for (field, region) in boxes(&request["params"]) {
+    for (field, region) in boxes(&request["inputs"]) {
         if !(region["x0"].as_u64() < region["x1"].as_u64()
             && region["y0"].as_u64() < region["y1"].as_u64())
         {
@@ -233,8 +233,8 @@ fn check_boxes(request: &Value) -> Result<(), Error> {
 }
 
 /// Outside these steps the engine's sigmas are not finite or repeat.
-fn check_scheduler_steps(params: &Value) -> Result<(), Error> {
-    let Some(scheduler) = params["scheduler"].as_str() else {
+fn check_scheduler_steps(inputs: &Value) -> Result<(), Error> {
+    let Some(scheduler) = inputs["scheduler"].as_str() else {
         return Ok(());
     };
     let (min, max) = match scheduler {
@@ -244,7 +244,7 @@ fn check_scheduler_steps(params: &Value) -> Result<(), Error> {
         "simple" => (1., 1000.),
         _ => return Ok(()),
     };
-    let Some(steps) = params["steps"].as_f64() else {
+    let Some(steps) = inputs["steps"].as_f64() else {
         return Ok(());
     };
     let limit = if steps < min {
@@ -256,13 +256,13 @@ fn check_scheduler_steps(params: &Value) -> Result<(), Error> {
     };
     Err(error(
         Code::InputInvalid,
-        "params.steps",
+        "inputs.steps",
         &format!("must be {limit} with the {scheduler} scheduler"),
     ))
 }
 
 pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Result<(), Error> {
-    check_scheduler_steps(&request["params"])?;
+    check_scheduler_steps(&request["inputs"])?;
     if family == "minimax_h3" {
         check_stepped(request, "length", "17n + 5", 17, h3_frame_count)?;
         if h3_takes_references(variant) {
@@ -377,13 +377,13 @@ fn fish_drama3(request: &Value) -> Result<(), Error> {
 
 fn zonos3(request: &Value) -> Result<(), Error> {
     if !request["inputs"]["references"][0].is_object()
-        && request["params"]["cfgScale"]
+        && request["inputs"]["cfgScale"]
             .as_f64()
             .is_some_and(|n| n != 1.)
     {
         return Err(error(
             Code::InputInvalid,
-            "params.cfgScale",
+            "inputs.cfgScale",
             "must be 1 without inputs.references",
         ));
     }
@@ -391,27 +391,27 @@ fn zonos3(request: &Value) -> Result<(), Error> {
 }
 
 fn anyline(request: &Value) -> Result<(), Error> {
-    let params = &request["params"];
-    if params["lowerBound"].as_f64() > params["upperBound"].as_f64() {
+    let inputs = &request["inputs"];
+    if inputs["lowerBound"].as_f64() > inputs["upperBound"].as_f64() {
         return Err(error(
             Code::InputInvalid,
-            "params.lowerBound",
-            "must be at most params.upperBound",
+            "inputs.lowerBound",
+            "must be at most inputs.upperBound",
         ));
     }
     Ok(())
 }
 
 fn irodori_tts(request: &Value) -> Result<(), Error> {
-    let (inputs, params) = (&request["inputs"], &request["params"]);
-    if params["cfgMinT"].as_f64() > params["cfgMaxT"].as_f64() {
+    let inputs = &request["inputs"];
+    if inputs["cfgMinT"].as_f64() > inputs["cfgMaxT"].as_f64() {
         return Err(error(
             Code::InputInvalid,
-            "params.cfgMinT",
-            "must be at most params.cfgMaxT",
+            "inputs.cfgMinT",
+            "must be at most inputs.cfgMaxT",
         ));
     }
-    if params["cfgMode"] == "joint" {
+    if inputs["cfgMode"] == "joint" {
         let scales = [
             (true, "textCfgScale"),
             (inputs["references"][0].is_object(), "speakerCfgScale"),
@@ -425,15 +425,15 @@ fn irodori_tts(request: &Value) -> Result<(), Error> {
         let mut used = scales
             .iter()
             .filter(|(given, _)| *given)
-            .filter_map(|(_, key)| Some((key, params[*key].as_f64()?)))
+            .filter_map(|(_, key)| Some((key, inputs[*key].as_f64()?)))
             .filter(|(_, scale)| *scale > 0.);
         if let Some((first, expected)) = used.next()
             && let Some((key, _)) = used.find(|(_, scale)| *scale != expected)
         {
             return Err(error(
                 Code::InputInvalid,
-                &format!("params.{key}"),
-                &format!("must equal params.{first} with the joint cfgMode"),
+                &format!("inputs.{key}"),
+                &format!("must equal inputs.{first} with the joint cfgMode"),
             ));
         }
     }
@@ -444,12 +444,12 @@ fn check_cuts(request: &Value) -> Result<(), Error> {
     let frames = request["inputs"]["videos"][0]["frames"]
         .as_array()
         .map_or(0, Vec::len) as u64;
-    let cuts = request["params"]["cuts"].as_array().into_iter().flatten();
+    let cuts = request["inputs"]["cuts"].as_array().into_iter().flatten();
     for (i, cut) in cuts.enumerate() {
         if cut.as_u64().is_none_or(|cut| cut >= frames) {
             return Err(error(
                 Code::InputInvalid,
-                &format!("params.cuts[{i}]"),
+                &format!("inputs.cuts[{i}]"),
                 "must be less than the frame count",
             ));
         }
@@ -465,13 +465,13 @@ pub(crate) fn check_output_size(
 ) -> Result<(), Error> {
     if request["formats"]["video"] == "webm" {
         let output = match (family, video_size) {
-            ("seedvr2", Some((width, height))) => request["params"]["resolution"]
+            ("seedvr2", Some((width, height))) => request["inputs"]["resolution"]
                 .as_u64()
                 .and_then(|resolution| seedvr2_output_size(width, height, resolution as u32))
-                .map(|size| (size, "params.resolution")),
+                .map(|size| (size, "inputs.resolution")),
             ("relay_vsr", Some((width, height))) => {
-                let scale = request["params"]["scale"].as_u64().unwrap_or(2) as u32;
-                Some(((width * scale, height * scale), "params.scale"))
+                let scale = request["inputs"]["scale"].as_u64().unwrap_or(2) as u32;
+                Some(((width * scale, height * scale), "inputs.scale"))
             }
             ("rife" | "fgt" | "sam2_1" | "sam3_1" | "video_depth_anything", Some(size)) => {
                 Some((size, "inputs.videos[0]"))
@@ -513,7 +513,7 @@ pub(crate) fn check_output_size(
             ));
         }
         ("kandinsky_imagesr", Some((width, height)), _) => {
-            let scale = request["params"]["scale"].as_u64().unwrap();
+            let scale = request["inputs"]["scale"].as_u64().unwrap();
             if kandinsky_imagesr_canvas_bytes(width, height, scale) > KANDINSKY_IMAGESR_TENSOR_LIMIT
             {
                 return Err(error(
@@ -545,7 +545,7 @@ pub(crate) fn check_output_size(
             Some((width, height)),
         ) => {
             check_cuts(request)?;
-            check_subject(&request["params"], (width, height))?;
+            check_subject(&request["inputs"], (width, height))?;
             if width.max(height) > IMAGING_MAX_EDGE {
                 return Err(error(
                     Code::InputInvalid,
@@ -565,7 +565,7 @@ pub(crate) fn check_output_size(
                     &format!("must be at most {IMAGING_MAX_EDGE} pixels per edge"),
                 ));
             }
-            depth_anything3_input(&request["params"], (width, height))?;
+            depth_anything3_input(&request["inputs"], (width, height))?;
             check_video_pixels(request, (width, height), DEPTH_ANYTHING3_PIXEL_LIMIT)?;
         }
         ("cotracker3", _, Some(size)) => {
@@ -581,14 +581,14 @@ pub(crate) fn check_output_size(
             let frames = request["inputs"]["videos"][0]["frames"]
                 .as_array()
                 .map_or(0, Vec::len) as u64;
-            let window = request["params"]["windowSize"].as_u64().unwrap();
-            let scale = request["params"]["scale"].as_u64().unwrap();
+            let window = request["inputs"]["windowSize"].as_u64().unwrap();
+            let scale = request["inputs"]["scale"].as_u64().unwrap();
             let (window_bytes, video_bytes) =
                 relay_vsr_output_bytes(width, height, scale, frames, window);
             if window_bytes > RELAY_VSR_WINDOW_LIMIT {
                 return Err(error(
                     Code::InputInvalid,
-                    "params.windowSize",
+                    "inputs.windowSize",
                     &format!("a {scale}x upscaled window exceeds the engine's 1 GiB tensor limit"),
                 ));
             }
@@ -669,13 +669,13 @@ pub(crate) fn check_video_masks(
             &format!("must have {frames} frames, as inputs.videos[0]"),
         ));
     }
-    let selects = request["params"]["trackIds"]
+    let selects = request["inputs"]["trackIds"]
         .as_array()
         .is_some_and(|ids| !ids.is_empty());
     if selects && masks[0]["lossy"] == true {
         return Err(error(
             Code::InputInvalid,
-            "params.trackIds",
+            "inputs.trackIds",
             "needs inputs.masks[0] as frames, since a WebM does not number the objects",
         ));
     }
@@ -683,7 +683,7 @@ pub(crate) fn check_video_masks(
 }
 
 fn track_ids(request: &Value) -> Result<(), Error> {
-    let ids = request["params"]["trackIds"]
+    let ids = request["inputs"]["trackIds"]
         .as_array()
         .into_iter()
         .flatten();
@@ -691,7 +691,7 @@ fn track_ids(request: &Value) -> Result<(), Error> {
         if id.as_u64().is_none_or(|id| id > u8::MAX.into()) {
             return Err(error(
                 Code::InputInvalid,
-                &format!("params.trackIds[{i}]"),
+                &format!("inputs.trackIds[{i}]"),
                 "must be at most 255",
             ));
         }
@@ -709,24 +709,24 @@ fn video_depth_anything(request: &Value, (width, height): (u32, u32)) -> Result<
         ));
     }
     let ratio = f64::from(long) / f64::from(short);
-    let input_size = request["params"]["inputSize"].as_f64().unwrap();
+    let input_size = request["inputs"]["inputSize"].as_f64().unwrap();
     if ratio > 1.78 && ((input_size * 1.777 / ratio).floor() / 14.).round_ties_even() < 1. {
         return Err(error(
             Code::InputInvalid,
-            "params.inputSize",
+            "inputs.inputSize",
             "leaves the shorter edge of so wide or tall a video below 14 pixels",
         ));
     }
     check_video_pixels(request, (width, height), VIDEO_DEPTH_ANYTHING_PIXEL_LIMIT)
 }
 
-fn depth_anything3_input(params: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
-    let scale = params["inputSize"].as_f64().unwrap() / f64::from(width.max(height));
+fn depth_anything3_input(inputs: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
+    let scale = inputs["inputSize"].as_f64().unwrap() / f64::from(width.max(height));
     let short = (f64::from(width.min(height)) * scale).round_ties_even();
     if short < 7.0 {
         return Err(error(
             Code::InputInvalid,
-            "params.inputSize",
+            "inputs.inputSize",
             "must resize the shorter edge to at least 7 pixels",
         ));
     }
@@ -830,14 +830,14 @@ pub(crate) fn upscale_factor(
     video_size: Option<(u32, u32)>,
 ) -> Result<i64, Error> {
     let (Some(resolution), Some((width, height)), "seedvr2") =
-        (request["params"]["resolution"].as_u64(), video_size, family)
+        (request["inputs"]["resolution"].as_u64(), video_size, family)
     else {
         return Ok(1);
     };
     seedvr2_output_size(width, height, resolution as u32).ok_or_else(|| {
         error(
             Code::InputInvalid,
-            "params.resolution",
+            "inputs.resolution",
             "output dimensions overflow",
         )
     })?;
@@ -868,28 +868,28 @@ pub(super) fn resolve_duration(
         Some("ltx2") => ltx2_frame_count,
         _ => return Ok(()),
     };
-    let Some(duration) = request["params"]["duration"].as_f64() else {
+    let Some(duration) = request["inputs"]["duration"].as_f64() else {
         return Ok(());
     };
-    if body["params"].get("length").is_some() {
+    if body["inputs"].get("length").is_some() {
         return Err(error(
             Code::InputInvalid,
-            "params.duration",
-            "cannot be combined with params.length",
+            "inputs.duration",
+            "cannot be combined with inputs.length",
         ));
     }
-    let max = operation["params"]["length"]["max"].as_i64().unwrap();
-    let frames = (duration * request["params"]["fps"].as_f64().unwrap()).round();
+    let max = operation["inputs"]["length"]["max"].as_i64().unwrap();
+    let frames = (duration * request["inputs"]["fps"].as_f64().unwrap()).round();
     if frames > max as f64 || frame_count(frames as i64) > max {
         return Err(error(
             Code::InputInvalid,
-            "params.duration",
+            "inputs.duration",
             &format!("must give at most {max} frames"),
         ));
     }
-    let params = request["params"].as_object_mut().unwrap();
-    params.remove("duration");
-    params.insert("length".into(), frame_count(frames as i64).into());
+    let inputs = request["inputs"].as_object_mut().unwrap();
+    inputs.remove("duration");
+    inputs.insert("length".into(), frame_count(frames as i64).into());
     Ok(())
 }
 
@@ -899,7 +899,7 @@ pub(crate) fn resolve_frames(request: &mut Value) -> Result<(), Error> {
     if formats["frame"].is_null() && formats["frames"].is_null() {
         return Ok(());
     }
-    let count = request["params"]["length"]
+    let count = request["inputs"]["length"]
         .as_u64()
         .or_else(|| {
             request["inputs"]["videos"][0]["frames"]
@@ -954,7 +954,7 @@ pub(crate) fn frame_multiplier(request: &Value) -> u64 {
 
 pub(crate) fn output_fps(request: &Value) -> Option<Value> {
     let fps = [
-        &request["params"]["fps"],
+        &request["inputs"]["fps"],
         &request["inputs"]["videos"][0]["fps"],
     ]
     .into_iter()
@@ -1009,7 +1009,7 @@ fn check_stepped(
     step: i64,
     round_up: fn(i64) -> i64,
 ) -> Result<(), Error> {
-    let Some(value) = request["params"][key].as_i64() else {
+    let Some(value) = request["inputs"][key].as_i64() else {
         return Ok(());
     };
     let above = round_up(value);
@@ -1024,17 +1024,16 @@ fn check_stepped(
     };
     Err(error(
         Code::InputInvalid,
-        &format!("params.{key}"),
+        &format!("inputs.{key}"),
         &format!("must be {form}, such as {examples}"),
     ))
 }
 
 fn minimax_h3_ref2va(request: &Value) -> Result<(), Error> {
     let inputs = &request["inputs"];
-    let params = &request["params"];
     let items = |key: &str| inputs[key].as_array().into_iter().flatten();
     let beyond = |frame: &Value| {
-        params["length"]
+        inputs["length"]
             .as_i64()
             .is_some_and(|length| frame.as_i64().is_some_and(|frame| frame >= length))
     };
@@ -1139,23 +1138,20 @@ fn relay_vsr_output_is_bounded_at_the_scale() {
 
 #[test]
 fn webm_output_limit_uses_the_relay_vsr_scale() {
-    let request = |scale: u64| {
-        serde_json::json!({"params": {"scale": scale, "windowSize": 2},
-            "inputs": {"videos": [{"frames": [1]}]}, "formats": {"video": "webm"}})
-    };
+    let request = |scale: u64| serde_json::json!({"inputs": {"videos": [{"frames": [1]}], "scale": scale, "windowSize": 2}, "formats": {"video": "webm"}});
     let size = Some((4096, 64));
     assert!(check_output_size("relay_vsr", &request(2), None, size).is_ok());
     let error = check_output_size("relay_vsr", &request(4), None, size).unwrap_err();
-    assert_eq!(error.field.as_deref(), Some("params.scale"));
+    assert_eq!(error.field.as_deref(), Some("inputs.scale"));
 }
 
 #[test]
 fn depth_anything3_needs_at_least_one_patch_on_the_short_side() {
-    let request = serde_json::json!({"params": {"inputSize": 14}});
+    let request = serde_json::json!({"inputs": {"inputSize": 14}});
     for (w, h) in [(300, 100), (13, 28), (28, 13)] {
         let image = [("inputs.images[0]".to_owned(), (w, h))];
         let error = check_images("depth_anything3", &request, &image).unwrap_err();
-        assert_eq!(error.field.as_deref(), Some("params.inputSize"));
+        assert_eq!(error.field.as_deref(), Some("inputs.inputSize"));
     }
     let image = [("inputs.images[0]".to_owned(), (28, 14))];
     assert!(check_images("depth_anything3", &request, &image).is_ok());
@@ -1164,14 +1160,14 @@ fn depth_anything3_needs_at_least_one_patch_on_the_short_side() {
 #[test]
 fn anyline_output_is_at_most_16384_on_the_longer_edge() {
     let check = |size: u32, width, height| {
-        let request = serde_json::json!({"params": {"inputSize": size}});
+        let request = serde_json::json!({"inputs": {"inputSize": size}});
         let image = [("inputs.images[0]".to_owned(), (width, height))];
         check_images("anyline", &request, &image)
     };
     assert!(check(1280, 100, 1280).is_ok());
     assert!(check(640, 1281, 100).is_ok());
     let error = check(1280, 1281, 100).unwrap_err();
-    assert_eq!(error.field.as_deref(), Some("params.inputSize"));
+    assert_eq!(error.field.as_deref(), Some("inputs.inputSize"));
 }
 
 #[test]
@@ -1182,7 +1178,7 @@ fn imaging_inputs_must_fit_the_image() {
             ("inputs.masks[0]".to_owned(), mask),
         ]
     };
-    let request = serde_json::json!({"params": {}});
+    let request = serde_json::json!({"inputs": {}});
     assert!(check_images("lama", &request, &sizes((320, 192))).is_ok());
     let error = check_images("lama", &request, &sizes((192, 320))).unwrap_err();
     assert_eq!(error.field.as_deref(), Some("inputs.masks[0]"));
@@ -1191,11 +1187,11 @@ fn imaging_inputs_must_fit_the_image() {
     let error = check_images("siglip2", &request, &large).unwrap_err();
     assert_eq!(error.field.as_deref(), Some("inputs.images[0]"));
     let image = [("inputs.images[0]".to_owned(), (320, 192))];
-    for (params, field) in [
+    for (inputs, field) in [
         (serde_json::json!({"points": [{"x": 319, "y": 191}]}), None),
         (
             serde_json::json!({"points": [{"x": 0, "y": 0}, {"x": 320, "y": 0}]}),
-            Some("params.points[1]"),
+            Some("inputs.points[1]"),
         ),
         (
             serde_json::json!({"box": {"x0": 0, "y0": 0, "x1": 320, "y1": 192}}),
@@ -1203,17 +1199,17 @@ fn imaging_inputs_must_fit_the_image() {
         ),
         (
             serde_json::json!({"box": {"x0": 0, "y0": 0, "x1": 320, "y1": 193}}),
-            Some("params.box"),
+            Some("inputs.box"),
         ),
         (
             serde_json::json!({"boxes": [
                 {"x0": 0, "y0": 0, "x1": 320, "y1": 192},
                 {"x0": 0, "y0": 0, "x1": 321, "y1": 192},
             ]}),
-            Some("params.boxes[1]"),
+            Some("inputs.boxes[1]"),
         ),
     ] {
-        let result = check_images("sam", &serde_json::json!({"params": params}), &image);
+        let result = check_images("sam", &serde_json::json!({"inputs": inputs}), &image);
         assert_eq!(result.err().and_then(|e| e.field), field.map(str::to_owned));
     }
 }
@@ -1261,8 +1257,7 @@ fn rife_input_is_at_most_120_fps_and_16777216_padded_pixels() {
 #[test]
 fn rife_cuts_are_less_than_the_frame_count() {
     let check = |cuts: Value| {
-        let request = serde_json::json!({"params": {"cuts": cuts},
-            "inputs": {"videos": [{"fps": 24, "frames": [1, 2, 3]}]}});
+        let request = serde_json::json!({"inputs": {"videos": [{"fps": 24, "frames": [1, 2, 3]}], "cuts": cuts}});
         check_output_size("rife", &request, None, Some((64, 64)))
             .err()
             .and_then(|e| e.field)
@@ -1270,7 +1265,7 @@ fn rife_cuts_are_less_than_the_frame_count() {
     assert_eq!(check(serde_json::json!([1, 2])), None);
     assert_eq!(
         check(serde_json::json!([1, 3])).as_deref(),
-        Some("params.cuts[1]")
+        Some("inputs.cuts[1]")
     );
 }
 
@@ -1294,8 +1289,8 @@ fn a_video_only_read_is_at_most_16384_per_edge() {
 
 #[test]
 fn a_tracked_subject_lies_inside_the_video() {
-    let field = |params: Value, size| {
-        let request = serde_json::json!({"params": params, "formats": {"video": "webm"}});
+    let field = |inputs: Value, size| {
+        let request = serde_json::json!({"inputs": inputs, "formats": {"video": "webm"}});
         check_output_size("sam2_1", &request, None, Some(size))
             .err()
             .and_then(|e| e.field)
@@ -1304,11 +1299,11 @@ fn a_tracked_subject_lies_inside_the_video() {
     assert_eq!(field(point(63), (64, 32)), None);
     assert_eq!(
         field(point(64), (64, 32)).as_deref(),
-        Some("params.points[0]")
+        Some("inputs.points[0]")
     );
     let region = |y1| serde_json::json!({"box": {"x0": 0, "y0": 0, "x1": 64, "y1": y1}});
     assert_eq!(field(region(32), (64, 32)), None);
-    assert_eq!(field(region(33), (64, 32)).as_deref(), Some("params.box"));
+    assert_eq!(field(region(33), (64, 32)).as_deref(), Some("inputs.box"));
     assert_eq!(
         field(point(0), (16384, 1)).as_deref(),
         Some("inputs.videos[0]")
@@ -1354,8 +1349,7 @@ fn fgt_frames_fit_the_attention_window_and_8_gib() {
 #[test]
 fn masks_cover_every_frame_of_the_video() {
     let check = |masks: Value, ids: Value, mask_size| {
-        let request = serde_json::json!({"params": {"trackIds": ids},
-            "inputs": {"videos": [{"frames": [1, 2]}], "masks": [masks]}});
+        let request = serde_json::json!({"inputs": {"videos": [{"frames": [1, 2]}], "masks": [masks], "trackIds": ids}});
         check_video_masks(&request, Some((64, 32)), mask_size)
             .err()
             .and_then(|e| e.field)
@@ -1366,7 +1360,7 @@ fn masks_cover_every_frame_of_the_video() {
     let size = Some((64, 32));
     assert_eq!(check(png.clone(), two.clone(), size), None);
     assert_eq!(check(webm.clone(), none.clone(), size), None);
-    assert_eq!(check(webm, two, size).as_deref(), Some("params.trackIds"));
+    assert_eq!(check(webm, two, size).as_deref(), Some("inputs.trackIds"));
     assert_eq!(
         check(png, none.clone(), Some((32, 64))).as_deref(),
         Some("inputs.masks[0]")
@@ -1381,8 +1375,7 @@ fn masks_cover_every_frame_of_the_video() {
 fn video_depth_anything_holds_the_video_in_8_gib() {
     let field = |frames: usize, input_size, size| {
         let request = serde_json::json!({
-            "inputs": {"videos": [{"fps": 24, "frames": vec![0; frames]}]},
-            "params": {"inputSize": input_size},
+            "inputs": {"videos": [{"fps": 24, "frames": vec![0; frames]}], "inputSize": input_size},
         });
         check_output_size("video_depth_anything", &request, None, Some(size))
             .err()
@@ -1396,7 +1389,7 @@ fn video_depth_anything_holds_the_video_in_8_gib() {
     assert_eq!(field(1, 14, (178, 100)), None);
     assert_eq!(
         field(1, 14, (400, 100)).as_deref(),
-        Some("params.inputSize")
+        Some("inputs.inputSize")
     );
     assert_eq!(field(1, 28, (400, 100)), None);
     assert_eq!(
@@ -1409,15 +1402,14 @@ fn video_depth_anything_holds_the_video_in_8_gib() {
 fn cuts_lie_inside_the_video() {
     let check = |cut: u64| {
         let request = serde_json::json!({
-            "inputs": {"videos": [{"fps": 24, "frames": ["0.png", "1.png"]}]},
-            "params": {"cuts": [1, cut]},
+            "inputs": {"videos": [{"fps": 24, "frames": ["0.png", "1.png"]}], "cuts": [1, cut]},
         });
         check_output_size("rf_detr", &request, None, Some((64, 64)))
     };
     assert!(check(1).is_ok());
     assert_eq!(
         check(2).unwrap_err().field.as_deref(),
-        Some("params.cuts[1]")
+        Some("inputs.cuts[1]")
     );
 }
 
@@ -1496,8 +1488,7 @@ fn cotracker3_takes_fewer_frames_with_more_points() {
 fn depth_anything3_holds_the_video_in_8_gib() {
     let field = |frames: usize, input_size, size| {
         let request = serde_json::json!({
-            "inputs": {"videos": [{"fps": 24, "frames": vec![0; frames]}]},
-            "params": {"inputSize": input_size, "window": 4},
+            "inputs": {"videos": [{"fps": 24, "frames": vec![0; frames]}], "inputSize": input_size, "window": 4},
         });
         check_output_size("depth_anything3", &request, None, Some(size))
             .err()
@@ -1511,7 +1502,7 @@ fn depth_anything3_holds_the_video_in_8_gib() {
     assert_eq!(field(1, 14, (200, 100)), None);
     assert_eq!(
         field(1, 14, (400, 100)).as_deref(),
-        Some("params.inputSize")
+        Some("inputs.inputSize")
     );
     assert_eq!(
         field(1, 504, (16385, 9000)).as_deref(),

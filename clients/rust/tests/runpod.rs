@@ -205,7 +205,6 @@ async fn step(
         let raw = Raw {
             kind: string(&spec["kind"]).unwrap(),
             inputs: spec["inputs"].as_object().cloned().unwrap_or_default(),
-            params: Map::new(),
             formats: None,
             components: None,
         };

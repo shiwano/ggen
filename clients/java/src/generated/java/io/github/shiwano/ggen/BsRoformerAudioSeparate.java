@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code bs_roformer/audio.separate}. */
 public final class BsRoformerAudioSeparate extends GGenRequest<BsRoformerAudioSeparate.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenAudioFormats formats;
   private Components components;
 
@@ -23,17 +22,6 @@ public final class BsRoformerAudioSeparate extends GGenRequest<BsRoformerAudioSe
   /** Sets the inputs. */
   public BsRoformerAudioSeparate inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public BsRoformerAudioSeparate params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -72,7 +60,7 @@ public final class BsRoformerAudioSeparate extends GGenRequest<BsRoformerAudioSe
         Json.convert(result.request(), BsRoformerAudioSeparate.class));
   }
 
-  /** The inputs of {@code bs_roformer/audio.separate}. */
+  /** The inputs of {@code bs_roformer/audio.separate}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> audios;
 
@@ -101,13 +89,6 @@ public final class BsRoformerAudioSeparate extends GGenRequest<BsRoformerAudioSe
       this.audios = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code bs_roformer/audio.separate}; null takes the default. */
-  public static final class Params {
-
-    /** No values. */
-    public Params() {}
   }
 
   /** The components of {@code bs_roformer/audio.separate}; null takes the default. */

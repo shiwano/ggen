@@ -96,7 +96,6 @@ final class ConformanceTest extends TestCase
                 $result = $ggen->run(
                     $case['kind'],
                     self::resolveMedia($case['inputs']),
-                    $case['params'] ?? [],
                     $case['formats'] ?? null,
                     id: $case['id'] ?? null,
                     onProgress: $onProgress,

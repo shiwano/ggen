@@ -171,9 +171,7 @@
       "type": "string",
       "required": true,
       "nonBlank": true
-    }
-  },
-  "params": {
+    },
     "seed": {
       "type": "integer",
       "required": false,

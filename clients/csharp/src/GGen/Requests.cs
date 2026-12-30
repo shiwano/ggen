@@ -30,8 +30,6 @@ public sealed class GGenRawRequest : GGenRequest<GGenRawResult>
 
     public JsonObject Inputs { get; set; } = [];
 
-    public JsonObject Params { get; set; } = [];
-
     public JsonObject? Formats { get; set; }
 
     public JsonObject? Components { get; set; }
@@ -60,8 +58,6 @@ public sealed class GGenRawRequest : GGenRequest<GGenRawResult>
             }
         }
         w.WriteEndObject();
-        w.WritePropertyName("params");
-        Params.WriteTo(w);
         if (Formats != null)
         {
             w.WritePropertyName("formats");

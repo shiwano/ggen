@@ -9,7 +9,6 @@ import java.util.stream.Stream;
 public final class RealesrganAnimevideov3ImageUpscale
     extends GGenRequest<RealesrganAnimevideov3ImageUpscale.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenImageFormats formats;
   private Components components;
 
@@ -24,17 +23,6 @@ public final class RealesrganAnimevideov3ImageUpscale
   /** Sets the inputs. */
   public RealesrganAnimevideov3ImageUpscale inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public RealesrganAnimevideov3ImageUpscale params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -72,7 +60,7 @@ public final class RealesrganAnimevideov3ImageUpscale
         Json.convert(result.request(), RealesrganAnimevideov3ImageUpscale.class));
   }
 
-  /** The inputs of {@code realesrgan:animevideov3/image.upscale}. */
+  /** The inputs of {@code realesrgan:animevideov3/image.upscale}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> images;
 
@@ -101,13 +89,6 @@ public final class RealesrganAnimevideov3ImageUpscale
       this.images = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code realesrgan:animevideov3/image.upscale}; null takes the default. */
-  public static final class Params {
-
-    /** No values. */
-    public Params() {}
   }
 
   /** The components of {@code realesrgan:animevideov3/image.upscale}; null takes the default. */

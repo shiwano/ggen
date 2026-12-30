@@ -16,7 +16,7 @@ const (
 type Error struct {
 	Code    Code
 	Message string
-	// Field is the request field that caused the error, such as "params.steps".
+	// Field is the request field that caused the error, such as "inputs.steps".
 	Field string
 	// Log is the log of a failed job.
 	Log []LogRecord

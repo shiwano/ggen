@@ -17,7 +17,7 @@ public sealed class GGenException : Exception
 
     public GGenErrorCode Code { get; }
 
-    /// <summary>The request field that caused the error, such as <c>params.steps</c>.</summary>
+    /// <summary>The request field that caused the error, such as <c>inputs.steps</c>.</summary>
     public string? Field { get; }
 
     /// <summary>The log of a failed job.</summary>

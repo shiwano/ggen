@@ -7,7 +7,6 @@ import java.util.List;
 /** A request of {@code videoprism/video.embed}. */
 public final class VideoprismVideoEmbed extends GGenRequest<VideoprismVideoEmbed.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -21,17 +20,6 @@ public final class VideoprismVideoEmbed extends GGenRequest<VideoprismVideoEmbed
   /** Sets the inputs. */
   public VideoprismVideoEmbed inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public VideoprismVideoEmbed params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -58,7 +46,7 @@ public final class VideoprismVideoEmbed extends GGenRequest<VideoprismVideoEmbed
         Json.convert(result.request(), VideoprismVideoEmbed.class));
   }
 
-  /** The inputs of {@code videoprism/video.embed}. */
+  /** The inputs of {@code videoprism/video.embed}; null takes the default. */
   public static final class Inputs {
     private List<GGenVideoInput> videos;
 
@@ -81,13 +69,6 @@ public final class VideoprismVideoEmbed extends GGenRequest<VideoprismVideoEmbed
       this.videos = List.of(videos);
       return this;
     }
-  }
-
-  /** The params of {@code videoprism/video.embed}; null takes the default. */
-  public static final class Params {
-
-    /** No values. */
-    public Params() {}
   }
 
   /** The components of {@code videoprism/video.embed}; null takes the default. */

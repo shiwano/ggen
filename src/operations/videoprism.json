@@ -25,7 +25,6 @@
       "description": "16 frames are read, one from the middle of each 16th of the video."
     }
   },
-  "params": {},
   "outputs": {
     "embedding": {
       "type": "embedding"

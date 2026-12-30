@@ -36,15 +36,10 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description |
-| -------- | --------- | -------- | ------- | ----------- | ----------- |
-| `videos` | `video[]` | yes      |         | 1 items     |             |
-
-### Params
-
-| Name             | Type     | Required | Default | Constraints | Description                                                            |
-| ---------------- | -------- | -------- | ------- | ----------- | ---------------------------------------------------------------------- |
-| `scoreThreshold` | `number` |          | `0.5`   | 0–1         | A frame with a higher score is part of a transition between two shots. |
+| Name             | Type      | Required | Default | Constraints | Description                                                            |
+| ---------------- | --------- | -------- | ------- | ----------- | ---------------------------------------------------------------------- |
+| `scoreThreshold` | `number`  |          | `0.5`   | 0–1         | A frame with a higher score is part of a transition between two shots. |
+| `videos`         | `video[]` | yes      |         | 1 items     |                                                                        |
 
 ### Outputs
 

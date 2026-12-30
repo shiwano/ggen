@@ -131,13 +131,13 @@ fn decode_png(path: &str) -> (u32, u32) {
 
 fn image_request() -> Value {
     json!({"kind": "krea2/image.generate",
-        "inputs": {"prompt": "a teapot", "width": 512, "height": 256}, "params": {"seed": 3, "steps": 3}})
+        "inputs": {"prompt": "a teapot", "width": 512, "height": 256, "seed": 3, "steps": 3}})
 }
 
 fn video_request(image: &Path) -> Value {
     json!({"kind": "ltx2/video.generate",
-        "inputs": {"prompt": "steam", "width": 64, "height": 64, "images": [{"path": image}]},
-        "params": {"seed": 7, "length": 9, "steps": 8}, "formats": {"images": "png"}})
+        "inputs": {"prompt": "steam", "width": 64, "height": 64, "images": [{"path": image}], "seed": 7, "length": 9, "steps": 8},
+        "formats": {"images": "png"}})
 }
 
 fn decode_webm(path: &str) -> ggen::codec::webm::Decoded {
@@ -151,7 +151,7 @@ fn decode_webm(path: &str) -> ggen::codec::webm::Decoded {
 
 fn long_request() -> Value {
     json!({"kind": "stable_audio/audio.generate",
-        "inputs": {"prompt": "rain"}, "params": {"steps": 1000}})
+        "inputs": {"prompt": "rain", "steps": 1000}})
 }
 
 fn submit(id: &str, request: Value) -> Value {
@@ -172,10 +172,10 @@ fn run_jobs(session: &mut Process, image: &Path) -> Vec<Value> {
     let rejected = session.until("rejected", "failed").pop().unwrap();
     assert_eq!(rejected["error"]["field"], "inputs.prompt", "{rejected}");
     let mut random = image_request();
-    random["params"].as_object_mut().unwrap().remove("seed");
+    random["inputs"].as_object_mut().unwrap().remove("seed");
     session.send(submit("random", random));
     let random = session.until("random", "succeeded").pop().unwrap();
-    assert!(random["request"]["params"]["seed"].is_u64());
+    assert!(random["request"]["inputs"]["seed"].is_u64());
     let file = image_done["outputs"][0]["file"].as_str().unwrap();
     assert_eq!(decode_png(file), (512, 256));
     let output = |name: &str| {
@@ -225,8 +225,8 @@ fn run_jobs(session: &mut Process, image: &Path) -> Vec<Value> {
     assert!(decoded.audio.is_some());
     session.send(submit(
         "upscale",
-        json!({"kind": "seedvr2/video.upscale", "inputs": {"videos": [{"path": file}]},
-            "params": {"seed": 1, "resolution": 64}}),
+        json!({"kind": "seedvr2/video.upscale",
+            "inputs": {"videos": [{"path": file}], "seed": 1, "resolution": 64}}),
     ));
     let upscaled = session.until("upscale", "succeeded").pop().unwrap();
     let video = &upscaled["outputs"][0];
@@ -244,7 +244,7 @@ fn run_jobs(session: &mut Process, image: &Path) -> Vec<Value> {
     let again = session.next();
     assert_eq!(again, image_done);
     let mut changed = image_request();
-    changed["params"]["steps"] = json!(4);
+    changed["inputs"]["steps"] = json!(4);
     session.send(submit("image", changed));
     let conflict = session.next();
     assert_eq!(
@@ -579,7 +579,7 @@ fn a_resubmission_does_not_read_its_files_again() {
     session.send(submit("video", video_request(&image)));
     assert_eq!(session.next(), done);
     let mut changed = video_request(&image);
-    changed["params"]["seed"] = json!(9);
+    changed["inputs"]["seed"] = json!(9);
     session.send(submit("video", changed));
     assert_eq!(session.next()["error"]["code"], "JOB_CONFLICT");
     session.close();

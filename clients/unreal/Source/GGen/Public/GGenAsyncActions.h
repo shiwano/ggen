@@ -97,8 +97,8 @@ public:
 	virtual void Activate() override;
 
 protected:
-	void Init(UGGenSession* InSession, const FString& Kind, const FString& Inputs, const FString& Params,
-	          const FString& Formats, const FString& DefaultFormats);
+	void Init(UGGenSession* InSession, const FString& Kind, const FString& Inputs, const FString& Formats,
+	          const FString& DefaultFormats);
 	/** Converts the output of Type and fires the success pin. */
 	virtual void Succeed(const FGGenOutput& Output) PURE_VIRTUAL(UGGenRunAction::Succeed, );
 
@@ -125,7 +125,7 @@ public:
 	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Image"),
 	          Category = "GGen")
 	static UGGenRunImageAction* RunImage(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                     const FString& Params, const FString& Formats);
+	                                     const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
@@ -145,7 +145,7 @@ public:
 	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Images"),
 	          Category = "GGen")
 	static UGGenRunImagesAction* RunImages(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                       const FString& Params, const FString& Formats);
+	                                       const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
@@ -165,7 +165,7 @@ public:
 	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Audio"),
 	          Category = "GGen")
 	static UGGenRunAudioAction* RunAudio(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                     const FString& Params, const FString& Formats);
+	                                     const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
@@ -185,7 +185,7 @@ public:
 	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Video"),
 	          Category = "GGen")
 	static UGGenRunVideoAction* RunVideo(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                     const FString& Params, const FString& Formats);
+	                                     const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
@@ -206,7 +206,7 @@ public:
 	                  DisplayName = "GGen Run Transcript"),
 	          Category = "GGen")
 	static UGGenRunTranscriptAction* RunTranscript(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                               const FString& Params, const FString& Formats);
+	                                               const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
@@ -226,7 +226,7 @@ public:
 	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Beats"),
 	          Category = "GGen")
 	static UGGenRunBeatsAction* RunBeats(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                     const FString& Params, const FString& Formats);
+	                                     const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
@@ -247,7 +247,7 @@ public:
 	                  DisplayName = "GGen Run Embedding"),
 	          Category = "GGen")
 	static UGGenRunEmbeddingAction* RunEmbedding(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                             const FString& Params, const FString& Formats);
+	                                             const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
@@ -268,7 +268,7 @@ public:
 	                  DisplayName = "GGen Run Detections"),
 	          Category = "GGen")
 	static UGGenRunDetectionsAction* RunDetections(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                               const FString& Params, const FString& Formats);
+	                                               const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
@@ -288,7 +288,7 @@ public:
 	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Shots"),
 	          Category = "GGen")
 	static UGGenRunShotsAction* RunShots(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                     const FString& Params, const FString& Formats);
+	                                     const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
@@ -308,7 +308,7 @@ public:
 	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Tracks"),
 	          Category = "GGen")
 	static UGGenRunTracksAction* RunTracks(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                       const FString& Params, const FString& Formats);
+	                                       const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
@@ -328,7 +328,7 @@ public:
 	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Poses"),
 	          Category = "GGen")
 	static UGGenRunPosesAction* RunPoses(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                     const FString& Params, const FString& Formats);
+	                                     const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
@@ -348,7 +348,7 @@ public:
 	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Faces"),
 	          Category = "GGen")
 	static UGGenRunFacesAction* RunFaces(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                     const FString& Params, const FString& Formats);
+	                                     const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
@@ -368,7 +368,7 @@ public:
 	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Caption"),
 	          Category = "GGen")
 	static UGGenRunCaptionAction* RunCaption(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                         const FString& Params, const FString& Formats);
+	                                         const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
@@ -388,7 +388,7 @@ public:
 	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Classes"),
 	          Category = "GGen")
 	static UGGenRunClassesAction* RunClasses(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                         const FString& Params, const FString& Formats);
+	                                         const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
@@ -409,8 +409,7 @@ public:
 	                  DisplayName = "GGen Run Trajectories"),
 	          Category = "GGen")
 	static UGGenRunTrajectoriesAction* RunTrajectories(UGGenSession* Session, const FString& Kind,
-	                                                   const FString& Inputs, const FString& Params,
-	                                                   const FString& Formats);
+	                                                   const FString& Inputs, const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;
@@ -430,7 +429,7 @@ public:
 	          meta = (BlueprintInternalUseOnly = "true", AdvancedDisplay = "Formats", DisplayName = "GGen Run Cameras"),
 	          Category = "GGen")
 	static UGGenRunCamerasAction* RunCameras(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-	                                         const FString& Params, const FString& Formats);
+	                                         const FString& Formats);
 
 protected:
 	virtual void Succeed(const FGGenOutput& Output) override;

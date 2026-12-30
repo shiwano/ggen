@@ -5,7 +5,6 @@ package io.github.shiwano.ggen;
 /** A request of {@code siglip2/text.embed}. */
 public final class Siglip2TextEmbed extends GGenRequest<Siglip2TextEmbed.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -19,17 +18,6 @@ public final class Siglip2TextEmbed extends GGenRequest<Siglip2TextEmbed.Result>
   /** Sets the inputs. */
   public Siglip2TextEmbed inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public Siglip2TextEmbed params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -56,7 +44,7 @@ public final class Siglip2TextEmbed extends GGenRequest<Siglip2TextEmbed.Result>
         Json.convert(result.request(), Siglip2TextEmbed.class));
   }
 
-  /** The inputs of {@code siglip2/text.embed}. */
+  /** The inputs of {@code siglip2/text.embed}; null takes the default. */
   public static final class Inputs {
     private String prompt;
 
@@ -73,13 +61,6 @@ public final class Siglip2TextEmbed extends GGenRequest<Siglip2TextEmbed.Result>
       this.prompt = prompt;
       return this;
     }
-  }
-
-  /** The params of {@code siglip2/text.embed}; null takes the default. */
-  public static final class Params {
-
-    /** No values. */
-    public Params() {}
   }
 
   /** The components of {@code siglip2/text.embed}; null takes the default. */

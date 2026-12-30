@@ -25,9 +25,7 @@
           }
         ]
       }
-    ]
-  },
-  "params": {
+    ],
     "scoreThreshold": 0.3,
     "cuts": [
       4

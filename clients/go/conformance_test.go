@@ -21,7 +21,6 @@ type conformanceCase struct {
 	Verify     bool                          `json:"verify"`
 	Components map[string]ComponentWithLoras `json:"components"`
 	Inputs     map[string]any                `json:"inputs"`
-	Params     map[string]any                `json:"params"`
 	Formats    map[string]any                `json:"formats"`
 	Cancel     string                        `json:"cancel"`
 	ID         *string                       `json:"id"`
@@ -131,7 +130,7 @@ func runCase(t *testing.T, g *GGen, c conformanceCase) {
 		err = g.Fetch(ctx, FetchRequest{Kind: c.Fetch, Components: c.Components, Verify: c.Verify}, opts...)
 	} else {
 		inputs := resolveMedia(c.Inputs).(map[string]any)
-		result, err = g.Run(ctx, Raw{Kind: c.Kind, Inputs: inputs, Params: c.Params, Formats: c.Formats}, opts...)
+		result, err = g.Run(ctx, Raw{Kind: c.Kind, Inputs: inputs, Formats: c.Formats}, opts...)
 	}
 	expect := c.Expect
 	if expect.Cancelled {

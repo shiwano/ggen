@@ -7,7 +7,6 @@ import java.util.List;
 /** A request of {@code seedvr2/video.upscale}. */
 public final class Seedvr2VideoUpscale extends GGenRequest<Seedvr2VideoUpscale.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenVideoFormats formats;
   private Components components;
 
@@ -22,17 +21,6 @@ public final class Seedvr2VideoUpscale extends GGenRequest<Seedvr2VideoUpscale.R
   /** Sets the inputs. */
   public Seedvr2VideoUpscale inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public Seedvr2VideoUpscale params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -73,12 +61,48 @@ public final class Seedvr2VideoUpscale extends GGenRequest<Seedvr2VideoUpscale.R
         Json.convert(result.request(), Seedvr2VideoUpscale.class));
   }
 
-  /** The inputs of {@code seedvr2/video.upscale}. */
+  /** The inputs of {@code seedvr2/video.upscale}; null takes the default. */
   public static final class Inputs {
+    private Integer resolution;
+    private Long seed;
+    private Integer temporalChunkSize;
     private List<GGenVideoInput> videos;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code resolution}, or null. */
+    public Integer resolution() {
+      return resolution;
+    }
+
+    /** Sets {@code resolution}. */
+    public Inputs resolution(int resolution) {
+      this.resolution = resolution;
+      return this;
+    }
+
+    /** The value of {@code seed}, or null. */
+    public Long seed() {
+      return seed;
+    }
+
+    /** Sets {@code seed}. */
+    public Inputs seed(long seed) {
+      this.seed = seed;
+      return this;
+    }
+
+    /** The value of {@code temporalChunkSize}, or null. */
+    public Integer temporalChunkSize() {
+      return temporalChunkSize;
+    }
+
+    /** Sets {@code temporalChunkSize}. */
+    public Inputs temporalChunkSize(int temporalChunkSize) {
+      this.temporalChunkSize = temporalChunkSize;
+      return this;
+    }
 
     /** The value of {@code videos}, or null. */
     public List<GGenVideoInput> videos() {
@@ -94,49 +118,6 @@ public final class Seedvr2VideoUpscale extends GGenRequest<Seedvr2VideoUpscale.R
     /** Sets {@code videos}. */
     public Inputs videos(GGenVideoInput... videos) {
       this.videos = List.of(videos);
-      return this;
-    }
-  }
-
-  /** The params of {@code seedvr2/video.upscale}; null takes the default. */
-  public static final class Params {
-    private Integer resolution;
-    private Long seed;
-    private Integer temporalChunkSize;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code resolution}, or null. */
-    public Integer resolution() {
-      return resolution;
-    }
-
-    /** Sets {@code resolution}. */
-    public Params resolution(int resolution) {
-      this.resolution = resolution;
-      return this;
-    }
-
-    /** The value of {@code seed}, or null. */
-    public Long seed() {
-      return seed;
-    }
-
-    /** Sets {@code seed}. */
-    public Params seed(long seed) {
-      this.seed = seed;
-      return this;
-    }
-
-    /** The value of {@code temporalChunkSize}, or null. */
-    public Integer temporalChunkSize() {
-      return temporalChunkSize;
-    }
-
-    /** Sets {@code temporalChunkSize}. */
-    public Params temporalChunkSize(int temporalChunkSize) {
-      this.temporalChunkSize = temporalChunkSize;
       return this;
     }
   }

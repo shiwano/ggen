@@ -37,13 +37,11 @@ async function rejection(promise: Promise<unknown>): Promise<unknown> {
 test("outputs can be read, streamed and saved, and unsaved ones go at close", async () => {
   const ggen = await open();
   const first = await ggen.run("krea2/image.generate", {
-    inputs: image,
-    params: { seed: 1 },
+    inputs: { ...image, seed: 1 },
     id: "kept",
   });
   const second = await ggen.run("krea2/image.generate", {
-    inputs: image,
-    params: { seed: 2 },
+    inputs: { ...image, seed: 2 },
   });
   const bytes = await first.image.bytes();
   assert.equal(bytes.length, first.image.size);
@@ -54,8 +52,7 @@ test("outputs can be read, streamed and saved, and unsaved ones go at close", as
   assert.equal(first.image.file, saved);
   assert.deepEqual(await readFile(saved), Buffer.from(bytes));
   const again = await ggen.run("krea2/image.generate", {
-    inputs: image,
-    params: { seed: 1 },
+    inputs: { ...image, seed: 1 },
     id: "kept",
   });
   assert.equal(again.image.file, saved);
@@ -64,12 +61,12 @@ test("outputs can be read, streamed and saved, and unsaved ones go at close", as
   await again.image.save(moved);
   assert.equal(first.image.file, moved);
   assert.deepEqual(await first.image.bytes(), bytes);
-  const other = await ggen.run("krea2/image.generate", { inputs: image, params: { seed: 3 } });
+  const other = await ggen.run("krea2/image.generate", { inputs: { ...image, seed: 3 } });
   const overwritten = join(out, "overwritten.png");
   await other.image.save(overwritten);
   await first.image.save(overwritten);
   assert.throws(() => other.image.file, /overwritten/);
-  const third = await ggen.run("krea2/image.generate", { inputs: image, params: { seed: 4 } });
+  const third = await ggen.run("krea2/image.generate", { inputs: { ...image, seed: 4 } });
   const linked = join(out, "linked");
   await symlink(out, linked);
   await third.image.save(join(linked, "overwritten.png"));
@@ -110,8 +107,7 @@ test("jobs run concurrently and report status and progress", async (t) => {
   const seen: GGenProgress[] = [];
   const [a, b] = await Promise.all([
     ggen.run("krea2/image.generate", {
-      inputs: image,
-      params: { steps: 40 },
+      inputs: { ...image, steps: 40 },
       onProgress: (p) => seen.push(p),
     }),
     ggen.run("qwen3_tts/audio.speech", {
@@ -135,8 +131,7 @@ test("an aborted job rejects with the signal's reason", async (t) => {
   const controller = new AbortController();
   const reason = new Error("stop");
   const job = ggen.run("stable_audio/audio.generate", {
-    inputs: { prompt: "Rain." },
-    params: { steps: 1000 },
+    inputs: { prompt: "Rain.", steps: 1000 },
     signal: controller.signal,
     onProgress: (p) => p.fraction !== null && controller.abort(reason),
   });
@@ -153,8 +148,7 @@ test("an aborted job rejects with the signal's reason", async (t) => {
 test("close cancels running jobs", async () => {
   const ggen = await open();
   const job = ggen.run("stable_audio/audio.generate", {
-    inputs: { prompt: "Rain." },
-    params: { steps: 1000 },
+    inputs: { prompt: "Rain.", steps: 1000 },
   });
   const failed = rejection(job);
   await new Promise((resolve) => setTimeout(resolve, 100));
@@ -168,8 +162,7 @@ test("a process that died rejects jobs with PROCESS_EXITED and its stderr", asyn
   const ggen = await open();
   t.after(() => ggen.close());
   const job = ggen.run("stable_audio/audio.generate", {
-    inputs: { prompt: "Rain." },
-    params: { steps: 1000 },
+    inputs: { prompt: "Rain.", steps: 1000 },
   });
   const failed = rejection(job);
   await new Promise((resolve) => setTimeout(resolve, 100));
@@ -188,8 +181,7 @@ test("a job ID resubmitted while running is a conflict", async (t) => {
   const ggen = await open();
   t.after(() => ggen.close());
   const first = ggen.run("krea2/image.generate", {
-    inputs: image,
-    params: { steps: 10 },
+    inputs: { ...image, steps: 10 },
     id: "same",
   });
   const controller = new AbortController();
@@ -220,8 +212,7 @@ test("a progress handler that throws fails only its own job", async (t) => {
   t.after(() => ggen.close());
   const thrown = new Error("handler");
   const job = ggen.run("stable_audio/audio.generate", {
-    inputs: { prompt: "Rain." },
-    params: { steps: 1000 },
+    inputs: { prompt: "Rain.", steps: 1000 },
     onProgress: (p) => {
       if (p.fraction !== null) throw thrown;
     },
@@ -229,8 +220,7 @@ test("a progress handler that throws fails only its own job", async (t) => {
   assert.equal(await rejection(job), thrown);
   const rejected = new Error("async handler");
   const asynchronous = ggen.run("stable_audio/audio.generate", {
-    inputs: { prompt: "Rain." },
-    params: { steps: 1000 },
+    inputs: { prompt: "Rain.", steps: 1000 },
     onProgress: async (p) => {
       if (p.fraction !== null) throw rejected;
     },
@@ -266,16 +256,14 @@ test("a video format chosen at run time gives either shape", async (t) => {
   const formats: { video: "webm" } | { images: "png" } =
     choices[Number(process.env.GGEN_TEST_FRAMES ?? 1)]!;
   const result = await ggen.run("ltx2/video.generate", {
-    inputs: { prompt: "Steam.", width: 64, height: 64 },
-    params: { length: 9 },
+    inputs: { prompt: "Steam.", width: 64, height: 64, length: 9 },
     formats,
   });
   // @ts-expect-error either shape may lack `video`
   void result.video;
   assert.ok("frames" in result && result.frames.items.length === 9);
   const frame = await ggen.run("ltx2/video.generate", {
-    inputs: { prompt: "Steam.", width: 64, height: 64 },
-    params: { length: 9 },
+    inputs: { prompt: "Steam.", width: 64, height: 64, length: 9 },
     formats: { image: "png", frame: 3 },
   });
   // @ts-expect-error one frame has no `frames`
@@ -293,8 +281,7 @@ test("a video format chosen at run time gives either shape", async (t) => {
     });
   void unnamed;
   const beside = await ggen.run("ltx2/video.generate", {
-    inputs: { prompt: "Steam.", width: 64, height: 64 },
-    params: { length: 9 },
+    inputs: { prompt: "Steam.", width: 64, height: 64, length: 9 },
     formats: { video: "webm", frames: [0, -1] },
   });
   assert.equal(beside.video.count, 9);
@@ -302,8 +289,13 @@ test("a video format chosen at run time gives either shape", async (t) => {
   assert.equal(beside.frames.fps, undefined);
   assert.deepEqual(beside.request.formats, { video: "webm", frames: [0, 8] });
   const last = await ggen.run("ltx2/video.generate", {
-    inputs: { prompt: "Steam.", width: 64, height: 64, images: [beside.frames.items[1]!.file] },
-    params: { length: 9 },
+    inputs: {
+      prompt: "Steam.",
+      width: 64,
+      height: 64,
+      images: [beside.frames.items[1]!.file],
+      length: 9,
+    },
   });
   assert.equal(last.video.count, 9);
   const maybe = (formats: { video: "webm"; frames?: number[] }) =>
@@ -315,8 +307,7 @@ test("a video format chosen at run time gives either shape", async (t) => {
   const either = async () => (await maybe({ video: "webm" })).frames;
   void either;
   const audio = await ggen.run("ltx2/video.generate", {
-    inputs: { prompt: "Steam.", width: 64, height: 64 },
-    params: { length: 9 },
+    inputs: { prompt: "Steam.", width: 64, height: 64, length: 9 },
     formats: { audio: "wav" },
   });
   // @ts-expect-error the audio alone has no `video`
@@ -338,8 +329,7 @@ test("a video format chosen at run time gives either shape", async (t) => {
   const named = async () => [(await tracks()).frames, (await tracks()).tracks];
   void [count, missing, named];
   const omitted = await ggen.run("ltx2/video.generate", {
-    inputs: { prompt: "Steam.", width: 64, height: 64 },
-    params: { length: 9 },
+    inputs: { prompt: "Steam.", width: 64, height: 64, length: 9 },
   });
   // @ts-expect-error omitted `formats` are webm
   void omitted.frames;

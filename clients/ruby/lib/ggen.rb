@@ -309,7 +309,7 @@ class GGen
     wait(submit_any(kind, **, &))
   end
 
-  # Submits a job and returns its `GGen::Job` at once. `inputs`, `params`, `formats` and `components`
+  # Submits a job and returns its `GGen::Job` at once. `inputs`, `formats` and `components`
   # take the keys of the request JSON; a media input is a file path. The block receives each
   # `GGen::Progress` and `on_log` each `GGen::LogRecord`, on the thread that reads the session.
   # `id` is the job ID, a random UUID by default.
@@ -317,9 +317,9 @@ class GGen
 
   # `submit` with any kind.
   # @api private
-  def submit_any(kind, inputs:, params: {}, formats: nil, components: nil, id: nil, on_log: nil, &on_progress)
+  def submit_any(kind, inputs:, formats: nil, components: nil, id: nil, on_log: nil, &on_progress)
     kind = kind.to_s
-    request = { kind: kind, inputs: media_refs(kind, inputs), params: params || {} } # : json_object
+    request = { kind: kind, inputs: media_refs(kind, inputs) } # : json_object
     request[:components] = components unless components.nil?
     request[:formats] = formats unless formats.nil?
     submit_request(request, id: id, on_progress: on_progress, on_log: on_log) do |done|

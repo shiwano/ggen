@@ -26,13 +26,13 @@ fn output(jobs: &Jobs, id: &str, name: &str) -> Vec<u8> {
 }
 
 fn speech() -> Value {
-    json!({"kind": "stable_audio/audio.generate", "inputs": {"prompt": "rain"},
-        "params": {"seed": 5, "steps": 1, "duration": 2}, "formats": {"audio": "ogg"}})
+    json!({"kind": "stable_audio/audio.generate",
+        "inputs": {"prompt": "rain", "seed": 5, "steps": 1, "duration": 2}, "formats": {"audio": "ogg"}})
 }
 
 fn video() -> Value {
-    json!({"kind": "ltx2/video.generate", "inputs": {"prompt": "a", "width": 64, "height": 32},
-        "params": {"seed": 5, "steps": 8, "length": 9}})
+    json!({"kind": "ltx2/video.generate",
+        "inputs": {"prompt": "a", "width": 64, "height": 32, "seed": 5, "steps": 8, "length": 9}})
 }
 
 #[test]
@@ -40,7 +40,7 @@ fn outputs_are_the_same_after_session_reuse_and_on_a_fresh_server() {
     let dir = tempfile::tempdir().unwrap();
     let (jobs, worker) = Jobs::fake(vec![dir.path().into()]);
     let image = json!({"kind": "krea2/image.generate",
-        "inputs": {"prompt": "a", "width": 256, "height": 256}, "params": {"steps": 1}});
+        "inputs": {"prompt": "a", "width": 256, "height": 256, "steps": 1}});
     jobs.submit("speech", speech()).unwrap();
     jobs.submit("video", video()).unwrap();
     jobs.submit("image", image).unwrap();
@@ -106,10 +106,10 @@ fn formats_are_validated_at_submission() {
     let (jobs, worker) = Jobs::fake(vec![dir.path().into()]);
     let h3 = || {
         json!({"kind": "minimax_h3:ref2va/video.generate", "inputs": {"prompt": "a", "width": 64,
-            "height": 64}, "params": {"length": 22}})
+            "height": 64, "length": 22}})
     };
     let image = json!({"kind": "krea2/image.generate", "inputs": {"prompt": "a", "width": 256,
-        "height": 256}, "params": {}});
+        "height": 256}});
     let rejected = [
         (image.clone(), json!({"audio": "ogg"}), "formats.audio"),
         (
@@ -257,7 +257,7 @@ fn depth_anything3_confidence_has_one_channel_per_pixel() {
     let bytes = include_bytes!("models/media/reference.png").as_slice();
     let id = format!("sha256:{:x}", Sha256::digest(bytes));
     uploads.put(&id, "image/png", bytes).unwrap();
-    let request = json!({"kind": "depth_anything3/image.geometry", "params": {},
+    let request = json!({"kind": "depth_anything3/image.geometry",
         "inputs": {"images": [{"upload": id}]}});
     jobs.submit_with_uploads("geometry", request, Some(&uploads))
         .unwrap();
@@ -270,6 +270,24 @@ fn depth_anything3_confidence_has_one_channel_per_pixel() {
         .unwrap();
     assert_eq!(confidence["channels"], 1);
     assert_eq!(output(&jobs, "geometry", "confidence").len(), 320 * 192 * 4);
+    jobs.stop();
+    worker.join().unwrap();
+}
+
+#[test]
+fn an_omitted_input_stays_absent_when_uploads_are_resolved() {
+    let dir = tempfile::tempdir().unwrap();
+    let (jobs, worker) = Jobs::fake(vec![dir.path().into()]);
+    let uploads = Uploads::new().unwrap();
+    let bytes = include_bytes!("models/media/reference.png").as_slice();
+    let id = format!("sha256:{:x}", Sha256::digest(bytes));
+    uploads.put(&id, "image/png", bytes).unwrap();
+    let request = json!({"kind": "sam/image.segment",
+        "inputs": {"images": [{"upload": id}], "points": [{"x": 4, "y": 2}]}});
+    jobs.submit_with_uploads("segment", request, Some(&uploads))
+        .unwrap();
+    let job = finished(&jobs, "segment");
+    assert!(job["request"]["inputs"].get("box").is_none());
     jobs.stop();
     worker.join().unwrap();
 }
@@ -289,7 +307,7 @@ fn webm_uploads_are_decoded_at_submission() {
     finished(&jobs, "source");
     let webm = upload(&uploads, &output(&jobs, "source", "video"));
     let mut short = video();
-    short["params"]["length"] = json!(1);
+    short["inputs"]["length"] = json!(1);
     jobs.submit("short", short).unwrap();
     finished(&jobs, "short");
     let short = upload(&uploads, &output(&jobs, "short", "video"));
@@ -297,11 +315,11 @@ fn webm_uploads_are_decoded_at_submission() {
 
     let h3 = |video: &str| {
         json!({"kind": "minimax_h3:ref2va/video.generate", "inputs": {"prompt": "a", "width": 64,
-            "height": 64, "videos": [{"upload": video}]}, "params": {"seed": 1, "length": 22}})
+            "height": 64, "videos": [{"upload": video}], "seed": 1, "length": 22}})
     };
     let upscale = |video: &str| {
-        json!({"kind": "seedvr2/video.upscale", "inputs": {"videos": [{"upload": video}]},
-            "params": {"seed": 1, "resolution": 64}})
+        json!({"kind": "seedvr2/video.upscale",
+        "inputs": {"videos": [{"upload": video}], "seed": 1, "resolution": 64}})
     };
     let created = jobs
         .submit_with_uploads("h3", h3(&webm), Some(&uploads))
@@ -323,7 +341,7 @@ fn webm_uploads_are_decoded_at_submission() {
         (&json!(9), &json!(24.0), &json!(1))
     );
     let interpolate = |video: Value, formats: Value| {
-        json!({"kind": "rife/video.interpolate", "inputs": {"videos": [video]}, "params": {},
+        json!({"kind": "rife/video.interpolate", "inputs": {"videos": [video]},
             "formats": formats})
     };
     let source = json!({"upload": webm});
@@ -380,11 +398,11 @@ fn webm_uploads_are_decoded_at_submission() {
         assert!(error.message.ends_with(message), "{}", error.message);
     }
     let mut huge = upscale(&webm);
-    huge["params"]["resolution"] = json!(8192);
+    huge["inputs"]["resolution"] = json!(8192);
     let error = jobs
         .submit_with_uploads("huge", huge, Some(&uploads))
         .unwrap_err();
-    assert_eq!(error.field.as_deref(), Some("params.resolution"));
+    assert_eq!(error.field.as_deref(), Some("inputs.resolution"));
     assert!(error.message.contains("16384x8192"), "{}", error.message);
     let mut mixed = upscale(&webm);
     mixed["inputs"]["videos"][0]["fps"] = json!(24);
@@ -430,8 +448,8 @@ fn input_audio_that_vorbis_cannot_encode_is_rejected_at_submission() {
     let audio = put("audio/wav", wav.get_ref());
     let request = |formats: Value| {
         json!({"kind": "seedvr2/video.upscale", "inputs": {"videos": [{"fps": 24,
-            "frames": [{"upload": frame}], "audio": {"upload": audio}}]},
-            "params": {"seed": 1, "resolution": 64}, "formats": formats})
+            "frames": [{"upload": frame}], "audio": {"upload": audio}}], "seed": 1, "resolution": 64},
+            "formats": formats})
     };
     for (i, formats) in [json!({}), json!({"audio": "ogg"})].into_iter().enumerate() {
         let error = jobs
@@ -474,7 +492,7 @@ fn input_audio_a_family_cannot_take_is_rejected_at_submission() {
     };
     let request = |audio: String| {
         json!({"kind": "cohere_asr2/audio.transcribe",
-            "inputs": {"audios": [{"upload": audio}]}, "params": {}})
+            "inputs": {"audios": [{"upload": audio}]}})
     };
     let error = jobs
         .submit_with_uploads("short", request(wav(1, 160)), Some(&uploads))
@@ -485,7 +503,7 @@ fn input_audio_a_family_cannot_take_is_rejected_at_submission() {
     finished(&jobs, "long");
     let separate = |audio: String| {
         json!({"kind": "bs_roformer/audio.separate",
-            "inputs": {"audios": [{"upload": audio}]}, "params": {}})
+            "inputs": {"audios": [{"upload": audio}]}})
     };
     let error = jobs
         .submit_with_uploads("surround", separate(wav(3, 300)), Some(&uploads))
@@ -496,7 +514,7 @@ fn input_audio_a_family_cannot_take_is_rejected_at_submission() {
     finished(&jobs, "stereo");
     let enhance = |audio: String| {
         json!({"kind": "sidon/audio.enhance",
-            "inputs": {"audios": [{"upload": audio}]}, "params": {}})
+            "inputs": {"audios": [{"upload": audio}]}})
     };
     let error = jobs
         .submit_with_uploads("silent", enhance(wav(1, 300)), Some(&uploads))
@@ -504,7 +522,7 @@ fn input_audio_a_family_cannot_take_is_rejected_at_submission() {
     assert_eq!(error.field.as_deref(), Some("inputs.audios[0]"));
     let analyze = |audio: String| {
         json!({"kind": "beat_this/audio.beats",
-            "inputs": {"audios": [{"upload": audio}]}, "params": {}})
+            "inputs": {"audios": [{"upload": audio}]}})
     };
     let error = jobs
         .submit_with_uploads("beats-short", analyze(wav(1, 383)), Some(&uploads))

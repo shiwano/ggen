@@ -5,7 +5,6 @@ package io.github.shiwano.ggen;
 /** A request of {@code yue2/audio.generate}. */
 public final class Yue2AudioGenerate extends GGenRequest<Yue2AudioGenerate.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenAudioFormats formats;
   private Components components;
 
@@ -20,17 +19,6 @@ public final class Yue2AudioGenerate extends GGenRequest<Yue2AudioGenerate.Resul
   /** Sets the inputs. */
   public Yue2AudioGenerate inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public Yue2AudioGenerate params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -68,13 +56,94 @@ public final class Yue2AudioGenerate extends GGenRequest<Yue2AudioGenerate.Resul
         Json.convert(result.request(), Yue2AudioGenerate.class));
   }
 
-  /** The inputs of {@code yue2/audio.generate}. */
+  /** The inputs of {@code yue2/audio.generate}; null takes the default. */
   public static final class Inputs {
+    private Double abcRepetitionPenalty;
+    private Double abcTemperature;
+    private Integer abcTopK;
+    private Double abcTopP;
+    private Integer bpm;
+    private Double cfgScale;
     private String lyrics;
+    private Double lyricsCfgScale;
+    private Double maxDuration;
+    private String mode;
     private String prompt;
+    private Long seed;
+    private Double semanticRepetitionPenalty;
+    private Double semanticTemperature;
+    private Integer semanticTopK;
+    private Double semanticTopP;
+    private Integer steps;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code abcRepetitionPenalty}, or null. */
+    public Double abcRepetitionPenalty() {
+      return abcRepetitionPenalty;
+    }
+
+    /** Sets {@code abcRepetitionPenalty}. */
+    public Inputs abcRepetitionPenalty(double abcRepetitionPenalty) {
+      this.abcRepetitionPenalty = abcRepetitionPenalty;
+      return this;
+    }
+
+    /** The value of {@code abcTemperature}, or null. */
+    public Double abcTemperature() {
+      return abcTemperature;
+    }
+
+    /** Sets {@code abcTemperature}. */
+    public Inputs abcTemperature(double abcTemperature) {
+      this.abcTemperature = abcTemperature;
+      return this;
+    }
+
+    /** The value of {@code abcTopK}, or null. */
+    public Integer abcTopK() {
+      return abcTopK;
+    }
+
+    /** Sets {@code abcTopK}. */
+    public Inputs abcTopK(int abcTopK) {
+      this.abcTopK = abcTopK;
+      return this;
+    }
+
+    /** The value of {@code abcTopP}, or null. */
+    public Double abcTopP() {
+      return abcTopP;
+    }
+
+    /** Sets {@code abcTopP}. */
+    public Inputs abcTopP(double abcTopP) {
+      this.abcTopP = abcTopP;
+      return this;
+    }
+
+    /** The value of {@code bpm}, or null. */
+    public Integer bpm() {
+      return bpm;
+    }
+
+    /** Sets {@code bpm}. */
+    public Inputs bpm(int bpm) {
+      this.bpm = bpm;
+      return this;
+    }
+
+    /** The value of {@code cfgScale}, or null. */
+    public Double cfgScale() {
+      return cfgScale;
+    }
+
+    /** Sets {@code cfgScale}. */
+    public Inputs cfgScale(double cfgScale) {
+      this.cfgScale = cfgScale;
+      return this;
+    }
 
     /** The value of {@code lyrics}, or null. */
     public String lyrics() {
@@ -84,6 +153,39 @@ public final class Yue2AudioGenerate extends GGenRequest<Yue2AudioGenerate.Resul
     /** Sets {@code lyrics}. */
     public Inputs lyrics(String lyrics) {
       this.lyrics = lyrics;
+      return this;
+    }
+
+    /** The value of {@code lyricsCfgScale}, or null. */
+    public Double lyricsCfgScale() {
+      return lyricsCfgScale;
+    }
+
+    /** Sets {@code lyricsCfgScale}. */
+    public Inputs lyricsCfgScale(double lyricsCfgScale) {
+      this.lyricsCfgScale = lyricsCfgScale;
+      return this;
+    }
+
+    /** The value of {@code maxDuration}, or null. */
+    public Double maxDuration() {
+      return maxDuration;
+    }
+
+    /** Sets {@code maxDuration}. */
+    public Inputs maxDuration(double maxDuration) {
+      this.maxDuration = maxDuration;
+      return this;
+    }
+
+    /** The value of {@code mode}, or null. */
+    public String mode() {
+      return mode;
+    }
+
+    /** Sets {@code mode}. */
+    public Inputs mode(String mode) {
+      this.mode = mode;
       return this;
     }
 
@@ -97,127 +199,6 @@ public final class Yue2AudioGenerate extends GGenRequest<Yue2AudioGenerate.Resul
       this.prompt = prompt;
       return this;
     }
-  }
-
-  /** The params of {@code yue2/audio.generate}; null takes the default. */
-  public static final class Params {
-    private Double abcRepetitionPenalty;
-    private Double abcTemperature;
-    private Integer abcTopK;
-    private Double abcTopP;
-    private Integer bpm;
-    private Double cfgScale;
-    private Double lyricsCfgScale;
-    private Double maxDuration;
-    private String mode;
-    private Long seed;
-    private Double semanticRepetitionPenalty;
-    private Double semanticTemperature;
-    private Integer semanticTopK;
-    private Double semanticTopP;
-    private Integer steps;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code abcRepetitionPenalty}, or null. */
-    public Double abcRepetitionPenalty() {
-      return abcRepetitionPenalty;
-    }
-
-    /** Sets {@code abcRepetitionPenalty}. */
-    public Params abcRepetitionPenalty(double abcRepetitionPenalty) {
-      this.abcRepetitionPenalty = abcRepetitionPenalty;
-      return this;
-    }
-
-    /** The value of {@code abcTemperature}, or null. */
-    public Double abcTemperature() {
-      return abcTemperature;
-    }
-
-    /** Sets {@code abcTemperature}. */
-    public Params abcTemperature(double abcTemperature) {
-      this.abcTemperature = abcTemperature;
-      return this;
-    }
-
-    /** The value of {@code abcTopK}, or null. */
-    public Integer abcTopK() {
-      return abcTopK;
-    }
-
-    /** Sets {@code abcTopK}. */
-    public Params abcTopK(int abcTopK) {
-      this.abcTopK = abcTopK;
-      return this;
-    }
-
-    /** The value of {@code abcTopP}, or null. */
-    public Double abcTopP() {
-      return abcTopP;
-    }
-
-    /** Sets {@code abcTopP}. */
-    public Params abcTopP(double abcTopP) {
-      this.abcTopP = abcTopP;
-      return this;
-    }
-
-    /** The value of {@code bpm}, or null. */
-    public Integer bpm() {
-      return bpm;
-    }
-
-    /** Sets {@code bpm}. */
-    public Params bpm(int bpm) {
-      this.bpm = bpm;
-      return this;
-    }
-
-    /** The value of {@code cfgScale}, or null. */
-    public Double cfgScale() {
-      return cfgScale;
-    }
-
-    /** Sets {@code cfgScale}. */
-    public Params cfgScale(double cfgScale) {
-      this.cfgScale = cfgScale;
-      return this;
-    }
-
-    /** The value of {@code lyricsCfgScale}, or null. */
-    public Double lyricsCfgScale() {
-      return lyricsCfgScale;
-    }
-
-    /** Sets {@code lyricsCfgScale}. */
-    public Params lyricsCfgScale(double lyricsCfgScale) {
-      this.lyricsCfgScale = lyricsCfgScale;
-      return this;
-    }
-
-    /** The value of {@code maxDuration}, or null. */
-    public Double maxDuration() {
-      return maxDuration;
-    }
-
-    /** Sets {@code maxDuration}. */
-    public Params maxDuration(double maxDuration) {
-      this.maxDuration = maxDuration;
-      return this;
-    }
-
-    /** The value of {@code mode}, or null. */
-    public String mode() {
-      return mode;
-    }
-
-    /** Sets {@code mode}. */
-    public Params mode(String mode) {
-      this.mode = mode;
-      return this;
-    }
 
     /** The value of {@code seed}, or null. */
     public Long seed() {
@@ -225,7 +206,7 @@ public final class Yue2AudioGenerate extends GGenRequest<Yue2AudioGenerate.Resul
     }
 
     /** Sets {@code seed}. */
-    public Params seed(long seed) {
+    public Inputs seed(long seed) {
       this.seed = seed;
       return this;
     }
@@ -236,7 +217,7 @@ public final class Yue2AudioGenerate extends GGenRequest<Yue2AudioGenerate.Resul
     }
 
     /** Sets {@code semanticRepetitionPenalty}. */
-    public Params semanticRepetitionPenalty(double semanticRepetitionPenalty) {
+    public Inputs semanticRepetitionPenalty(double semanticRepetitionPenalty) {
       this.semanticRepetitionPenalty = semanticRepetitionPenalty;
       return this;
     }
@@ -247,7 +228,7 @@ public final class Yue2AudioGenerate extends GGenRequest<Yue2AudioGenerate.Resul
     }
 
     /** Sets {@code semanticTemperature}. */
-    public Params semanticTemperature(double semanticTemperature) {
+    public Inputs semanticTemperature(double semanticTemperature) {
       this.semanticTemperature = semanticTemperature;
       return this;
     }
@@ -258,7 +239,7 @@ public final class Yue2AudioGenerate extends GGenRequest<Yue2AudioGenerate.Resul
     }
 
     /** Sets {@code semanticTopK}. */
-    public Params semanticTopK(int semanticTopK) {
+    public Inputs semanticTopK(int semanticTopK) {
       this.semanticTopK = semanticTopK;
       return this;
     }
@@ -269,7 +250,7 @@ public final class Yue2AudioGenerate extends GGenRequest<Yue2AudioGenerate.Resul
     }
 
     /** Sets {@code semanticTopP}. */
-    public Params semanticTopP(double semanticTopP) {
+    public Inputs semanticTopP(double semanticTopP) {
       this.semanticTopP = semanticTopP;
       return this;
     }
@@ -280,7 +261,7 @@ public final class Yue2AudioGenerate extends GGenRequest<Yue2AudioGenerate.Resul
     }
 
     /** Sets {@code steps}. */
-    public Params steps(int steps) {
+    public Inputs steps(int steps) {
       this.steps = steps;
       return this;
     }

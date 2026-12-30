@@ -202,7 +202,7 @@ struct RunArgs {
     /// The directory for the job's outputs [default: .]
     #[arg(long)]
     output_dir: Option<PathBuf>,
-    /// A request body to start from, or - for stdin; the flags override its inputs and params
+    /// A request body to start from, or - for stdin; the flags override its inputs
     #[arg(long, value_name = "FILE")]
     request: Option<PathBuf>,
     /// An output format, such as audio=ogg, frame=0 or frames=0,-1

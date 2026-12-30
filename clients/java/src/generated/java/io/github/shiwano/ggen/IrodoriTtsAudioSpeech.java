@@ -7,7 +7,6 @@ import java.util.List;
 /** A request of {@code irodori_tts/audio.speech}. */
 public final class IrodoriTtsAudioSpeech extends GGenRequest<IrodoriTtsAudioSpeech.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenAudioFormats formats;
   private Components components;
 
@@ -22,17 +21,6 @@ public final class IrodoriTtsAudioSpeech extends GGenRequest<IrodoriTtsAudioSpee
   /** Sets the inputs. */
   public IrodoriTtsAudioSpeech inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public IrodoriTtsAudioSpeech params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -70,14 +58,92 @@ public final class IrodoriTtsAudioSpeech extends GGenRequest<IrodoriTtsAudioSpee
         Json.convert(result.request(), IrodoriTtsAudioSpeech.class));
   }
 
-  /** The inputs of {@code irodori_tts/audio.speech}. */
+  /** The inputs of {@code irodori_tts/audio.speech}; null takes the default. */
   public static final class Inputs {
+    private Double captionCfgScale;
+    private Double cfgMaxT;
+    private Double cfgMinT;
+    private String cfgMode;
+    private Double duration;
+    private Double durationScale;
     private String instruct;
     private String prompt;
     private List<GGenVoiceReference> references;
+    private String scheduler;
+    private Long seed;
+    private Double speakerCfgScale;
+    private Integer steps;
+    private Double swayCoefficient;
+    private Double textCfgScale;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code captionCfgScale}, or null. */
+    public Double captionCfgScale() {
+      return captionCfgScale;
+    }
+
+    /** Sets {@code captionCfgScale}. */
+    public Inputs captionCfgScale(double captionCfgScale) {
+      this.captionCfgScale = captionCfgScale;
+      return this;
+    }
+
+    /** The value of {@code cfgMaxT}, or null. */
+    public Double cfgMaxT() {
+      return cfgMaxT;
+    }
+
+    /** Sets {@code cfgMaxT}. */
+    public Inputs cfgMaxT(double cfgMaxT) {
+      this.cfgMaxT = cfgMaxT;
+      return this;
+    }
+
+    /** The value of {@code cfgMinT}, or null. */
+    public Double cfgMinT() {
+      return cfgMinT;
+    }
+
+    /** Sets {@code cfgMinT}. */
+    public Inputs cfgMinT(double cfgMinT) {
+      this.cfgMinT = cfgMinT;
+      return this;
+    }
+
+    /** The value of {@code cfgMode}, or null. */
+    public String cfgMode() {
+      return cfgMode;
+    }
+
+    /** Sets {@code cfgMode}. */
+    public Inputs cfgMode(String cfgMode) {
+      this.cfgMode = cfgMode;
+      return this;
+    }
+
+    /** The value of {@code duration}, or null. */
+    public Double duration() {
+      return duration;
+    }
+
+    /** Sets {@code duration}. */
+    public Inputs duration(double duration) {
+      this.duration = duration;
+      return this;
+    }
+
+    /** The value of {@code durationScale}, or null. */
+    public Double durationScale() {
+      return durationScale;
+    }
+
+    /** Sets {@code durationScale}. */
+    public Inputs durationScale(double durationScale) {
+      this.durationScale = durationScale;
+      return this;
+    }
 
     /** The value of {@code instruct}, or null. */
     public String instruct() {
@@ -117,91 +183,6 @@ public final class IrodoriTtsAudioSpeech extends GGenRequest<IrodoriTtsAudioSpee
       this.references = List.of(references);
       return this;
     }
-  }
-
-  /** The params of {@code irodori_tts/audio.speech}; null takes the default. */
-  public static final class Params {
-    private Double captionCfgScale;
-    private Double cfgMaxT;
-    private Double cfgMinT;
-    private String cfgMode;
-    private Double duration;
-    private Double durationScale;
-    private String scheduler;
-    private Long seed;
-    private Double speakerCfgScale;
-    private Integer steps;
-    private Double swayCoefficient;
-    private Double textCfgScale;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code captionCfgScale}, or null. */
-    public Double captionCfgScale() {
-      return captionCfgScale;
-    }
-
-    /** Sets {@code captionCfgScale}. */
-    public Params captionCfgScale(double captionCfgScale) {
-      this.captionCfgScale = captionCfgScale;
-      return this;
-    }
-
-    /** The value of {@code cfgMaxT}, or null. */
-    public Double cfgMaxT() {
-      return cfgMaxT;
-    }
-
-    /** Sets {@code cfgMaxT}. */
-    public Params cfgMaxT(double cfgMaxT) {
-      this.cfgMaxT = cfgMaxT;
-      return this;
-    }
-
-    /** The value of {@code cfgMinT}, or null. */
-    public Double cfgMinT() {
-      return cfgMinT;
-    }
-
-    /** Sets {@code cfgMinT}. */
-    public Params cfgMinT(double cfgMinT) {
-      this.cfgMinT = cfgMinT;
-      return this;
-    }
-
-    /** The value of {@code cfgMode}, or null. */
-    public String cfgMode() {
-      return cfgMode;
-    }
-
-    /** Sets {@code cfgMode}. */
-    public Params cfgMode(String cfgMode) {
-      this.cfgMode = cfgMode;
-      return this;
-    }
-
-    /** The value of {@code duration}, or null. */
-    public Double duration() {
-      return duration;
-    }
-
-    /** Sets {@code duration}. */
-    public Params duration(double duration) {
-      this.duration = duration;
-      return this;
-    }
-
-    /** The value of {@code durationScale}, or null. */
-    public Double durationScale() {
-      return durationScale;
-    }
-
-    /** Sets {@code durationScale}. */
-    public Params durationScale(double durationScale) {
-      this.durationScale = durationScale;
-      return this;
-    }
 
     /** The value of {@code scheduler}, or null. */
     public String scheduler() {
@@ -209,7 +190,7 @@ public final class IrodoriTtsAudioSpeech extends GGenRequest<IrodoriTtsAudioSpee
     }
 
     /** Sets {@code scheduler}. */
-    public Params scheduler(String scheduler) {
+    public Inputs scheduler(String scheduler) {
       this.scheduler = scheduler;
       return this;
     }
@@ -220,7 +201,7 @@ public final class IrodoriTtsAudioSpeech extends GGenRequest<IrodoriTtsAudioSpee
     }
 
     /** Sets {@code seed}. */
-    public Params seed(long seed) {
+    public Inputs seed(long seed) {
       this.seed = seed;
       return this;
     }
@@ -231,7 +212,7 @@ public final class IrodoriTtsAudioSpeech extends GGenRequest<IrodoriTtsAudioSpee
     }
 
     /** Sets {@code speakerCfgScale}. */
-    public Params speakerCfgScale(double speakerCfgScale) {
+    public Inputs speakerCfgScale(double speakerCfgScale) {
       this.speakerCfgScale = speakerCfgScale;
       return this;
     }
@@ -242,7 +223,7 @@ public final class IrodoriTtsAudioSpeech extends GGenRequest<IrodoriTtsAudioSpee
     }
 
     /** Sets {@code steps}. */
-    public Params steps(int steps) {
+    public Inputs steps(int steps) {
       this.steps = steps;
       return this;
     }
@@ -253,7 +234,7 @@ public final class IrodoriTtsAudioSpeech extends GGenRequest<IrodoriTtsAudioSpee
     }
 
     /** Sets {@code swayCoefficient}. */
-    public Params swayCoefficient(double swayCoefficient) {
+    public Inputs swayCoefficient(double swayCoefficient) {
       this.swayCoefficient = swayCoefficient;
       return this;
     }
@@ -264,7 +245,7 @@ public final class IrodoriTtsAudioSpeech extends GGenRequest<IrodoriTtsAudioSpee
     }
 
     /** Sets {@code textCfgScale}. */
-    public Params textCfgScale(double textCfgScale) {
+    public Inputs textCfgScale(double textCfgScale) {
       this.textCfgScale = textCfgScale;
       return this;
     }

@@ -283,21 +283,6 @@ export interface components {
                 audio?: "wav" | "ogg";
             };
             inputs: {
-                /** @default  */
-                lyrics?: string;
-                /**
-                 * @description Used while planning, with params.thinking and an lmCfgScale above 1.
-                 * @default
-                 */
-                negativePrompt?: string;
-                prompt: string;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "ace_step/audio.generate";
-            params: {
                 /** @default 95 */
                 bpm?: number;
                 /**
@@ -328,6 +313,14 @@ export interface components {
                 lmTopK?: number;
                 /** @default 0.9 */
                 lmTopP?: number;
+                /** @default  */
+                lyrics?: string;
+                /**
+                 * @description Used while planning, with thinking and an lmCfgScale above 1.
+                 * @default
+                 */
+                negativePrompt?: string;
+                prompt: string;
                 /**
                  * @default euler
                  * @enum {string}
@@ -347,6 +340,11 @@ export interface components {
                 /** @default 4 */
                 timesignature?: string;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "ace_step/audio.generate";
         };
         AnimaImageGenerateRequest: {
             components?: {
@@ -384,22 +382,14 @@ export interface components {
                 image?: "png";
             };
             inputs: {
-                height: number;
-                /** @default  */
-                negativePrompt?: string;
-                prompt: string;
-                width: number;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "anima/image.generate";
-            params: {
                 /** @default 1 */
                 cfgScale?: number;
                 /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
                 eta?: number;
+                height: number;
+                /** @default  */
+                negativePrompt?: string;
+                prompt: string;
                 /**
                  * @default euler
                  * @enum {string}
@@ -416,7 +406,13 @@ export interface components {
                 shift?: number;
                 /** @default 10 */
                 steps?: number;
+                width: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "anima/image.generate";
         };
         AnylineImageLineartRequest: {
             components?: {
@@ -440,13 +436,6 @@ export interface components {
             inputs: {
                 /** @description The lines are returned in grayscale, white on black. */
                 images: components["schemas"]["MediaRef"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "anyline/image.lineart";
-            params: {
                 /**
                  * @description The shorter edge of the output. The image is resized to it, up or down, keeping its aspect ratio; the longer edge must not exceed 16384 pixels.
                  * @default 1280
@@ -468,6 +457,11 @@ export interface components {
                  */
                 upperBound?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "anyline/image.lineart";
         };
         AudioOutput: {
             channels: number;
@@ -513,7 +507,6 @@ export interface components {
              * @enum {string}
              */
             kind: "beat_this/audio.beats";
-            params: Record<string, unknown>;
         };
         Beats: {
             /** @description Each beat's time in seconds from the start of the audio, in order. */
@@ -557,13 +550,6 @@ export interface components {
             };
             inputs: {
                 images: components["schemas"]["MediaRef"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "ben2/image.matte";
-            params: {
                 /**
                  * @description The edge of the square the image is resized to for the model.
                  * @default 1024
@@ -575,6 +561,11 @@ export interface components {
                  */
                 refineForeground?: boolean;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "ben2/image.matte";
         };
         BirefnetImageMatteRequest: {
             components?: {
@@ -597,19 +588,17 @@ export interface components {
             };
             inputs: {
                 images: components["schemas"]["MediaRef"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "birefnet/image.matte";
-            params: {
                 /**
                  * @description The edge of the square the image is resized to for the model.
                  * @default 1024
                  */
                 inputSize?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "birefnet/image.matte";
         };
         BirefnetMattingImageMatteRequest: {
             components?: {
@@ -632,19 +621,17 @@ export interface components {
             };
             inputs: {
                 images: components["schemas"]["MediaRef"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "birefnet:matting/image.matte";
-            params: {
                 /**
                  * @description The edge of the square the image is resized to for the model.
                  * @default 1024
                  */
                 inputSize?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "birefnet:matting/image.matte";
         };
         Box: {
             x0: number;
@@ -680,7 +667,6 @@ export interface components {
              * @enum {string}
              */
             kind: "bs_roformer/audio.separate";
-            params: Record<string, unknown>;
         };
         /** @description The camera that a frame of a video was taken with. */
         Camera: {
@@ -776,13 +762,6 @@ export interface components {
             };
             inputs: {
                 audios: components["schemas"]["MediaRef"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "cohere_asr2/audio.transcribe";
-            params: {
                 /**
                  * @description Omitted detects the language.
                  * @enum {string}
@@ -810,6 +789,11 @@ export interface components {
                  */
                 transcriptMode?: "verbatim" | "clean";
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "cohere_asr2/audio.transcribe";
         };
         /** @description Omit `file` to use the registered default. */
         Component: {
@@ -867,7 +851,6 @@ export interface components {
              * @enum {string}
              */
             kind: "cotracker3/video.track";
-            params: Record<string, unknown>;
         };
         DdcolorImageColorizeRequest: {
             components?: {
@@ -897,7 +880,6 @@ export interface components {
              * @enum {string}
              */
             kind: "ddcolor/image.colorize";
-            params: Record<string, unknown>;
         };
         DepthAnything3ImageGeometryRequest: {
             components?: {
@@ -920,19 +902,17 @@ export interface components {
             };
             inputs: {
                 images: components["schemas"]["MediaRef"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "depth_anything3/image.geometry";
-            params: {
                 /**
                  * @description The long side the image is resized to for the model.
                  * @default 504
                  */
                 inputSize?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "depth_anything3/image.geometry";
         };
         DepthAnything3VideoVideoGeometryRequest: {
             components?: {
@@ -954,26 +934,24 @@ export interface components {
                 raster?: "f32";
             };
             inputs: {
-                /** @description One shot, of up to 452101820 pixels in all its frames: about 218 at 1920x1080. `depth` is the distance along the view of the camera, and `points` holds the X, Y and Z of each pixel, X to the right, Y down and Z forward from the first camera. */
-                videos: components["schemas"]["VideoInput"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "depth_anything3:video/video.geometry";
-            params: {
                 /**
                  * @description The long side the frames are resized to for the model.
                  * @default 504
                  */
                 inputSize?: number;
+                /** @description One shot, of up to 452101820 pixels in all its frames: about 218 at 1920x1080. `depth` is the distance along the view of the camera, and `points` holds the X, Y and Z of each pixel, X to the right, Y down and Z forward from the first camera. */
+                videos: components["schemas"]["VideoInput"][];
                 /**
                  * @description The number of frames estimated together, of which the first is the last of the frames before.
                  * @default 4
                  */
                 window?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "depth_anything3:video/video.geometry";
         };
         Detection: {
             box: components["schemas"]["Box"];
@@ -1029,7 +1007,6 @@ export interface components {
              * @enum {string}
              */
             kind: "dinov2/image.embed";
-            params: Record<string, unknown>;
         };
         DwposeImagePoseRequest: {
             components?: {
@@ -1051,14 +1028,6 @@ export interface components {
                 poses?: "json";
             };
             inputs: {
-                images: components["schemas"]["MediaRef"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "dwpose/image.pose";
-            params: {
                 /** @description The regions [x0, x1) × [y0, y1) of the people, one each. Omitted, the whole image is one person. */
                 boxes?: components["schemas"]["Box"][];
                 /** @default true */
@@ -1067,12 +1036,18 @@ export interface components {
                 drawFace?: boolean;
                 /** @default true */
                 drawHands?: boolean;
+                images: components["schemas"]["MediaRef"][];
                 /**
                  * @description Only keypoints with a higher score are drawn. `poses` has all.
                  * @default 0.3
                  */
                 scoreThreshold?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "dwpose/image.pose";
         };
         Embedding: {
             /** @description Unit length: the dot product of two vectors is their cosine similarity. */
@@ -1118,7 +1093,7 @@ export interface components {
         ErrorCode: "INPUT_INVALID" | "UNSUPPORTED" | "MODEL_UNAVAILABLE" | "NOT_FOUND" | "JOB_CONFLICT" | "UNAUTHORIZED" | "PAYLOAD_TOO_LARGE" | "REQUEST_TIMEOUT" | "OUT_OF_MEMORY" | "CANCELLED" | "VERSION_MISMATCH" | "PROVIDER_FAILED" | "SERVER_STOPPING" | "INTERNAL";
         ErrorDetail: {
             code: components["schemas"]["ErrorCode"];
-            /** @description Request field that caused the error, such as `params.steps`. */
+            /** @description Request field that caused the error, such as `inputs.steps`. */
             field?: string;
             message: string;
         };
@@ -1220,8 +1195,18 @@ export interface components {
                 audio: "wav" | "ogg";
             };
             inputs: {
+                /**
+                 * @description Extends the masked area by this many pixels, to cover the edge of an object. The fill blends into up to 4 pixels more, also at 0. A shadow or a carried item farther away needs its own mask.
+                 * @default 8
+                 */
+                maskGrow?: number;
                 /** @description The pixels to fill, in as many frames of the same size as `videos`, such as the output of `sam3_1/video.segment` or `sam2_1/video.segment`: nonzero in any color channel in `frames`, brighter than half in a WebM. Its `fps` and `audio` are ignored. */
                 masks: components["schemas"]["VideoInput"][];
+                /**
+                 * @description Fills only the pixels of these values, at most 255: the `id` of each object to remove in the `tracks` of `sam3_1/video.segment`. Needs `masks` as `frames`. Empty fills every masked pixel.
+                 * @default []
+                 */
+                trackIds?: number[];
                 /** @description One shot, without cuts. Its length is limited to 1073741824 pixels in all its frames, about 517 at 1920x1080, and by its aspect ratio to 480 frames or more: 520 at 16:9. */
                 videos: components["schemas"]["VideoInput"][];
             };
@@ -1230,18 +1215,6 @@ export interface components {
              * @enum {string}
              */
             kind: "fgt/video.inpaint";
-            params: {
-                /**
-                 * @description Extends the masked area by this many pixels, to cover the edge of an object. The fill blends into up to 4 pixels more, also at 0. A shadow or a carried item farther away needs its own mask.
-                 * @default 8
-                 */
-                maskGrow?: number;
-                /**
-                 * @description Fills only the pixels of these values, at most 255: the `id` of each object to remove in the `tracks` of `sam3_1/video.segment`. Needs `masks` as `frames`. Empty fills every masked pixel.
-                 * @default []
-                 */
-                trackIds?: number[];
-            };
         };
         Fibo2ImageEditRequest: {
             components?: {
@@ -1279,23 +1252,15 @@ export interface components {
                 image?: "png";
             };
             inputs: {
+                /** @default 5 */
+                cfgScale?: number;
+                /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
+                eta?: number;
                 height: number;
                 images: components["schemas"]["MediaRef"][];
                 /** @default  */
                 negativePrompt?: string;
                 prompt: string;
-                width: number;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "fibo2/image.edit";
-            params: {
-                /** @default 5 */
-                cfgScale?: number;
-                /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
-                eta?: number;
                 /**
                  * @default euler
                  * @enum {string}
@@ -1312,7 +1277,13 @@ export interface components {
                 shift?: number;
                 /** @default 50 */
                 steps?: number;
+                width: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "fibo2/image.edit";
         };
         Fibo2ImageGenerateRequest: {
             components?: {
@@ -1350,22 +1321,14 @@ export interface components {
                 image?: "png";
             };
             inputs: {
-                height: number;
-                /** @default  */
-                negativePrompt?: string;
-                prompt: string;
-                width: number;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "fibo2/image.generate";
-            params: {
                 /** @default 5 */
                 cfgScale?: number;
                 /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
                 eta?: number;
+                height: number;
+                /** @default  */
+                negativePrompt?: string;
+                prompt: string;
                 /**
                  * @default euler
                  * @enum {string}
@@ -1382,7 +1345,13 @@ export interface components {
                 shift?: number;
                 /** @default 50 */
                 steps?: number;
+                width: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "fibo2/image.generate";
         };
         FishDrama3AudioSpeechRequest: {
             components?: {
@@ -1413,6 +1382,11 @@ export interface components {
             };
             inputs: {
                 /**
+                 * @description Maximum acoustic frames per text chunk; a chunk that reaches it fails the job. 0 sizes the limit from the prompt.
+                 * @default 0
+                 */
+                maxFrames?: number;
+                /**
                  * @description Earlier takes the speech continues, oldest first. Each `text` is the take's prompt.
                  * @default []
                  */
@@ -1424,18 +1398,6 @@ export interface components {
                  * @default []
                  */
                 references?: components["schemas"]["VoiceReference"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "fish_drama3/audio.speech";
-            params: {
-                /**
-                 * @description Maximum acoustic frames per text chunk; a chunk that reaches it fails the job. 0 sizes the limit from the prompt.
-                 * @default 0
-                 */
-                maxFrames?: number;
                 /** Format: int64 */
                 seed?: number;
                 /** @default true */
@@ -1447,6 +1409,11 @@ export interface components {
                 /** @default 0.9 */
                 topP?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "fish_drama3/audio.speech";
         };
         Flux3ImageEditRequest: {
             components?: {
@@ -1484,21 +1451,13 @@ export interface components {
                 image?: "png";
             };
             inputs: {
-                height: number;
-                images: components["schemas"]["MediaRef"][];
-                prompt: string;
-                width: number;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "flux3/image.edit";
-            params: {
                 /** @default 1 */
                 cfgScale?: number;
                 /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
                 eta?: number;
+                height: number;
+                images: components["schemas"]["MediaRef"][];
+                prompt: string;
                 /**
                  * @default euler
                  * @enum {string}
@@ -1515,7 +1474,13 @@ export interface components {
                 shift?: number;
                 /** @default 16 */
                 steps?: number;
+                width: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "flux3/image.edit";
         };
         Flux3ImageGenerateRequest: {
             components?: {
@@ -1553,20 +1518,12 @@ export interface components {
                 image?: "png";
             };
             inputs: {
-                height: number;
-                prompt: string;
-                width: number;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "flux3/image.generate";
-            params: {
                 /** @default 1 */
                 cfgScale?: number;
                 /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
                 eta?: number;
+                height: number;
+                prompt: string;
                 /**
                  * @default euler
                  * @enum {string}
@@ -1583,7 +1540,13 @@ export interface components {
                 shift?: number;
                 /** @default 16 */
                 steps?: number;
+                width: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "flux3/image.generate";
         };
         GitImageCaptionRequest: {
             components?: {
@@ -1613,7 +1576,6 @@ export interface components {
              * @enum {string}
              */
             kind: "git/image.caption";
-            params: Record<string, unknown>;
         };
         GitVatexVideoCaptionRequest: {
             components?: {
@@ -1643,10 +1605,9 @@ export interface components {
              * @enum {string}
              */
             kind: "git:vatex/video.caption";
-            params: Record<string, unknown>;
         };
         GuideMedia: {
-            /** @description Must be less than the frame count: `params.length` rounded up to 5 + 17n. */
+            /** @description Must be less than the frame count: `inputs.length` rounded up to 5 + 17n. */
             frame: number;
             /** @description As in `MediaRef`. */
             path?: string;
@@ -1705,7 +1666,6 @@ export interface components {
              * @enum {string}
              */
             kind: "htdemucs/audio.separate";
-            params: Record<string, unknown>;
         };
         Ideogram4ImageGenerateRequest: {
             components?: {
@@ -1751,21 +1711,13 @@ export interface components {
                 image?: "png";
             };
             inputs: {
-                height: number;
-                /** @description JSON caption object with `compositional_deconstruction`, as in Ideogram 4's `docs/prompting.md`. */
-                prompt: string;
-                width: number;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "ideogram4/image.generate";
-            params: {
                 /** @default 7 */
                 cfgScale?: number;
                 /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
                 eta?: number;
+                height: number;
+                /** @description JSON caption object with `compositional_deconstruction`, as in Ideogram 4's `docs/prompting.md`. */
+                prompt: string;
                 /**
                  * @default euler
                  * @enum {string}
@@ -1782,7 +1734,13 @@ export interface components {
                 shift?: number;
                 /** @default 20 */
                 steps?: number;
+                width: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "ideogram4/image.generate";
         };
         ImageOutput: {
             height: number;
@@ -1863,23 +1821,8 @@ export interface components {
                 audio?: "wav" | "ogg";
             };
             inputs: {
-                /** @description Natural-language description of the voice. */
-                instruct?: string;
-                prompt: string;
                 /**
-                 * @description The voice, without `text`.
-                 * @default []
-                 */
-                references?: components["schemas"]["VoiceReference"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "irodori_tts/audio.speech";
-            params: {
-                /**
-                 * @description Guidance of inputs.instruct.
+                 * @description Guidance of instruct.
                  * @default 3
                  */
                 captionCfgScale?: number;
@@ -1903,6 +1846,14 @@ export interface components {
                  * @default 1
                  */
                 durationScale?: number;
+                /** @description Natural-language description of the voice. Omitted, the voice comes from the references, or is the model's choice without them. */
+                instruct?: string;
+                prompt: string;
+                /**
+                 * @description The voice, without `text`.
+                 * @default []
+                 */
+                references?: components["schemas"]["VoiceReference"][];
                 /**
                  * @description MeanFlow weights ignore it.
                  * @default linear
@@ -1923,6 +1874,11 @@ export interface components {
                 /** @default 3 */
                 textCfgScale?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "irodori_tts/audio.speech";
         };
         Job: {
             /** @description Model configuration, matching `Health.loaded.configId`. */
@@ -2015,16 +1971,14 @@ export interface components {
             };
             inputs: {
                 images: components["schemas"]["MediaRef"][];
+                /** @default 2 */
+                scale?: number;
             };
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "kandinsky_imagesr/image.upscale";
-            params: {
-                /** @default 2 */
-                scale?: number;
-            };
         };
         /** @description A point of a body. */
         Keypoint: {
@@ -2071,20 +2025,12 @@ export interface components {
                 image?: "png";
             };
             inputs: {
-                height: number;
-                prompt: string;
-                width: number;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "krea2/image.generate";
-            params: {
                 /** @default 1 */
                 cfgScale?: number;
                 /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
                 eta?: number;
+                height: number;
+                prompt: string;
                 /**
                  * @default euler
                  * @enum {string}
@@ -2101,7 +2047,13 @@ export interface components {
                 shift?: number;
                 /** @default 8 */
                 steps?: number;
+                width: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "krea2/image.generate";
         };
         LamaImageInpaintRequest: {
             components?: {
@@ -2123,6 +2075,11 @@ export interface components {
                 image?: "png";
             };
             inputs: {
+                /**
+                 * @description Processes only the bounding box of the masked pixels, extended by this many pixels on each side. 0 processes the whole image. The processed area is scaled down to at most 512 pixels on its longer edge.
+                 * @default 0
+                 */
+                cropPadding?: number;
                 images: components["schemas"]["MediaRef"][];
                 /** @description The pixels to fill, nonzero in any color channel, at the size of `images`. */
                 masks: components["schemas"]["MediaRef"][];
@@ -2132,13 +2089,6 @@ export interface components {
              * @enum {string}
              */
             kind: "lama/image.inpaint";
-            params: {
-                /**
-                 * @description Processes only the bounding box of the masked pixels, extended by this many pixels on each side. 0 processes the whole image. The processed area is scaled down to at most 512 pixels on its longer edge.
-                 * @default 0
-                 */
-                cropPadding?: number;
-            };
         };
         /** @description A point of a face. */
         Landmark: {
@@ -2241,23 +2191,6 @@ export interface components {
                 audio: "wav" | "ogg";
             };
             inputs: {
-                height: number;
-                /**
-                 * @description The first frame, then optionally the last frame.
-                 * @default []
-                 */
-                images?: components["schemas"]["MediaRef"][];
-                /** @default  */
-                negativePrompt?: string;
-                prompt: string;
-                width: number;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "ltx2:base/video.generate";
-            params: {
                 /** @default 3 */
                 cfgScale?: number;
                 /** @description Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 8n + 1. Omitted uses length. */
@@ -2266,16 +2199,25 @@ export interface components {
                 eta?: number;
                 /** @default 24 */
                 fps?: number;
+                height: number;
                 /**
-                 * @description How closely the output keeps the frames in inputs.images.
+                 * @description How closely the output keeps the frames in images.
                  * @default 0.75
                  */
                 imageStrength?: number;
+                /**
+                 * @description The first frame, then optionally the last frame.
+                 * @default []
+                 */
+                images?: components["schemas"]["MediaRef"][];
                 /**
                  * @description Frame count. Must be 8n + 1.
                  * @default 121
                  */
                 length?: number;
+                /** @default  */
+                negativePrompt?: string;
+                prompt: string;
                 /**
                  * @default euler
                  * @enum {string}
@@ -2292,7 +2234,13 @@ export interface components {
                 shift?: number;
                 /** @default 20 */
                 steps?: number;
+                width: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "ltx2:base/video.generate";
         };
         Ltx2VideoGenerateRequest: {
             components?: {
@@ -2361,23 +2309,6 @@ export interface components {
                 audio: "wav" | "ogg";
             };
             inputs: {
-                height: number;
-                /**
-                 * @description The first frame, then optionally the last frame.
-                 * @default []
-                 */
-                images?: components["schemas"]["MediaRef"][];
-                /** @default  */
-                negativePrompt?: string;
-                prompt: string;
-                width: number;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "ltx2/video.generate";
-            params: {
                 /** @default 1 */
                 cfgScale?: number;
                 /** @description Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 8n + 1. Omitted uses length. */
@@ -2386,16 +2317,25 @@ export interface components {
                 eta?: number;
                 /** @default 24 */
                 fps?: number;
+                height: number;
                 /**
-                 * @description How closely the output keeps the frames in inputs.images.
+                 * @description How closely the output keeps the frames in images.
                  * @default 0.75
                  */
                 imageStrength?: number;
+                /**
+                 * @description The first frame, then optionally the last frame.
+                 * @default []
+                 */
+                images?: components["schemas"]["MediaRef"][];
                 /**
                  * @description Frame count. Must be 8n + 1.
                  * @default 121
                  */
                 length?: number;
+                /** @default  */
+                negativePrompt?: string;
+                prompt: string;
                 /**
                  * @default euler
                  * @enum {string}
@@ -2410,7 +2350,13 @@ export interface components {
                 seed?: number;
                 /** @default 8 */
                 steps?: number;
+                width: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "ltx2/video.generate";
         };
         MediaRef: {
             upload: components["schemas"]["UploadId"];
@@ -2484,21 +2430,6 @@ export interface components {
                 audio: "wav" | "ogg";
             };
             inputs: {
-                height: number;
-                /**
-                 * @description The first frame, then optionally the last frame.
-                 * @default []
-                 */
-                images?: components["schemas"]["MediaRef"][];
-                prompt: string;
-                width: number;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "minimax_h3:base/video.generate";
-            params: {
                 /** @default 1 */
                 cfgScale?: number;
                 /** @description Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 17n + 5. Omitted uses length. */
@@ -2507,11 +2438,18 @@ export interface components {
                 eta?: number;
                 /** @default 24 */
                 fps?: number;
+                height: number;
+                /**
+                 * @description The first frame, then optionally the last frame.
+                 * @default []
+                 */
+                images?: components["schemas"]["MediaRef"][];
                 /**
                  * @description Frame count. Must be 17n + 5.
                  * @default 124
                  */
                 length?: number;
+                prompt: string;
                 /**
                  * @default res_multistep
                  * @enum {string}
@@ -2531,7 +2469,13 @@ export interface components {
                 shift?: number;
                 /** @default 20 */
                 steps?: number;
+                width: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "minimax_h3:base/video.generate";
         };
         MinimaxH3ImageImageEditRequest: {
             components?: {
@@ -2569,19 +2513,11 @@ export interface components {
                 image?: "png";
             };
             inputs: {
+                /** @default 1 */
+                cfgScale?: number;
                 height: number;
                 images: components["schemas"]["MediaRef"][];
                 prompt: string;
-                width: number;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "minimax_h3_image/image.edit";
-            params: {
-                /** @default 1 */
-                cfgScale?: number;
                 /**
                  * @default euler
                  * @enum {string}
@@ -2596,7 +2532,13 @@ export interface components {
                 seed?: number;
                 /** @default 6 */
                 steps?: number;
+                width: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "minimax_h3_image/image.edit";
         };
         MinimaxH3Ref2vaBaseVideoGenerateRequest: {
             components?: {
@@ -2666,24 +2608,6 @@ export interface components {
             inputs: {
                 /** @default [] */
                 audios?: components["schemas"]["MediaRef"][];
-                /** @default [] */
-                guideAudios?: components["schemas"]["GuideMedia"][];
-                /** @default [] */
-                guideImages?: components["schemas"]["GuideMedia"][];
-                height: number;
-                /** @default [] */
-                images?: components["schemas"]["MediaRef"][];
-                prompt: string;
-                /** @default [] */
-                videos?: components["schemas"]["VideoInput"][];
-                width: number;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "minimax_h3:ref2va_base/video.generate";
-            params: {
                 /** @default 1 */
                 cfgScale?: number;
                 /** @description Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 17n + 5. Omitted uses length. */
@@ -2692,11 +2616,19 @@ export interface components {
                 eta?: number;
                 /** @default 24 */
                 fps?: number;
+                /** @default [] */
+                guideAudios?: components["schemas"]["GuideMedia"][];
+                /** @default [] */
+                guideImages?: components["schemas"]["GuideMedia"][];
+                height: number;
+                /** @default [] */
+                images?: components["schemas"]["MediaRef"][];
                 /**
                  * @description Frame count. Must be 17n + 5.
                  * @default 124
                  */
                 length?: number;
+                prompt: string;
                 /**
                  * @default match
                  * @enum {string}
@@ -2721,7 +2653,15 @@ export interface components {
                 shift?: number;
                 /** @default 20 */
                 steps?: number;
+                /** @default [] */
+                videos?: components["schemas"]["VideoInput"][];
+                width: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "minimax_h3:ref2va_base/video.generate";
         };
         MinimaxH3Ref2vaVideoGenerateRequest: {
             components?: {
@@ -2798,24 +2738,6 @@ export interface components {
             inputs: {
                 /** @default [] */
                 audios?: components["schemas"]["MediaRef"][];
-                /** @default [] */
-                guideAudios?: components["schemas"]["GuideMedia"][];
-                /** @default [] */
-                guideImages?: components["schemas"]["GuideMedia"][];
-                height: number;
-                /** @default [] */
-                images?: components["schemas"]["MediaRef"][];
-                prompt: string;
-                /** @default [] */
-                videos?: components["schemas"]["VideoInput"][];
-                width: number;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "minimax_h3:ref2va/video.generate";
-            params: {
                 /** @default 1 */
                 cfgScale?: number;
                 /** @description Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 17n + 5. Omitted uses length. */
@@ -2824,11 +2746,19 @@ export interface components {
                 eta?: number;
                 /** @default 24 */
                 fps?: number;
+                /** @default [] */
+                guideAudios?: components["schemas"]["GuideMedia"][];
+                /** @default [] */
+                guideImages?: components["schemas"]["GuideMedia"][];
+                height: number;
+                /** @default [] */
+                images?: components["schemas"]["MediaRef"][];
                 /**
                  * @description Frame count. Must be 17n + 5.
                  * @default 124
                  */
                 length?: number;
+                prompt: string;
                 /**
                  * @default match
                  * @enum {string}
@@ -2853,7 +2783,15 @@ export interface components {
                 shift?: number;
                 /** @default 8 */
                 steps?: number;
+                /** @default [] */
+                videos?: components["schemas"]["VideoInput"][];
+                width: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "minimax_h3:ref2va/video.generate";
         };
         MinimaxH3VideoGenerateRequest: {
             components?: {
@@ -2928,21 +2866,6 @@ export interface components {
                 audio: "wav" | "ogg";
             };
             inputs: {
-                height: number;
-                /**
-                 * @description The first frame, then optionally the last frame.
-                 * @default []
-                 */
-                images?: components["schemas"]["MediaRef"][];
-                prompt: string;
-                width: number;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "minimax_h3/video.generate";
-            params: {
                 /** @default 1 */
                 cfgScale?: number;
                 /** @description Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 17n + 5. Omitted uses length. */
@@ -2951,11 +2874,18 @@ export interface components {
                 eta?: number;
                 /** @default 24 */
                 fps?: number;
+                height: number;
+                /**
+                 * @description The first frame, then optionally the last frame.
+                 * @default []
+                 */
+                images?: components["schemas"]["MediaRef"][];
                 /**
                  * @description Frame count. Must be 17n + 5.
                  * @default 124
                  */
                 length?: number;
+                prompt: string;
                 /**
                  * @default euler
                  * @enum {string}
@@ -2975,7 +2905,13 @@ export interface components {
                 shift?: number;
                 /** @default 8 */
                 steps?: number;
+                width: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "minimax_h3/video.generate";
         };
         MinimaxMusic3AudioGenerateRequest: {
             components?: {
@@ -3093,15 +3029,6 @@ export interface components {
                 audio?: "wav" | "ogg";
             };
             inputs: {
-                lyrics: string;
-                prompt: string;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "minimax_music3/audio.generate";
-            params: {
                 /**
                  * @description Guidance of the autoregressive stage, before the flow stage that cfgScale guides.
                  * @default 1.5
@@ -3109,11 +3036,13 @@ export interface components {
                 arCfgScale?: number;
                 /** @default 1.7 */
                 cfgScale?: number;
+                lyrics: string;
                 /**
                  * @description Seconds; the song can end earlier.
                  * @default 20
                  */
                 maxDuration?: number;
+                prompt: string;
                 /** Format: int64 */
                 seed?: number;
                 /** @default 30 */
@@ -3121,6 +3050,11 @@ export interface components {
                 /** @default 50 */
                 topK?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "minimax_music3/audio.generate";
         };
         Moge2ImageGeometryRequest: {
             components?: {
@@ -3143,19 +3077,17 @@ export interface components {
             };
             inputs: {
                 images: components["schemas"]["MediaRef"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "moge2/image.geometry";
-            params: {
                 /**
                  * @description The ViT tokens the image is resized to, keeping its aspect ratio.
                  * @default 1200
                  */
                 tokens?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "moge2/image.geometry";
         };
         Moge3ImageGeometryRequest: {
             components?: {
@@ -3178,13 +3110,6 @@ export interface components {
             };
             inputs: {
                 images: components["schemas"]["MediaRef"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "moge3/image.geometry";
-            params: {
                 /**
                  * @description Passes that refine the depth. 0 returns the base estimate.
                  * @default 3
@@ -3196,6 +3121,11 @@ export interface components {
                  */
                 tokens?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "moge3/image.geometry";
         };
         MossImageImageGenerateRequest: {
             components?: {
@@ -3241,22 +3171,14 @@ export interface components {
                 image?: "png";
             };
             inputs: {
-                height: number;
-                /** @default  */
-                negativePrompt?: string;
-                prompt: string;
-                width: number;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "moss_image/image.generate";
-            params: {
                 /** @default 2.5 */
                 cfgScale?: number;
                 /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
                 eta?: number;
+                height: number;
+                /** @default  */
+                negativePrompt?: string;
+                prompt: string;
                 /**
                  * @default er_sde
                  * @enum {string}
@@ -3273,7 +3195,13 @@ export interface components {
                 shift?: number;
                 /** @default 25 */
                 steps?: number;
+                width: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "moss_image/image.generate";
         };
         MossSoundeffectAudioGenerateRequest: {
             components?: {
@@ -3295,20 +3223,13 @@ export interface components {
                 audio?: "wav" | "ogg";
             };
             inputs: {
-                /** @default  */
-                negativePrompt?: string;
-                prompt: string;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "moss_soundeffect/audio.generate";
-            params: {
                 /** @default 4 */
                 cfgScale?: number;
                 /** @default 10 */
                 duration?: number;
+                /** @default  */
+                negativePrompt?: string;
+                prompt: string;
                 /** Format: int64 */
                 seed?: number;
                 /** @default 5 */
@@ -3316,6 +3237,11 @@ export interface components {
                 /** @default 100 */
                 steps?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "moss_soundeffect/audio.generate";
         };
         MossTranscribeDiarizeAudioTranscribeRequest: {
             components?: {
@@ -3338,16 +3264,14 @@ export interface components {
             };
             inputs: {
                 audios: components["schemas"]["MediaRef"][];
+                /** @description The job fails when the transcript needs more. Omitted uses the checkpoint's generation config. */
+                maxTokens?: number;
             };
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "moss_transcribe_diarize/audio.transcribe";
-            params: {
-                /** @description The job fails when the transcript needs more. Omitted uses the checkpoint's generation config. */
-                maxTokens?: number;
-            };
         };
         NafnetDeblurImageEnhanceRequest: {
             components?: {
@@ -3377,7 +3301,6 @@ export interface components {
              * @enum {string}
              */
             kind: "nafnet:deblur/image.enhance";
-            params: Record<string, unknown>;
         };
         NafnetImageEnhanceRequest: {
             components?: {
@@ -3407,7 +3330,6 @@ export interface components {
              * @enum {string}
              */
             kind: "nafnet/image.enhance";
-            params: Record<string, unknown>;
         };
         /** @description An object followed through a video. */
         ObjectTrack: {
@@ -3435,15 +3357,10 @@ export interface components {
             outputs: {
                 [key: string]: Record<string, unknown>;
             };
-            params: {
-                [key: string]: Record<string, unknown>;
-            };
             /** @description Name of the request schema in this document. */
             requestSchema: string;
-            /** @description For each group, field names of which a request gives at least one. */
-            requireOneOf?: {
-                [key: string]: string[];
-            };
+            /** @description Input names of which a request gives at least one. */
+            requireOneOf?: string[];
             /** @description The incompatible version of the operation within its family; absent for the default. */
             variant?: string;
         };
@@ -3509,13 +3426,6 @@ export interface components {
             };
             inputs: {
                 audios: components["schemas"]["MediaRef"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "qwen3_asr/audio.transcribe";
-            params: {
                 /**
                  * @description Omitted detects the language.
                  * @enum {string}
@@ -3529,6 +3439,11 @@ export interface components {
                  */
                 timestamps?: boolean;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "qwen3_asr/audio.transcribe";
         };
         Qwen3TtsAudioSpeechRequest: {
             components?: {
@@ -3558,16 +3473,6 @@ export interface components {
                 audio?: "wav" | "ogg";
             };
             inputs: {
-                prompt: string;
-                /** @description The voice. Without `text`, it is transcribed. */
-                references: components["schemas"]["VoiceReference"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "qwen3_tts/audio.speech";
-            params: {
                 /**
                  * @default auto
                  * @enum {string}
@@ -3575,6 +3480,9 @@ export interface components {
                 language?: "auto" | "zh" | "en" | "ja" | "ko" | "de" | "fr" | "ru" | "pt" | "es" | "it";
                 /** @description Maximum codec frames per text chunk. Omitted uses the checkpoint's generation config. */
                 maxTokens?: number;
+                prompt: string;
+                /** @description The voice. Without `text`, it is transcribed. */
+                references: components["schemas"]["VoiceReference"][];
                 /** @default 1.05 */
                 repetitionPenalty?: number;
                 /** Format: int64 */
@@ -3607,6 +3515,11 @@ export interface components {
                  */
                 topP?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "qwen3_tts/audio.speech";
         };
         Qwen3TtsVoicedesignAudioSpeechRequest: {
             components?: {
@@ -3630,14 +3543,6 @@ export interface components {
             inputs: {
                 /** @description Natural-language description of the voice. */
                 instruct: string;
-                prompt: string;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "qwen3_tts:voicedesign/audio.speech";
-            params: {
                 /**
                  * @default auto
                  * @enum {string}
@@ -3645,6 +3550,7 @@ export interface components {
                 language?: "auto" | "zh" | "en" | "ja" | "ko" | "de" | "fr" | "ru" | "pt" | "es" | "it";
                 /** @description Maximum codec frames per text chunk. Omitted uses the checkpoint's generation config. */
                 maxTokens?: number;
+                prompt: string;
                 /** @default 1.05 */
                 repetitionPenalty?: number;
                 /** Format: int64 */
@@ -3677,6 +3583,11 @@ export interface components {
                  */
                 topP?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "qwen3_tts:voicedesign/audio.speech";
         };
         QwenImage21ImageEditRequest: {
             components?: {
@@ -3714,20 +3625,6 @@ export interface components {
                 image?: "png";
             };
             inputs: {
-                height: number;
-                images: components["schemas"]["MediaRef"][];
-                /** @default  */
-                negativePrompt?: string;
-                /** @description `This is an RGBA image with transparency.` before the description and `The image has alpha channel and the background is transparent.` after it ask for a transparent background, kept with `alpha`. */
-                prompt: string;
-                width: number;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "qwen_image2_1/image.edit";
-            params: {
                 /**
                  * @description Gives an RGBA image with the model's alpha channel.
                  * @default false
@@ -3737,6 +3634,12 @@ export interface components {
                 cfgScale?: number;
                 /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
                 eta?: number;
+                height: number;
+                images: components["schemas"]["MediaRef"][];
+                /** @default  */
+                negativePrompt?: string;
+                /** @description `This is an RGBA image with transparency.` before the description and `The image has alpha channel and the background is transparent.` after it ask for a transparent background, kept with `alpha`. */
+                prompt: string;
                 /**
                  * @default euler
                  * @enum {string}
@@ -3753,7 +3656,13 @@ export interface components {
                 shift?: number;
                 /** @default 40 */
                 steps?: number;
+                width: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "qwen_image2_1/image.edit";
         };
         QwenImage21ImageGenerateRequest: {
             components?: {
@@ -3791,19 +3700,6 @@ export interface components {
                 image?: "png";
             };
             inputs: {
-                height: number;
-                /** @default  */
-                negativePrompt?: string;
-                /** @description `This is an RGBA image with transparency.` before the description and `The image has alpha channel and the background is transparent.` after it ask for a transparent background, kept with `alpha`. */
-                prompt: string;
-                width: number;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "qwen_image2_1/image.generate";
-            params: {
                 /**
                  * @description Gives an RGBA image with the model's alpha channel.
                  * @default false
@@ -3813,6 +3709,11 @@ export interface components {
                 cfgScale?: number;
                 /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
                 eta?: number;
+                height: number;
+                /** @default  */
+                negativePrompt?: string;
+                /** @description `This is an RGBA image with transparency.` before the description and `The image has alpha channel and the background is transparent.` after it ask for a transparent background, kept with `alpha`. */
+                prompt: string;
                 /**
                  * @default euler
                  * @enum {string}
@@ -3829,7 +3730,13 @@ export interface components {
                 shift?: number;
                 /** @default 40 */
                 steps?: number;
+                width: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "qwen_image2_1/image.generate";
         };
         /** @description Float32 values without a header, `channels` per pixel, row by row from the top left; for video, frame after frame. */
         RasterOutput: {
@@ -3887,7 +3794,6 @@ export interface components {
              * @enum {string}
              */
             kind: "real_cugan/image.upscale";
-            params: Record<string, unknown>;
         };
         RealesrganAnimevideov3ImageUpscaleRequest: {
             components?: {
@@ -3917,7 +3823,6 @@ export interface components {
              * @enum {string}
              */
             kind: "realesrgan:animevideov3/image.upscale";
-            params: Record<string, unknown>;
         };
         RealesrganImageUpscaleRequest: {
             components?: {
@@ -3947,7 +3852,6 @@ export interface components {
              * @enum {string}
              */
             kind: "realesrgan/image.upscale";
-            params: Record<string, unknown>;
         };
         RelayVsrVideoUpscaleRequest: {
             components?: {
@@ -3999,14 +3903,6 @@ export interface components {
                 audio: "wav" | "ogg";
             };
             inputs: {
-                videos: components["schemas"]["VideoInput"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "relay_vsr/video.upscale";
-            params: {
                 /**
                  * @description Must match the weights. The default weights are 2x.
                  * @default 2
@@ -4014,9 +3910,15 @@ export interface components {
                 scale?: number;
                 /** Format: int64 */
                 seed?: number;
+                videos: components["schemas"]["VideoInput"][];
                 /** @default 16 */
                 windowSize?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "relay_vsr/video.upscale";
         };
         RfDetrImageDetectRequest: {
             components?: {
@@ -4040,19 +3942,17 @@ export interface components {
             inputs: {
                 /** @description Objects of the 80 COCO classes are detected. */
                 images: components["schemas"]["MediaRef"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "rf_detr/image.detect";
-            params: {
                 /**
                  * @description Only detections with a higher score are returned.
                  * @default 0.5
                  */
                 scoreThreshold?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "rf_detr/image.detect";
         };
         RfDetrVideoTrackRequest: {
             components?: {
@@ -4074,15 +3974,6 @@ export interface components {
                 tracks?: "json";
             };
             inputs: {
-                /** @description Objects of the 80 COCO classes are followed. */
-                videos: components["schemas"]["VideoInput"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "rf_detr/video.track";
-            params: {
                 /**
                  * @description The 0-based frames that start a new shot. No object is followed across one.
                  * @default []
@@ -4098,7 +3989,14 @@ export interface components {
                  * @default 0.5
                  */
                 scoreThreshold?: number;
+                /** @description Objects of the 80 COCO classes are followed. */
+                videos: components["schemas"]["VideoInput"][];
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "rf_detr/video.track";
         };
         RifeVideoInterpolateRequest: {
             components?: {
@@ -4142,6 +4040,11 @@ export interface components {
                 audio: "wav" | "ogg";
             };
             inputs: {
+                /**
+                 * @description The 0-based frames that start a new shot. The frame before one is repeated; at a cut not listed, one frame blends both shots.
+                 * @default []
+                 */
+                cuts?: number[];
                 /** @description The frame rate, at most 120, is doubled. */
                 videos: components["schemas"]["VideoInput"][];
             };
@@ -4150,13 +4053,6 @@ export interface components {
              * @enum {string}
              */
             kind: "rife/video.interpolate";
-            params: {
-                /**
-                 * @description The 0-based frames that start a new shot. The frame before one is repeated; at a cut not listed, one frame blends both shots.
-                 * @default []
-                 */
-                cuts?: number[];
-            };
         };
         RtmwImagePoseRequest: {
             components?: {
@@ -4178,14 +4074,6 @@ export interface components {
                 poses?: "json";
             };
             inputs: {
-                images: components["schemas"]["MediaRef"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "rtmw/image.pose";
-            params: {
                 /** @description The regions [x0, x1) × [y0, y1) of the people, one each. Omitted, the whole image is one person. */
                 boxes?: components["schemas"]["Box"][];
                 /** @default true */
@@ -4194,12 +4082,18 @@ export interface components {
                 drawFace?: boolean;
                 /** @default true */
                 drawHands?: boolean;
+                images: components["schemas"]["MediaRef"][];
                 /**
                  * @description Only keypoints with a higher score are drawn. `poses` has all.
                  * @default 0.3
                  */
                 scoreThreshold?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "rtmw/image.pose";
         };
         Sam21ImageSegmentRequest: {
             components?: {
@@ -4221,19 +4115,17 @@ export interface components {
                 image?: "png";
             };
             inputs: {
+                /** @description The region [x0, x1) × [y0, y1) in the image. Omitted, `points` alone select the subject. */
+                box?: components["schemas"]["Box"];
                 images: components["schemas"]["MediaRef"][];
-            };
+                /** @description Pixels in the image. Omitted, `box` alone selects the subject. */
+                points?: components["schemas"]["Point"][];
+            } | unknown | unknown;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "sam2_1/image.segment";
-            params: {
-                /** @description The region [x0, x1) × [y0, y1) in the image. Omitted, `points` alone select the subject. */
-                box?: components["schemas"]["Box"];
-                /** @description Pixels in the image. Omitted, `box` alone selects the subject. */
-                points?: components["schemas"]["Point"][];
-            } | unknown | unknown;
         };
         Sam21VideoSegmentRequest: {
             components?: {
@@ -4271,20 +4163,18 @@ export interface components {
                 image: "png";
             };
             inputs: {
+                /** @description The region [x0, x1) × [y0, y1) in the first frame. Omitted, `points` alone select the subject. */
+                box?: components["schemas"]["Box"];
+                /** @description Pixels in the first frame. Omitted, `box` alone selects the subject. */
+                points?: components["schemas"]["Point"][];
                 /** @description One subject is followed. Each output frame is its mask, white on black, and black where it is not visible. `images` keeps the two values exact; `video` is lossy. */
                 videos: components["schemas"]["VideoInput"][];
-            };
+            } | unknown | unknown;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "sam2_1/video.segment";
-            params: {
-                /** @description The region [x0, x1) × [y0, y1) in the first frame. Omitted, `points` alone select the subject. */
-                box?: components["schemas"]["Box"];
-                /** @description Pixels in the first frame. Omitted, `box` alone selects the subject. */
-                points?: components["schemas"]["Point"][];
-            } | unknown | unknown;
         };
         Sam31ImageSegmentRequest: {
             components?: {
@@ -4309,19 +4199,17 @@ export interface components {
                 images: components["schemas"]["MediaRef"][];
                 /** @description The objects to find, as one English noun phrase of up to 30 CLIP tokens. */
                 prompt: string;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "sam3_1/image.segment";
-            params: {
                 /**
                  * @description Only detections with a higher score are returned, up to 200, with their masks in the same order.
                  * @default 0.5
                  */
                 scoreThreshold?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "sam3_1/image.segment";
         };
         Sam31VideoSegmentRequest: {
             components?: {
@@ -4359,17 +4247,6 @@ export interface components {
                 image: "png";
             };
             inputs: {
-                /** @description The objects to follow, as one English noun phrase of up to 30 CLIP tokens. It is their `label`. */
-                prompt: string;
-                /** @description Up to 32 objects are followed at a time, in a video of up to 2147483648 pixels in all its frames: about 1035 at 1920x1080. Only an object found in three consecutive frames is returned, so none is in a shorter video. `images` and `image` hold the `id` of the object in `tracks` at every pixel, and 0 where there is none, for up to 255 objects in all; `video` is white where there is an object and black elsewhere. The `score` of an object is the same in every frame. */
-                videos: components["schemas"]["VideoInput"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "sam3_1/video.segment";
-            params: {
                 /**
                  * @description Recent frames whose masks guide the tracking, at most pointerHistory.
                  * @default 7
@@ -4380,12 +4257,21 @@ export interface components {
                  * @default 16
                  */
                 pointerHistory?: number;
+                /** @description The objects to follow, as one English noun phrase of up to 30 CLIP tokens. It is their `label`. */
+                prompt: string;
                 /**
                  * @description Only detections with a higher score are followed. A new object also needs a score of at least 0.65.
                  * @default 0.4
                  */
                 scoreThreshold?: number;
+                /** @description Up to 32 objects are followed at a time, in a video of up to 2147483648 pixels in all its frames: about 1035 at 1920x1080. Only an object found in three consecutive frames is returned, so none is in a shorter video. `images` and `image` hold the `id` of the object in `tracks` at every pixel, and 0 where there is none, for up to 255 objects in all; `video` is white where there is an object and black elsewhere. The `score` of an object is the same in every frame. */
+                videos: components["schemas"]["VideoInput"][];
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "sam3_1/video.segment";
         };
         Sam3ImageSegmentRequest: {
             components?: {
@@ -4410,19 +4296,17 @@ export interface components {
                 images: components["schemas"]["MediaRef"][];
                 /** @description The objects to find, as one English noun phrase of up to 30 CLIP tokens. */
                 prompt: string;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "sam3/image.segment";
-            params: {
                 /**
                  * @description Only detections with a higher score are returned, up to 200, with their masks in the same order.
                  * @default 0.5
                  */
                 scoreThreshold?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "sam3/image.segment";
         };
         SamImageSegmentRequest: {
             components?: {
@@ -4444,19 +4328,17 @@ export interface components {
                 image?: "png";
             };
             inputs: {
+                /** @description The region [x0, x1) × [y0, y1) in the image. Omitted, `points` alone select the subject. */
+                box?: components["schemas"]["Box"];
                 images: components["schemas"]["MediaRef"][];
-            };
+                /** @description Pixels in the image. Omitted, `box` alone selects the subject. */
+                points?: components["schemas"]["Point"][];
+            } | unknown | unknown;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "sam/image.segment";
-            params: {
-                /** @description The region [x0, x1) × [y0, y1) in the image. Omitted, `points` alone select the subject. */
-                box?: components["schemas"]["Box"];
-                /** @description Pixels in the image. Omitted, `box` alone selects the subject. */
-                points?: components["schemas"]["Point"][];
-            } | unknown | unknown;
         };
         Seedvr2VideoUpscaleRequest: {
             components?: {
@@ -4508,14 +4390,6 @@ export interface components {
                 audio: "wav" | "ogg";
             };
             inputs: {
-                videos: components["schemas"]["VideoInput"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "seedvr2/video.upscale";
-            params: {
                 /** @default 1080 */
                 resolution?: number;
                 /** Format: int64 */
@@ -4525,7 +4399,13 @@ export interface components {
                  * @default 5
                  */
                 temporalChunkSize?: number;
+                videos: components["schemas"]["VideoInput"][];
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "seedvr2/video.upscale";
         };
         SessionAudioOutput: {
             channels: number;
@@ -5043,7 +4923,6 @@ export interface components {
              * @enum {string}
              */
             kind: "sidon/audio.enhance";
-            params: Record<string, unknown>;
         };
         Siglip2ImageEmbedRequest: {
             components?: {
@@ -5072,7 +4951,6 @@ export interface components {
              * @enum {string}
              */
             kind: "siglip2/image.embed";
-            params: Record<string, unknown>;
         };
         Siglip2TextEmbedRequest: {
             components?: {
@@ -5102,7 +4980,6 @@ export interface components {
              * @enum {string}
              */
             kind: "siglip2/text.embed";
-            params: Record<string, unknown>;
         };
         StableAudioAudioGenerateRequest: {
             components?: {
@@ -5125,20 +5002,6 @@ export interface components {
             };
             inputs: {
                 /**
-                 * @description Must not contain `|`.
-                 * @default
-                 */
-                negativePrompt?: string;
-                /** @description Must not contain `|`. */
-                prompt: string;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "stable_audio/audio.generate";
-            params: {
-                /**
                  * @description Has no effect at a cfgScale of 1.
                  * @default 1
                  */
@@ -5147,6 +5010,13 @@ export interface components {
                 cfgScale?: number;
                 /** @default 150 */
                 duration?: number;
+                /**
+                 * @description Must not contain `|`.
+                 * @default
+                 */
+                negativePrompt?: string;
+                /** @description Must not contain `|`. */
+                prompt: string;
                 /**
                  * @default pingpong
                  * @enum {string}
@@ -5157,6 +5027,11 @@ export interface components {
                 /** @default 8 */
                 steps?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "stable_audio/audio.generate";
         };
         Take: {
             audio: components["schemas"]["MediaRef"];
@@ -5277,6 +5152,11 @@ export interface components {
                 shots?: "json";
             };
             inputs: {
+                /**
+                 * @description A frame with a higher score is part of a transition between two shots.
+                 * @default 0.5
+                 */
+                scoreThreshold?: number;
                 videos: components["schemas"]["VideoInput"][];
             };
             /**
@@ -5284,13 +5164,6 @@ export interface components {
              * @enum {string}
              */
             kind: "transnet2/video.shots";
-            params: {
-                /**
-                 * @description A frame with a higher score is part of a transition between two shots.
-                 * @default 0.5
-                 */
-                scoreThreshold?: number;
-            };
         };
         Upload: {
             /** Format: date-time */
@@ -5344,6 +5217,11 @@ export interface components {
                 raster: "f32";
             };
             inputs: {
+                /**
+                 * @description The short side the frames are resized to for the model, reduced for a video wider or taller than 16:9.
+                 * @default 518
+                 */
+                inputSize?: number;
                 /** @description One shot, of up to 1227133513 pixels in all its frames: about 590 at 1920x1080. `raster` holds the distance of every frame in meters along the camera's axis, larger where farther. The other formats are gray, from black at the smallest value in the video to white at the largest, so white is farthest. */
                 videos: components["schemas"]["VideoInput"][];
             };
@@ -5352,13 +5230,6 @@ export interface components {
              * @enum {string}
              */
             kind: "video_depth_anything:metric/video.geometry";
-            params: {
-                /**
-                 * @description The short side the frames are resized to for the model, reduced for a video wider or taller than 16:9.
-                 * @default 518
-                 */
-                inputSize?: number;
-            };
         };
         VideoDepthAnythingVideoGeometryRequest: {
             components?: {
@@ -5402,6 +5273,11 @@ export interface components {
                 raster: "f32";
             };
             inputs: {
+                /**
+                 * @description The short side the frames are resized to for the model, reduced for a video wider or taller than 16:9.
+                 * @default 518
+                 */
+                inputSize?: number;
                 /** @description One shot, of up to 1227133513 pixels in all its frames: about 590 at 1920x1080. `raster` holds the relative inverse depth of every frame, larger where nearer, on a scale of its own in every video. The other formats are gray, from black at the smallest value in the video to white at the largest, so white is nearest. */
                 videos: components["schemas"]["VideoInput"][];
             };
@@ -5410,13 +5286,6 @@ export interface components {
              * @enum {string}
              */
             kind: "video_depth_anything/video.geometry";
-            params: {
-                /**
-                 * @description The short side the frames are resized to for the model, reduced for a video wider or taller than 16:9.
-                 * @default 518
-                 */
-                inputSize?: number;
-            };
         };
         VideoInput: components["schemas"]["MediaRef"] | {
             audio?: components["schemas"]["MediaRef"];
@@ -5474,7 +5343,6 @@ export interface components {
              * @enum {string}
              */
             kind: "videomae/video.classify";
-            params: Record<string, unknown>;
         };
         VideoprismTextEmbedRequest: {
             components?: {
@@ -5504,7 +5372,6 @@ export interface components {
              * @enum {string}
              */
             kind: "videoprism/text.embed";
-            params: Record<string, unknown>;
         };
         VideoprismVideoEmbedRequest: {
             components?: {
@@ -5534,7 +5401,6 @@ export interface components {
              * @enum {string}
              */
             kind: "videoprism/video.embed";
-            params: Record<string, unknown>;
         };
         VitmatteImageMatteRequest: {
             components?: {
@@ -5557,23 +5423,21 @@ export interface components {
             };
             inputs: {
                 images: components["schemas"]["MediaRef"][];
+                /**
+                 * @description The edge of the square the image is resized to for the model.
+                 * @default 1024
+                 */
+                inputSize?: number;
                 /** @description A grayscale trimap at the size of `images`: 0 for background, 128 for unknown and 255 for foreground. Only unknown pixels receive predicted alpha. With `trimapRadius`, a binary mask of 0 and 255. */
                 masks: components["schemas"]["MediaRef"][];
+                /** @description Turns the binary mask into a trimap: a pixel whose square neighborhood of this radius is all 255 is foreground, all 0 is background, and mixed is unknown. Omitted, `masks` is the trimap. */
+                trimapRadius?: number;
             };
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "vitmatte/image.matte";
-            params: {
-                /**
-                 * @description The edge of the square the image is resized to for the model.
-                 * @default 1024
-                 */
-                inputSize?: number;
-                /** @description Turns the binary mask into a trimap: a pixel whose square neighborhood of this radius is all 255 is foreground, all 0 is background, and mixed is unknown. Omitted, `masks` is the trimap. */
-                trimapRadius?: number;
-            };
         };
         VoiceIsolatorAudioEnhanceRequest: {
             components?: {
@@ -5603,7 +5467,6 @@ export interface components {
              * @enum {string}
              */
             kind: "voice_isolator/audio.enhance";
-            params: Record<string, unknown>;
         };
         VoiceReference: {
             audio: components["schemas"]["MediaRef"];
@@ -5630,30 +5493,28 @@ export interface components {
                 audio?: "wav" | "ogg";
             };
             inputs: {
-                /** @description Natural-language description of the voice. */
+                /** @default 2 */
+                cfgScale?: number;
+                /** @description Natural-language description of the voice. Omitted, the voice comes from the references, or is the model's choice without them. */
                 instruct?: string;
+                /** @default 4096 */
+                maxTokens?: number;
                 prompt: string;
                 /**
                  * @description The voice. With `text`, the speech continues the recording.
                  * @default []
                  */
                 references?: components["schemas"]["VoiceReference"][];
+                /** Format: int64 */
+                seed?: number;
+                /** @default 10 */
+                steps?: number;
             };
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             kind: "voxcpm2/audio.speech";
-            params: {
-                /** @default 2 */
-                cfgScale?: number;
-                /** @default 4096 */
-                maxTokens?: number;
-                /** Format: int64 */
-                seed?: number;
-                /** @default 10 */
-                steps?: number;
-            };
         };
         Yue2AudioGenerateRequest: {
             components?: {
@@ -5715,15 +5576,6 @@ export interface components {
                 audio?: "wav" | "ogg";
             };
             inputs: {
-                lyrics: string;
-                prompt: string;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "yue2/audio.generate";
-            params: {
                 /** @description Omitted uses the value in components.generationConfig. */
                 abcRepetitionPenalty?: number;
                 /** @description Omitted uses the value in components.generationConfig. */
@@ -5736,6 +5588,7 @@ export interface components {
                 bpm?: number;
                 /** @default 1 */
                 cfgScale?: number;
+                lyrics: string;
                 /** @description Guidance of the lyrics apart from the style. Omitted uses cfgScale. */
                 lyricsCfgScale?: number;
                 /**
@@ -5748,6 +5601,7 @@ export interface components {
                  * @enum {string}
                  */
                 mode?: "full" | "melody";
+                prompt: string;
                 /** Format: int64 */
                 seed?: number;
                 /** @description Omitted uses the value in components.generationConfig. */
@@ -5761,6 +5615,11 @@ export interface components {
                 /** @default 8 */
                 steps?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "yue2/audio.generate";
         };
         YunetImageDetectRequest: {
             components?: {
@@ -5783,19 +5642,17 @@ export interface components {
             };
             inputs: {
                 images: components["schemas"]["MediaRef"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "yunet/image.detect";
-            params: {
                 /**
                  * @description Faces with a lower score are left out. A lower threshold also finds small and partly hidden faces.
                  * @default 0.9
                  */
                 scoreThreshold?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "yunet/image.detect";
         };
         ZImageImageGenerateRequest: {
             components?: {
@@ -5833,20 +5690,12 @@ export interface components {
                 image?: "png";
             };
             inputs: {
-                height: number;
-                prompt: string;
-                width: number;
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "z_image/image.generate";
-            params: {
                 /** @default 1 */
                 cfgScale?: number;
                 /** @description How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others. */
                 eta?: number;
+                height: number;
+                prompt: string;
                 /**
                  * @default res_multistep
                  * @enum {string}
@@ -5863,7 +5712,13 @@ export interface components {
                 shift?: number;
                 /** @default 8 */
                 steps?: number;
+                width: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "z_image/image.generate";
         };
         Zonos2AudioSpeechRequest: {
             components?: {
@@ -5901,16 +5756,6 @@ export interface components {
                 audio?: "wav" | "ogg";
             };
             inputs: {
-                prompt: string;
-                /** @description The voice, without `text`. */
-                references: components["schemas"]["VoiceReference"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "zonos2/audio.speech";
-            params: {
                 /** @default true */
                 accurateMode?: boolean;
                 /** @default false */
@@ -5922,6 +5767,9 @@ export interface components {
                  * @default 0.18
                  */
                 minP?: number;
+                prompt: string;
+                /** @description The voice, without `text`. */
+                references: components["schemas"]["VoiceReference"][];
                 /**
                  * @description How many of the leading codebooks repetitionPenalty applies to.
                  * @default 8
@@ -5948,6 +5796,11 @@ export interface components {
                  */
                 topP?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "zonos2/audio.speech";
         };
         Zonos3AudioSpeechRequest: {
             components?: {
@@ -5985,19 +5838,6 @@ export interface components {
                 audio?: "wav" | "ogg";
             };
             inputs: {
-                prompt: string;
-                /**
-                 * @description The voice, without `text`.
-                 * @default []
-                 */
-                references?: components["schemas"]["VoiceReference"][];
-            };
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            kind: "zonos3/audio.speech";
-            params: {
                 /** @default 1 */
                 cfgScale?: number;
                 /** @description Target bandwidth in Hz. Omitted leaves it to the model. */
@@ -6016,6 +5856,12 @@ export interface components {
                  * @default 0
                  */
                 minP?: number;
+                prompt: string;
+                /**
+                 * @description The voice, without `text`.
+                 * @default []
+                 */
+                references?: components["schemas"]["VoiceReference"][];
                 /**
                  * @description How many of the leading codebooks repetitionPenalty applies to.
                  * @default 6
@@ -6042,6 +5888,11 @@ export interface components {
                  */
                 topP?: number;
             };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "zonos3/audio.speech";
         };
     };
     responses: {

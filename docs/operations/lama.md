@@ -36,16 +36,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description                                                                |
-| -------- | --------- | -------- | ------- | ----------- | -------------------------------------------------------------------------- |
-| `images` | `image[]` | yes      |         | 1 items     |                                                                            |
-| `masks`  | `image[]` | yes      |         | 1 items     | The pixels to fill, nonzero in any color channel, at the size of `images`. |
-
-### Params
-
 | Name          | Type      | Required | Default | Constraints | Description                                                                                                                                                                                               |
 | ------------- | --------- | -------- | ------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `cropPadding` | `integer` |          | `0`     | 0–16384     | Processes only the bounding box of the masked pixels, extended by this many pixels on each side. 0 processes the whole image. The processed area is scaled down to at most 512 pixels on its longer edge. |
+| `images`      | `image[]` | yes      |         | 1 items     |                                                                                                                                                                                                           |
+| `masks`       | `image[]` | yes      |         | 1 items     | The pixels to fill, nonzero in any color channel, at the size of `images`.                                                                                                                                |
 
 ### Outputs
 

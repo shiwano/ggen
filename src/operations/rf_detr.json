@@ -23,9 +23,7 @@
       "minItems": 1,
       "maxItems": 1,
       "description": "Objects of the 80 COCO classes are detected."
-    }
-  },
-  "params": {
+    },
     "scoreThreshold": {
       "type": "number",
       "default": 0.5,

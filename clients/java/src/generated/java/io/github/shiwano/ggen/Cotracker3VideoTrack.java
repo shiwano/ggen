@@ -7,7 +7,6 @@ import java.util.List;
 /** A request of {@code cotracker3/video.track}. */
 public final class Cotracker3VideoTrack extends GGenRequest<Cotracker3VideoTrack.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -21,17 +20,6 @@ public final class Cotracker3VideoTrack extends GGenRequest<Cotracker3VideoTrack
   /** Sets the inputs. */
   public Cotracker3VideoTrack inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public Cotracker3VideoTrack params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -58,7 +46,7 @@ public final class Cotracker3VideoTrack extends GGenRequest<Cotracker3VideoTrack
         Json.convert(result.request(), Cotracker3VideoTrack.class));
   }
 
-  /** The inputs of {@code cotracker3/video.track}. */
+  /** The inputs of {@code cotracker3/video.track}; null takes the default. */
   public static final class Inputs {
     private List<GGenPoint> points;
     private List<GGenVideoInput> videos;
@@ -99,13 +87,6 @@ public final class Cotracker3VideoTrack extends GGenRequest<Cotracker3VideoTrack
       this.videos = List.of(videos);
       return this;
     }
-  }
-
-  /** The params of {@code cotracker3/video.track}; null takes the default. */
-  public static final class Params {
-
-    /** No values. */
-    public Params() {}
   }
 
   /** The components of {@code cotracker3/video.track}; null takes the default. */

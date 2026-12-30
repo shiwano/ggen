@@ -40,22 +40,17 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name            | Type          | Required | Default | Constraints | Description                                                                                   |
-| --------------- | ------------- | -------- | ------- | ----------- | --------------------------------------------------------------------------------------------- |
-| `previousTakes` | `take[]`      |          | `[]`    |             | Earlier takes the speech continues, oldest first. Each `text` is the take's prompt.           |
-| `prompt`        | `string`      | yes      |         |             | `<\|speaker:i\|>` switches to the voice of `references[i]`; text before any tag is speaker 0. |
-| `references`    | `reference[]` |          | `[]`    | ≤ 16 items  | Voice samples, `references[i]` the voice of speaker i. One without `text` is transcribed.     |
-
-### Params
-
-| Name                | Type      | Required | Default | Constraints  | Description                                                                                                       |
-| ------------------- | --------- | -------- | ------- | ------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `maxFrames`         | `integer` |          | `0`     | 0–8192       | Maximum acoustic frames per text chunk; a chunk that reaches it fails the job. 0 sizes the limit from the prompt. |
-| `seed`              | `integer` |          |         | 0–4294967295 |                                                                                                                   |
-| `shortenLongPauses` | `boolean` |          | `true`  |              |                                                                                                                   |
-| `temperature`       | `number`  |          | `1`     | 0–100        |                                                                                                                   |
-| `topK`              | `integer` |          | `4097`  | 1–65536      |                                                                                                                   |
-| `topP`              | `number`  |          | `0.9`   | 0.01–1       |                                                                                                                   |
+| Name                | Type          | Required | Default | Constraints  | Description                                                                                                       |
+| ------------------- | ------------- | -------- | ------- | ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `maxFrames`         | `integer`     |          | `0`     | 0–8192       | Maximum acoustic frames per text chunk; a chunk that reaches it fails the job. 0 sizes the limit from the prompt. |
+| `previousTakes`     | `take[]`      |          | `[]`    |              | Earlier takes the speech continues, oldest first. Each `text` is the take's prompt.                               |
+| `prompt`            | `string`      | yes      |         |              | `<\|speaker:i\|>` switches to the voice of `references[i]`; text before any tag is speaker 0.                     |
+| `references`        | `reference[]` |          | `[]`    | ≤ 16 items   | Voice samples, `references[i]` the voice of speaker i. One without `text` is transcribed.                         |
+| `seed`              | `integer`     |          |         | 0–4294967295 |                                                                                                                   |
+| `shortenLongPauses` | `boolean`     |          | `true`  |              |                                                                                                                   |
+| `temperature`       | `number`      |          | `1`     | 0–100        |                                                                                                                   |
+| `topK`              | `integer`     |          | `4097`  | 1–65536      |                                                                                                                   |
+| `topP`              | `number`      |          | `0.9`   | 0.01–1       |                                                                                                                   |
 
 ### Outputs
 

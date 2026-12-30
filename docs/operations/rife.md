@@ -36,15 +36,10 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description                              |
-| -------- | --------- | -------- | ------- | ----------- | ---------------------------------------- |
-| `videos` | `video[]` | yes      |         | 1 items     | The frame rate, at most 120, is doubled. |
-
-### Params
-
-| Name   | Type        | Required | Default | Constraints | Description                                                                                                                   |
-| ------ | ----------- | -------- | ------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `cuts` | `integer[]` |          | `[]`    | ≥ 1         | The 0-based frames that start a new shot. The frame before one is repeated; at a cut not listed, one frame blends both shots. |
+| Name     | Type        | Required | Default | Constraints | Description                                                                                                                   |
+| -------- | ----------- | -------- | ------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `cuts`   | `integer[]` |          | `[]`    | ≥ 1         | The 0-based frames that start a new shot. The frame before one is repeated; at a cut not listed, one frame blends both shots. |
+| `videos` | `video[]`   | yes      |         | 1 items     | The frame rate, at most 120, is doubled.                                                                                      |
 
 ### Outputs
 

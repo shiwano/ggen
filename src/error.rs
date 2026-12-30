@@ -180,8 +180,8 @@ impl From<io::Error> for Error {
 #[test]
 fn field_is_reported_only_when_set() {
     assert_eq!(
-        Error::invalid("bad").at("params.steps").to_json(),
-        json!({"error": {"code": "INPUT_INVALID", "message": "bad", "field": "params.steps"}})
+        Error::invalid("bad").at("inputs.steps").to_json(),
+        json!({"error": {"code": "INPUT_INVALID", "message": "bad", "field": "inputs.steps"}})
     );
     assert_eq!(
         Error::cancelled().to_json(),

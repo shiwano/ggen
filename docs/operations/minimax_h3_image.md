@@ -42,22 +42,17 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.9.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints              | Description |
-| -------- | --------- | -------- | ------- | ------------------------ | ----------- |
-| `height` | `integer` | yes      |         | 256–4096; multiple of 16 |             |
-| `images` | `image[]` | yes      |         | 1–9 items                |             |
-| `prompt` | `string`  | yes      |         |                          |             |
-| `width`  | `integer` | yes      |         | 256–4096; multiple of 16 |             |
-
-### Params
-
-| Name        | Type      | Required | Default    | Constraints        | Description |
-| ----------- | --------- | -------- | ---------- | ------------------ | ----------- |
-| `cfgScale`  | `number`  |          | `1`        | 0–1000             |             |
-| `sampler`   | `string`  |          | `"euler"`  | `"euler"`          |             |
-| `scheduler` | `string`  |          | `"simple"` | `"simple"`         |             |
-| `seed`      | `integer` |          |            | 0–9007199254740991 |             |
-| `steps`     | `integer` |          | `6`        | 6–6                |             |
+| Name        | Type      | Required | Default    | Constraints              | Description |
+| ----------- | --------- | -------- | ---------- | ------------------------ | ----------- |
+| `cfgScale`  | `number`  |          | `1`        | 0–1000                   |             |
+| `height`    | `integer` | yes      |            | 256–4096; multiple of 16 |             |
+| `images`    | `image[]` | yes      |            | 1–9 items                |             |
+| `prompt`    | `string`  | yes      |            |                          |             |
+| `sampler`   | `string`  |          | `"euler"`  | `"euler"`                |             |
+| `scheduler` | `string`  |          | `"simple"` | `"simple"`               |             |
+| `seed`      | `integer` |          |            | 0–9007199254740991       |             |
+| `steps`     | `integer` |          | `6`        | 6–6                      |             |
+| `width`     | `integer` | yes      |            | 256–4096; multiple of 16 |             |
 
 ### Outputs
 

@@ -42,14 +42,19 @@ class GGenTest {
             new Krea2ImageGenerate.Inputs()
                 .prompt("A white ceramic teapot.")
                 .width(256)
-                .height(256))
-        .params(new Krea2ImageGenerate.Params().seed(seed));
+                .height(256)
+                .seed(seed));
+  }
+
+  private static Krea2ImageGenerate image(long seed, int steps) {
+    var request = image(seed);
+    request.inputs().steps(steps);
+    return request;
   }
 
   private static StableAudioAudioGenerate rain() {
     return new StableAudioAudioGenerate()
-        .inputs(new StableAudioAudioGenerate.Inputs().prompt("Rain."))
-        .params(new StableAudioAudioGenerate.Params().steps(1000));
+        .inputs(new StableAudioAudioGenerate.Inputs().prompt("Rain.").steps(1000));
   }
 
   private static void await(CountDownLatch latch) throws InterruptedException {
@@ -121,10 +126,7 @@ class GGenTest {
                           .references(
                               GGenInputs.voiceReference(
                                   Support.MEDIA.resolve("voice.wav").toString()))));
-      var res =
-          g.run(
-              image(1).params(new Krea2ImageGenerate.Params().seed(1).steps(40)),
-              new GGenJobOptions().onProgress(seen::add));
+      var res = g.run(image(1, 40), new GGenJobOptions().onProgress(seen::add));
       assertEquals(256, res.image().width());
       assertEquals(1, speech.get().audio().channels());
       assertEquals("queued", seen.get(0).status());
@@ -277,8 +279,7 @@ class GGenTest {
       CountDownLatch started = new CountDownLatch(1);
       var job =
           g.submit(
-              image(1).params(new Krea2ImageGenerate.Params().seed(1).steps(10)),
-              new GGenJobOptions().id("same").onProgress(p -> started.countDown()));
+              image(1, 10), new GGenJobOptions().id("same").onProgress(p -> started.countDown()));
       await(started);
       expectCode(
           GGenErrorCode.JOB_CONFLICT, () -> g.run(image(1), new GGenJobOptions().id("same")));
@@ -302,8 +303,8 @@ class GGenTest {
     try (GGen g = Support.openFake(temp)) {
       var video =
           new Ltx2VideoGenerate()
-              .inputs(new Ltx2VideoGenerate.Inputs().prompt("Steam.").width(64).height(64))
-              .params(new Ltx2VideoGenerate.Params().length(9));
+              .inputs(
+                  new Ltx2VideoGenerate.Inputs().prompt("Steam.").width(64).height(64).length(9));
       var webm = g.run(video);
       assertNotNull(webm.video());
       assertNull(webm.frames());
@@ -314,8 +315,8 @@ class GGenTest {
       assertNull(frames.video());
       assertEquals(9, frames.frames().items().size());
       assertEquals(GGenImageFormat.PNG, frames.request().formats().images());
-      assertNotNull(frames.request().params().seed());
-      assertTrue(frames.request().params().steps() > 0);
+      assertNotNull(frames.request().inputs().seed());
+      assertTrue(frames.request().inputs().steps() > 0);
 
       var frame = g.run(video.formats(GGenVideoFormats.image(GGenImageFormat.PNG, 3)));
       assertNull(frame.frames());

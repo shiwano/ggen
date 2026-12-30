@@ -124,7 +124,7 @@ struct GGEN_API FGGenOptions
 };
 
 /**
- * A job. Inputs, Params, Formats and Components are JSON objects with the keys
+ * A job. Inputs, Formats and Components are JSON objects with the keys
  * of the request JSON, empty for none. A media input is a file path. Id is the
  * job ID, a random UUID when empty.
  */
@@ -134,8 +134,8 @@ struct GGEN_API FGGenRequest
 	GENERATED_BODY()
 
 	FGGenRequest() = default;
-	explicit FGGenRequest(FString InKind, FString InInputs = FString(), FString InParams = FString())
-	    : Kind(MoveTemp(InKind)), Inputs(MoveTemp(InInputs)), Params(MoveTemp(InParams))
+	explicit FGGenRequest(FString InKind, FString InInputs = FString())
+	    : Kind(MoveTemp(InKind)), Inputs(MoveTemp(InInputs))
 	{
 	}
 
@@ -144,9 +144,6 @@ struct GGEN_API FGGenRequest
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
 	FString Inputs;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
-	FString Params;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "GGen")
 	FString Formats;

@@ -9,13 +9,13 @@ use GGen\Kinds;
 use GGen\Provision;
 use GGen\Runpod;
 
-/** @phpstan-import-type Krea2ImageGenerateParams from Kinds */
+/** @phpstan-import-type Krea2ImageGenerateInputs from Kinds */
 final class Usage
 {
-    /** @param Krea2ImageGenerateParams $params */
-    public static function run(GGen $ggen, array $params): int
+    /** @param Krea2ImageGenerateInputs $inputs */
+    public static function run(GGen $ggen, array $inputs): int
     {
-        $image = $ggen->run('krea2/image.generate', ['prompt' => 'A teapot.', 'width' => 1280, 'height' => 720], $params);
+        $image = $ggen->run('krea2/image.generate', $inputs);
         $image['image']->save('teapot.png');
         $width = $image->get('image')->width;
         foreach ($image as $output) {
@@ -28,7 +28,7 @@ final class Usage
             formats: ['audio' => 'ogg'],
         );
         $rate = $speech['audio']->sampleRate;
-        $transcript = $ggen->run('qwen3_asr/audio.transcribe', inputs: ['audios' => ['speech.wav']], params: ['language' => 'ja'])['transcript']->read();
+        $transcript = $ggen->run('qwen3_asr/audio.transcribe', inputs: ['audios' => ['speech.wav'], 'language' => 'ja'])['transcript']->read();
         foreach ($transcript->spans as $span) {
             echo $span->text, $span->end - $span->start;
         }
@@ -40,7 +40,7 @@ final class Usage
         echo \count($vector);
         foreach ($ggen->run('rf_detr/image.detect', inputs: ['images' => ['room.png']])['detections']->read()->detections as $detection) {
             echo $detection->label, $detection->score;
-            $ggen->run('sam/image.segment', inputs: ['images' => ['room.png']], params: ['box' => $detection->box]);
+            $ggen->run('sam/image.segment', inputs: ['images' => ['room.png'], 'box' => $detection->box]);
         }
         $cuts = $ggen->run('transnet2/video.shots', inputs: ['videos' => ['clip.webm']])['shots']->read();
         echo $cuts->fps;
@@ -51,7 +51,7 @@ final class Usage
         foreach ($followed->tracks as $track) {
             echo $track->id, $track->label, $track->boxes[0]->frame, $track->boxes[0]->box['x0'];
         }
-        $people = $ggen->run('rtmw/image.pose', inputs: ['images' => ['room.png']], params: ['boxes' => [['x0' => 0, 'y0' => 0, 'x1' => 8, 'y1' => 8]]]);
+        $people = $ggen->run('rtmw/image.pose', inputs: ['images' => ['room.png'], 'boxes' => [['x0' => 0, 'y0' => 0, 'x1' => 8, 'y1' => 8]]]);
         echo $people['image']->width, $people['poses']->read()->poses[0]->keypoints[0]->score;
         foreach ($ggen->run('yunet/image.detect', inputs: ['images' => ['room.png']])['faces']->read()->faces as $face) {
             echo $face->box['x0'], $face->landmarks[0]->x, $face->score;
@@ -64,14 +64,12 @@ final class Usage
         echo $moved->fps, $moved->trajectories[0]->positions[0]->x, $moved->trajectories[0]->positions[0]->visible;
         $scene = $ggen->run('depth_anything3:video/video.geometry', inputs: ['videos' => ['clip.webm']]);
         echo $scene['points']->count, $scene['cameras']->read()->cameras[0]->extrinsics[0][3] ?? 0.0;
-        $mask = $ggen->run('sam/image.segment', inputs: ['images' => ['room.png']], params: [
-            'points' => [['x' => 4, 'y' => 2, 'foreground' => false]],
-            'box' => ['x0' => 0, 'y0' => 0, 'x1' => 8, 'y1' => 8],
-        ]);
+        $mask = $ggen->run('sam/image.segment', inputs: ['images' => ['room.png'], 'points' => [['x' => 4, 'y' => 2, 'foreground' => false]],
+            'box' => ['x0' => 0, 'y0' => 0, 'x1' => 8, 'y1' => 8]]);
         $width = $mask['mask']->width;
 
         $steam = ['prompt' => 'Steam.', 'width' => 768, 'height' => 448];
-        $video = $ggen->run('ltx2/video.generate', inputs: $steam, params: ['length' => 49]);
+        $video = $ggen->run('ltx2/video.generate', inputs: [...$steam, 'length' => 49]);
         $channels = $video['video']->audio?->channels;
         $frames = $ggen->run('ltx2/video.generate', inputs: $steam, formats: ['images' => 'png']);
         $frames['frames']->items[0]->save('frame.png');

@@ -25,7 +25,6 @@
       "description": "Its center square is read, resized to 224x224."
     }
   },
-  "params": {},
   "outputs": {
     "caption": {
       "type": "caption"

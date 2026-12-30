@@ -723,7 +723,7 @@ def run_cases(args, cases):
             base_error.get("code") == "UNSUPPORTED"
             or (
                 base_error.get("code") == "INPUT_INVALID"
-                and group in ("inputs", "params")
+                and group == "inputs"
                 and key in request.get(group, {})
             )
         )

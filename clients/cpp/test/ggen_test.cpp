@@ -25,9 +25,13 @@ namespace {
 
 json image() { return {{"prompt", "A white ceramic teapot."}, {"width", 256}, {"height", 256}}; }
 
-ggen::RunOptions image_options(int seed) { return {.inputs = image(), .params = {{"seed", seed}}}; }
+ggen::RunOptions image_options(int seed) {
+  ggen::RunOptions options{.inputs = image()};
+  options.inputs["seed"] = seed;
+  return options;
+}
 
-ggen::RunOptions rain() { return {.inputs = {{"prompt", "Rain."}}, .params = {{"steps", 1000}}}; }
+ggen::RunOptions rain() { return {.inputs = {{"prompt", "Rain."}, {"steps", 1000}}}; }
 
 ggen::RunOptions speech() {
   return {.inputs = {{"prompt", "Hello."},
@@ -127,7 +131,7 @@ TEST("jobs run concurrently and report status and progress", "server") {
   std::mutex lock;
   std::vector<ggen::Progress> seen;
   auto options = image_options(1);
-  options.params["steps"] = 40;
+  options.inputs["steps"] = 40;
   options.on_progress = [&](const ggen::Progress& p) {
     std::lock_guard guard(lock);
     seen.push_back(p);
@@ -222,7 +226,7 @@ TEST("a job ID resubmitted while running is a conflict", "server") {
   support::Fake fake;
   auto g = ggen::GGen::open(fake.options());
   auto first = image_options(1);
-  first.params["steps"] = 10;
+  first.inputs["steps"] = 10;
   first.id = "same";
   auto job = g.submit("krea2/image.generate", first);
   CHECK_EQ(error_of([&] { g.submit("krea2/image.generate", first); }).code(), std::string("JOB_CONFLICT"));
@@ -297,8 +301,7 @@ TEST("a request nested beyond what the session parses fails", "server") {
 TEST("the formats of a video choose its outputs", "server") {
   support::Fake fake;
   auto g = ggen::GGen::open(fake.options());
-  ggen::RunOptions options{.inputs = {{"prompt", "Steam."}, {"width", 64}, {"height", 64}},
-                           .params = {{"length", 9}},
+  ggen::RunOptions options{.inputs = {{"prompt", "Steam."}, {"width", 64}, {"height", 64}, {"length", 9}},
                            .formats = {{"images", "png"}}};
   auto frames = g.run("ltx2/video.generate", options);
   CHECK(!frames.contains("video"));
@@ -333,7 +336,7 @@ TEST("the request of a result has the upload of each media input", "server") {
   auto references = result.request().at("inputs").at("references");
   CHECK_EQ(references.size(), std::size_t{1});
   CHECK(references[0].at("audio").at("upload").get<std::string>().starts_with("sha256:"));
-  CHECK(result.request().at("params").contains("seed"));
+  CHECK(result.request().at("inputs").contains("seed"));
 }
 
 TEST("download false fetches no weights", "server") {
@@ -512,7 +515,7 @@ TEST("a session replaced by move in its own callback ends", "server", "posix") {
   auto g = ggen::GGen::open(fake.options());
   auto old_pid = static_cast<pid_t>(g.pid());
   auto options = image_options(1);
-  options.params["steps"] = 1000;
+  options.inputs["steps"] = 1000;
   options.on_progress = [&](const ggen::Progress& p) {
     if (p.status == "running" && g.pid() == old_pid) g = ggen::GGen::open(fake.options());
   };

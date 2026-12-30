@@ -7,7 +7,6 @@ import java.util.List;
 /** A request of {@code fgt/video.inpaint}. */
 public final class FgtVideoInpaint extends GGenRequest<FgtVideoInpaint.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenVideoFormats formats;
   private Components components;
 
@@ -22,17 +21,6 @@ public final class FgtVideoInpaint extends GGenRequest<FgtVideoInpaint.Result> {
   /** Sets the inputs. */
   public FgtVideoInpaint inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public FgtVideoInpaint params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -73,13 +61,26 @@ public final class FgtVideoInpaint extends GGenRequest<FgtVideoInpaint.Result> {
         Json.convert(result.request(), FgtVideoInpaint.class));
   }
 
-  /** The inputs of {@code fgt/video.inpaint}. */
+  /** The inputs of {@code fgt/video.inpaint}; null takes the default. */
   public static final class Inputs {
+    private Integer maskGrow;
     private List<GGenVideoInput> masks;
+    private List<Integer> trackIds;
     private List<GGenVideoInput> videos;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code maskGrow}, or null. */
+    public Integer maskGrow() {
+      return maskGrow;
+    }
+
+    /** Sets {@code maskGrow}. */
+    public Inputs maskGrow(int maskGrow) {
+      this.maskGrow = maskGrow;
+      return this;
+    }
 
     /** The value of {@code masks}, or null. */
     public List<GGenVideoInput> masks() {
@@ -98,6 +99,23 @@ public final class FgtVideoInpaint extends GGenRequest<FgtVideoInpaint.Result> {
       return this;
     }
 
+    /** The value of {@code trackIds}, or null. */
+    public List<Integer> trackIds() {
+      return trackIds;
+    }
+
+    /** Sets {@code trackIds}. */
+    public Inputs trackIds(List<Integer> trackIds) {
+      this.trackIds = trackIds;
+      return this;
+    }
+
+    /** Sets {@code trackIds}. */
+    public Inputs trackIds(Integer... trackIds) {
+      this.trackIds = List.of(trackIds);
+      return this;
+    }
+
     /** The value of {@code videos}, or null. */
     public List<GGenVideoInput> videos() {
       return videos;
@@ -112,43 +130,6 @@ public final class FgtVideoInpaint extends GGenRequest<FgtVideoInpaint.Result> {
     /** Sets {@code videos}. */
     public Inputs videos(GGenVideoInput... videos) {
       this.videos = List.of(videos);
-      return this;
-    }
-  }
-
-  /** The params of {@code fgt/video.inpaint}; null takes the default. */
-  public static final class Params {
-    private Integer maskGrow;
-    private List<Integer> trackIds;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code maskGrow}, or null. */
-    public Integer maskGrow() {
-      return maskGrow;
-    }
-
-    /** Sets {@code maskGrow}. */
-    public Params maskGrow(int maskGrow) {
-      this.maskGrow = maskGrow;
-      return this;
-    }
-
-    /** The value of {@code trackIds}, or null. */
-    public List<Integer> trackIds() {
-      return trackIds;
-    }
-
-    /** Sets {@code trackIds}. */
-    public Params trackIds(List<Integer> trackIds) {
-      this.trackIds = trackIds;
-      return this;
-    }
-
-    /** Sets {@code trackIds}. */
-    public Params trackIds(Integer... trackIds) {
-      this.trackIds = List.of(trackIds);
       return this;
     }
   }

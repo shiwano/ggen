@@ -230,14 +230,12 @@ func writeKind(b *bytes.Buffer, kind, name string, s *schema) {
 	props := s.Properties
 	fmt.Fprintf(b, "\n// %s is a request of %q.\ntype %s struct {\n", name, kind, name)
 	fmt.Fprintf(b, "\tInputs %sInputs `json:\"inputs\"`\n", name)
-	fmt.Fprintf(b, "\tParams %sParams `json:\"params\"`\n", name)
 	if formats := props["formats"]; formats != nil {
 		fmt.Fprintf(b, "\tFormats %s `json:\"formats,omitzero\"`\n", formatsType(kind, formats))
 	}
 	fmt.Fprintf(b, "\tComponents %sComponents `json:\"components,omitzero\"`\n}\n", name)
 
-	writeFields(b, name+"Inputs", fmt.Sprintf("the inputs of %q", kind), props["inputs"])
-	writeFields(b, name+"Params", fmt.Sprintf("the params of %q; nil takes the default", kind), props["params"])
+	writeFields(b, name+"Inputs", fmt.Sprintf("the inputs of %q; nil takes the default", kind), props["inputs"])
 
 	fmt.Fprintf(b, "\n// %sComponents are the components of %q; nil takes the default.\ntype %sComponents struct {\n", name, kind, name)
 	for _, key := range sortedKeys(props["components"].Properties) {

@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code git/image.caption}. */
 public final class GitImageCaption extends GGenRequest<GitImageCaption.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -22,17 +21,6 @@ public final class GitImageCaption extends GGenRequest<GitImageCaption.Result> {
   /** Sets the inputs. */
   public GitImageCaption inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public GitImageCaption params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -59,7 +47,7 @@ public final class GitImageCaption extends GGenRequest<GitImageCaption.Result> {
         Json.convert(result.request(), GitImageCaption.class));
   }
 
-  /** The inputs of {@code git/image.caption}. */
+  /** The inputs of {@code git/image.caption}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> images;
 
@@ -88,13 +76,6 @@ public final class GitImageCaption extends GGenRequest<GitImageCaption.Result> {
       this.images = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code git/image.caption}; null takes the default. */
-  public static final class Params {
-
-    /** No values. */
-    public Params() {}
   }
 
   /** The components of {@code git/image.caption}; null takes the default. */

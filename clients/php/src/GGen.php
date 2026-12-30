@@ -264,7 +264,7 @@ final class GGen
     }
 
     /**
-     * Runs a job and waits for it. `inputs`, `params`, `formats` and `components` take the keys of
+     * Runs a job and waits for it. `inputs`, `formats` and `components` take the keys of
      * the request JSON; a media input is a file path. `onProgress` receives each `Progress` and
      * `onLog` each `LogRecord` while the job runs; an exception they throw cancels the job and is
      * rethrown once it ends. `id` is the job ID, a random UUID by default.
@@ -273,7 +273,6 @@ final class GGen
      *
      * @param K                                                   $kind
      * @param array<string, mixed>&KindMap[K]['inputs']             $inputs
-     * @param (array<string, mixed>&KindMap[K]['params'])|null      $params
      * @param (array<string, mixed>&KindMap[K]['formats'])|null     $formats
      * @param (array<string, mixed>&KindMap[K]['components'])|null  $components
      * @param (callable(Progress): void)|null                       $onProgress
@@ -293,7 +292,6 @@ final class GGen
     public function run(
         string $kind,
         array $inputs,
-        ?array $params = null,
         ?array $formats = null,
         ?array $components = null,
         ?string $id = null,
@@ -304,7 +302,6 @@ final class GGen
         $request = [
             'kind' => $kind,
             'inputs' => Json::object(self::mediaRefs($kind, $inputs)),
-            'params' => Json::object($params ?? []),
         ];
         if ($components !== null) {
             $request['components'] = Json::object($components);

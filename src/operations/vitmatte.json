@@ -29,9 +29,7 @@
       "minItems": 1,
       "maxItems": 1,
       "description": "A grayscale trimap at the size of `images`: 0 for background, 128 for unknown and 255 for foreground. Only unknown pixels receive predicted alpha. With `trimapRadius`, a binary mask of 0 and 255."
-    }
-  },
-  "params": {
+    },
     "trimapRadius": {
       "type": "integer",
       "required": false,

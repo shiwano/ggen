@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code minimax_h3_image/image.edit}. */
 public final class MinimaxH3ImageImageEdit extends GGenRequest<MinimaxH3ImageImageEdit.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenImageFormats formats;
   private Components components;
 
@@ -23,17 +22,6 @@ public final class MinimaxH3ImageImageEdit extends GGenRequest<MinimaxH3ImageIma
   /** Sets the inputs. */
   public MinimaxH3ImageImageEdit inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public MinimaxH3ImageImageEdit params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -71,15 +59,31 @@ public final class MinimaxH3ImageImageEdit extends GGenRequest<MinimaxH3ImageIma
         Json.convert(result.request(), MinimaxH3ImageImageEdit.class));
   }
 
-  /** The inputs of {@code minimax_h3_image/image.edit}. */
+  /** The inputs of {@code minimax_h3_image/image.edit}; null takes the default. */
   public static final class Inputs {
+    private Double cfgScale;
     private Integer height;
     private List<GGenMedia> images;
     private String prompt;
+    private String sampler;
+    private String scheduler;
+    private Long seed;
+    private Integer steps;
     private Integer width;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code cfgScale}, or null. */
+    public Double cfgScale() {
+      return cfgScale;
+    }
+
+    /** Sets {@code cfgScale}. */
+    public Inputs cfgScale(double cfgScale) {
+      this.cfgScale = cfgScale;
+      return this;
+    }
 
     /** The value of {@code height}, or null. */
     public Integer height() {
@@ -126,47 +130,13 @@ public final class MinimaxH3ImageImageEdit extends GGenRequest<MinimaxH3ImageIma
       return this;
     }
 
-    /** The value of {@code width}, or null. */
-    public Integer width() {
-      return width;
-    }
-
-    /** Sets {@code width}. */
-    public Inputs width(int width) {
-      this.width = width;
-      return this;
-    }
-  }
-
-  /** The params of {@code minimax_h3_image/image.edit}; null takes the default. */
-  public static final class Params {
-    private Double cfgScale;
-    private String sampler;
-    private String scheduler;
-    private Long seed;
-    private Integer steps;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code cfgScale}, or null. */
-    public Double cfgScale() {
-      return cfgScale;
-    }
-
-    /** Sets {@code cfgScale}. */
-    public Params cfgScale(double cfgScale) {
-      this.cfgScale = cfgScale;
-      return this;
-    }
-
     /** The value of {@code sampler}, or null. */
     public String sampler() {
       return sampler;
     }
 
     /** Sets {@code sampler}. */
-    public Params sampler(String sampler) {
+    public Inputs sampler(String sampler) {
       this.sampler = sampler;
       return this;
     }
@@ -177,7 +147,7 @@ public final class MinimaxH3ImageImageEdit extends GGenRequest<MinimaxH3ImageIma
     }
 
     /** Sets {@code scheduler}. */
-    public Params scheduler(String scheduler) {
+    public Inputs scheduler(String scheduler) {
       this.scheduler = scheduler;
       return this;
     }
@@ -188,7 +158,7 @@ public final class MinimaxH3ImageImageEdit extends GGenRequest<MinimaxH3ImageIma
     }
 
     /** Sets {@code seed}. */
-    public Params seed(long seed) {
+    public Inputs seed(long seed) {
       this.seed = seed;
       return this;
     }
@@ -199,8 +169,19 @@ public final class MinimaxH3ImageImageEdit extends GGenRequest<MinimaxH3ImageIma
     }
 
     /** Sets {@code steps}. */
-    public Params steps(int steps) {
+    public Inputs steps(int steps) {
       this.steps = steps;
+      return this;
+    }
+
+    /** The value of {@code width}, or null. */
+    public Integer width() {
+      return width;
+    }
+
+    /** Sets {@code width}. */
+    public Inputs width(int width) {
+      this.width = width;
       return this;
     }
   }

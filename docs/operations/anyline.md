@@ -36,14 +36,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description                                          |
-| -------- | --------- | -------- | ------- | ----------- | ---------------------------------------------------- |
-| `images` | `image[]` | yes      |         | 1 items     | The lines are returned in grayscale, white on black. |
-
-### Params
-
 | Name         | Type      | Required | Default | Constraints  | Description                                                                                                                                     |
 | ------------ | --------- | -------- | ------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `images`     | `image[]` | yes      |         | 1 items      | The lines are returned in grayscale, white on black.                                                                                            |
 | `inputSize`  | `integer` |          | `1280`  | 64–1280      | The shorter edge of the output. The image is resized to it, up or down, keeping its aspect ratio; the longer edge must not exceed 16384 pixels. |
 | `lowerBound` | `integer` |          | `0`     | 0–255        | Fine lines fainter than this are removed. The bolder lines blended with them are not filtered.                                                  |
 | `minSize`    | `integer` |          | `12`    | 0–2147483647 | Fine lines of fewer connected pixels are removed.                                                                                               |

@@ -25,7 +25,6 @@
       "description": "An anime image of at most 4096 pixels per edge. Upscaled by the scale of `model`, 2× by default."
     }
   },
-  "params": {},
   "outputs": {
     "image": {
       "type": "image"

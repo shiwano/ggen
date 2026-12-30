@@ -190,7 +190,7 @@ public sealed partial record GGenMedia
 /// <summary>An input file placed at a frame.</summary>
 public sealed partial record GGenGuideMedia
 {
-    /// <summary>Must be less than the frame count: <c>params.length</c> rounded up to 5 + 17n.</summary>
+    /// <summary>Must be less than the frame count: <c>inputs.length</c> rounded up to 5 + 17n.</summary>
     public int Frame { get; set; }
 
     /// <summary>A file, made absolute against the current directory when the request is written.</summary>
@@ -870,8 +870,6 @@ public sealed class AceStepAudioGenerate : GGenRequest<AceStepAudioGenerateResul
 {
     public AceStepAudioGenerateInputs Inputs { get; set; } = new();
 
-    public AceStepAudioGenerateParams Params { get; set; } = new();
-
     public GGenAudioFormats Formats { get; set; } = new();
 
     public AceStepAudioGenerateComponents Components { get; set; } = new();
@@ -882,8 +880,6 @@ public sealed class AceStepAudioGenerate : GGenRequest<AceStepAudioGenerateResul
         w.WriteString("kind", "ace_step/audio.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -900,7 +896,6 @@ public sealed class AceStepAudioGenerate : GGenRequest<AceStepAudioGenerateResul
     internal static AceStepAudioGenerate Read(JsonElement e) => new()
     {
         Inputs = AceStepAudioGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = AceStepAudioGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
         Components = AceStepAudioGenerateComponents.Read(Json.Get(e, "components")),
     };
@@ -910,40 +905,8 @@ public sealed class AceStepAudioGenerate : GGenRequest<AceStepAudioGenerateResul
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>ace_step/audio.generate</c>.</summary>
+/// <summary>The inputs of <c>ace_step/audio.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class AceStepAudioGenerateInputs
-{
-    public string? Lyrics { get; set; }
-
-    public string? NegativePrompt { get; set; }
-
-    public string Prompt { get; set; } = "";
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        if (Lyrics != null)
-        {
-            w.WriteString("lyrics", Lyrics);
-        }
-        if (NegativePrompt != null)
-        {
-            w.WriteString("negativePrompt", NegativePrompt);
-        }
-        w.WriteString("prompt", Prompt);
-        w.WriteEndObject();
-    }
-
-    internal static AceStepAudioGenerateInputs Read(JsonElement e) => new()
-    {
-        Lyrics = Json.OptString(e, "lyrics"),
-        NegativePrompt = Json.OptString(e, "negativePrompt"),
-        Prompt = Json.String(e, "prompt"),
-    };
-}
-
-/// <summary>The params of <c>ace_step/audio.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class AceStepAudioGenerateParams
 {
     public int? Bpm { get; set; }
 
@@ -964,6 +927,12 @@ public sealed class AceStepAudioGenerateParams
     public int? LmTopK { get; set; }
 
     public double? LmTopP { get; set; }
+
+    public string? Lyrics { get; set; }
+
+    public string? NegativePrompt { get; set; }
+
+    public string Prompt { get; set; } = "";
 
     public string? Sampler { get; set; }
 
@@ -1020,6 +989,15 @@ public sealed class AceStepAudioGenerateParams
         {
             w.WriteNumber("lmTopP", LmTopP.Value);
         }
+        if (Lyrics != null)
+        {
+            w.WriteString("lyrics", Lyrics);
+        }
+        if (NegativePrompt != null)
+        {
+            w.WriteString("negativePrompt", NegativePrompt);
+        }
+        w.WriteString("prompt", Prompt);
         if (Sampler != null)
         {
             w.WriteString("sampler", Sampler);
@@ -1047,7 +1025,7 @@ public sealed class AceStepAudioGenerateParams
         w.WriteEndObject();
     }
 
-    internal static AceStepAudioGenerateParams Read(JsonElement e) => new()
+    internal static AceStepAudioGenerateInputs Read(JsonElement e) => new()
     {
         Bpm = Json.OptInt(e, "bpm"),
         CfgScale = Json.OptDouble(e, "cfgScale"),
@@ -1059,6 +1037,9 @@ public sealed class AceStepAudioGenerateParams
         LmTemperature = Json.OptDouble(e, "lmTemperature"),
         LmTopK = Json.OptInt(e, "lmTopK"),
         LmTopP = Json.OptDouble(e, "lmTopP"),
+        Lyrics = Json.OptString(e, "lyrics"),
+        NegativePrompt = Json.OptString(e, "negativePrompt"),
+        Prompt = Json.String(e, "prompt"),
         Sampler = Json.OptString(e, "sampler"),
         Seed = Json.OptLong(e, "seed"),
         Shift = Json.OptDouble(e, "shift"),
@@ -1112,8 +1093,6 @@ public sealed class AnimaImageGenerate : GGenRequest<AnimaImageGenerateResult>
 {
     public AnimaImageGenerateInputs Inputs { get; set; } = new();
 
-    public AnimaImageGenerateParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public AnimaImageGenerateComponents Components { get; set; } = new();
@@ -1124,8 +1103,6 @@ public sealed class AnimaImageGenerate : GGenRequest<AnimaImageGenerateResult>
         w.WriteString("kind", "anima/image.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -1142,7 +1119,6 @@ public sealed class AnimaImageGenerate : GGenRequest<AnimaImageGenerateResult>
     internal static AnimaImageGenerate Read(JsonElement e) => new()
     {
         Inputs = AnimaImageGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = AnimaImageGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = AnimaImageGenerateComponents.Read(Json.Get(e, "components")),
     };
@@ -1152,45 +1128,18 @@ public sealed class AnimaImageGenerate : GGenRequest<AnimaImageGenerateResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>anima/image.generate</c>.</summary>
+/// <summary>The inputs of <c>anima/image.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class AnimaImageGenerateInputs
 {
+    public double? CfgScale { get; set; }
+
+    public double? Eta { get; set; }
+
     public int Height { get; set; }
 
     public string? NegativePrompt { get; set; }
 
     public string Prompt { get; set; } = "";
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteNumber("height", Height);
-        if (NegativePrompt != null)
-        {
-            w.WriteString("negativePrompt", NegativePrompt);
-        }
-        w.WriteString("prompt", Prompt);
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static AnimaImageGenerateInputs Read(JsonElement e) => new()
-    {
-        Height = Json.Int(e, "height"),
-        NegativePrompt = Json.OptString(e, "negativePrompt"),
-        Prompt = Json.String(e, "prompt"),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>anima/image.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class AnimaImageGenerateParams
-{
-    public double? CfgScale { get; set; }
-
-    public double? Eta { get; set; }
 
     public string? Sampler { get; set; }
 
@@ -1201,6 +1150,8 @@ public sealed class AnimaImageGenerateParams
     public double? Shift { get; set; }
 
     public int? Steps { get; set; }
+
+    public int Width { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -1213,6 +1164,12 @@ public sealed class AnimaImageGenerateParams
         {
             w.WriteNumber("eta", Eta.Value);
         }
+        w.WriteNumber("height", Height);
+        if (NegativePrompt != null)
+        {
+            w.WriteString("negativePrompt", NegativePrompt);
+        }
+        w.WriteString("prompt", Prompt);
         if (Sampler != null)
         {
             w.WriteString("sampler", Sampler);
@@ -1233,18 +1190,23 @@ public sealed class AnimaImageGenerateParams
         {
             w.WriteNumber("steps", Steps.Value);
         }
+        w.WriteNumber("width", Width);
         w.WriteEndObject();
     }
 
-    internal static AnimaImageGenerateParams Read(JsonElement e) => new()
+    internal static AnimaImageGenerateInputs Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Eta = Json.OptDouble(e, "eta"),
+        Height = Json.Int(e, "height"),
+        NegativePrompt = Json.OptString(e, "negativePrompt"),
+        Prompt = Json.String(e, "prompt"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
+        Width = Json.Int(e, "width"),
     };
 }
 
@@ -1308,8 +1270,6 @@ public sealed class AnylineImageLineart : GGenRequest<AnylineImageLineartResult>
 {
     public AnylineImageLineartInputs Inputs { get; set; } = new();
 
-    public AnylineImageLineartParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public AnylineImageLineartComponents Components { get; set; } = new();
@@ -1320,8 +1280,6 @@ public sealed class AnylineImageLineart : GGenRequest<AnylineImageLineartResult>
         w.WriteString("kind", "anyline/image.lineart");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -1338,7 +1296,6 @@ public sealed class AnylineImageLineart : GGenRequest<AnylineImageLineartResult>
     internal static AnylineImageLineart Read(JsonElement e) => new()
     {
         Inputs = AnylineImageLineartInputs.Read(Json.Get(e, "inputs")),
-        Params = AnylineImageLineartParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = AnylineImageLineartComponents.Read(Json.Get(e, "components")),
     };
@@ -1348,27 +1305,11 @@ public sealed class AnylineImageLineart : GGenRequest<AnylineImageLineartResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>anyline/image.lineart</c>.</summary>
+/// <summary>The inputs of <c>anyline/image.lineart</c>; <c>null</c> takes the default.</summary>
 public sealed class AnylineImageLineartInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
 
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static AnylineImageLineartInputs Read(JsonElement e) => new()
-    {
-        Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>anyline/image.lineart</c>; <c>null</c> takes the default.</summary>
-public sealed class AnylineImageLineartParams
-{
     public int? InputSize { get; set; }
 
     public int? LowerBound { get; set; }
@@ -1380,6 +1321,7 @@ public sealed class AnylineImageLineartParams
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
         if (InputSize != null)
         {
             w.WriteNumber("inputSize", InputSize.Value);
@@ -1399,8 +1341,9 @@ public sealed class AnylineImageLineartParams
         w.WriteEndObject();
     }
 
-    internal static AnylineImageLineartParams Read(JsonElement e) => new()
+    internal static AnylineImageLineartInputs Read(JsonElement e) => new()
     {
+        Images = Json.List(e, "images", GGenMedia.Read),
         InputSize = Json.OptInt(e, "inputSize"),
         LowerBound = Json.OptInt(e, "lowerBound"),
         MinSize = Json.OptInt(e, "minSize"),
@@ -1452,8 +1395,6 @@ public sealed class BeatThisAudioBeats : GGenRequest<BeatThisAudioBeatsResult>
 {
     public BeatThisAudioBeatsInputs Inputs { get; set; } = new();
 
-    public BeatThisAudioBeatsParams Params { get; set; } = new();
-
     public GGenBeatsFormats Formats { get; set; } = new();
 
     public BeatThisAudioBeatsComponents Components { get; set; } = new();
@@ -1464,8 +1405,6 @@ public sealed class BeatThisAudioBeats : GGenRequest<BeatThisAudioBeatsResult>
         w.WriteString("kind", "beat_this/audio.beats");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -1482,7 +1421,6 @@ public sealed class BeatThisAudioBeats : GGenRequest<BeatThisAudioBeatsResult>
     internal static BeatThisAudioBeats Read(JsonElement e) => new()
     {
         Inputs = BeatThisAudioBeatsInputs.Read(Json.Get(e, "inputs")),
-        Params = BeatThisAudioBeatsParams.Read(Json.Get(e, "params")),
         Formats = GGenBeatsFormats.Read(Json.Get(e, "formats")),
         Components = BeatThisAudioBeatsComponents.Read(Json.Get(e, "components")),
     };
@@ -1492,7 +1430,7 @@ public sealed class BeatThisAudioBeats : GGenRequest<BeatThisAudioBeatsResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>beat_this/audio.beats</c>.</summary>
+/// <summary>The inputs of <c>beat_this/audio.beats</c>; <c>null</c> takes the default.</summary>
 public sealed class BeatThisAudioBeatsInputs
 {
     public List<GGenMedia> Audios { get; set; } = [];
@@ -1507,20 +1445,6 @@ public sealed class BeatThisAudioBeatsInputs
     internal static BeatThisAudioBeatsInputs Read(JsonElement e) => new()
     {
         Audios = Json.List(e, "audios", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>beat_this/audio.beats</c>; <c>null</c> takes the default.</summary>
-public sealed class BeatThisAudioBeatsParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static BeatThisAudioBeatsParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -1568,8 +1492,6 @@ public sealed class Ben2ImageMatte : GGenRequest<Ben2ImageMatteResult>
 {
     public Ben2ImageMatteInputs Inputs { get; set; } = new();
 
-    public Ben2ImageMatteParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public Ben2ImageMatteComponents Components { get; set; } = new();
@@ -1580,8 +1502,6 @@ public sealed class Ben2ImageMatte : GGenRequest<Ben2ImageMatteResult>
         w.WriteString("kind", "ben2/image.matte");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -1598,7 +1518,6 @@ public sealed class Ben2ImageMatte : GGenRequest<Ben2ImageMatteResult>
     internal static Ben2ImageMatte Read(JsonElement e) => new()
     {
         Inputs = Ben2ImageMatteInputs.Read(Json.Get(e, "inputs")),
-        Params = Ben2ImageMatteParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = Ben2ImageMatteComponents.Read(Json.Get(e, "components")),
     };
@@ -1609,27 +1528,11 @@ public sealed class Ben2ImageMatte : GGenRequest<Ben2ImageMatteResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>ben2/image.matte</c>.</summary>
+/// <summary>The inputs of <c>ben2/image.matte</c>; <c>null</c> takes the default.</summary>
 public sealed class Ben2ImageMatteInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
 
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static Ben2ImageMatteInputs Read(JsonElement e) => new()
-    {
-        Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>ben2/image.matte</c>; <c>null</c> takes the default.</summary>
-public sealed class Ben2ImageMatteParams
-{
     public int? InputSize { get; set; }
 
     public bool? RefineForeground { get; set; }
@@ -1637,6 +1540,7 @@ public sealed class Ben2ImageMatteParams
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
         if (InputSize != null)
         {
             w.WriteNumber("inputSize", InputSize.Value);
@@ -1648,8 +1552,9 @@ public sealed class Ben2ImageMatteParams
         w.WriteEndObject();
     }
 
-    internal static Ben2ImageMatteParams Read(JsonElement e) => new()
+    internal static Ben2ImageMatteInputs Read(JsonElement e) => new()
     {
+        Images = Json.List(e, "images", GGenMedia.Read),
         InputSize = Json.OptInt(e, "inputSize"),
         RefineForeground = Json.OptBool(e, "refineForeground"),
     };
@@ -1702,8 +1607,6 @@ public sealed class BirefnetImageMatte : GGenRequest<BirefnetImageMatteResult>
 {
     public BirefnetImageMatteInputs Inputs { get; set; } = new();
 
-    public BirefnetImageMatteParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public BirefnetImageMatteComponents Components { get; set; } = new();
@@ -1714,8 +1617,6 @@ public sealed class BirefnetImageMatte : GGenRequest<BirefnetImageMatteResult>
         w.WriteString("kind", "birefnet/image.matte");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -1732,7 +1633,6 @@ public sealed class BirefnetImageMatte : GGenRequest<BirefnetImageMatteResult>
     internal static BirefnetImageMatte Read(JsonElement e) => new()
     {
         Inputs = BirefnetImageMatteInputs.Read(Json.Get(e, "inputs")),
-        Params = BirefnetImageMatteParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = BirefnetImageMatteComponents.Read(Json.Get(e, "components")),
     };
@@ -1743,32 +1643,17 @@ public sealed class BirefnetImageMatte : GGenRequest<BirefnetImageMatteResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>birefnet/image.matte</c>.</summary>
+/// <summary>The inputs of <c>birefnet/image.matte</c>; <c>null</c> takes the default.</summary>
 public sealed class BirefnetImageMatteInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
 
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static BirefnetImageMatteInputs Read(JsonElement e) => new()
-    {
-        Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>birefnet/image.matte</c>; <c>null</c> takes the default.</summary>
-public sealed class BirefnetImageMatteParams
-{
     public int? InputSize { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
         if (InputSize != null)
         {
             w.WriteNumber("inputSize", InputSize.Value);
@@ -1776,8 +1661,9 @@ public sealed class BirefnetImageMatteParams
         w.WriteEndObject();
     }
 
-    internal static BirefnetImageMatteParams Read(JsonElement e) => new()
+    internal static BirefnetImageMatteInputs Read(JsonElement e) => new()
     {
+        Images = Json.List(e, "images", GGenMedia.Read),
         InputSize = Json.OptInt(e, "inputSize"),
     };
 }
@@ -1829,8 +1715,6 @@ public sealed class BirefnetMattingImageMatte : GGenRequest<BirefnetMattingImage
 {
     public BirefnetMattingImageMatteInputs Inputs { get; set; } = new();
 
-    public BirefnetMattingImageMatteParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public BirefnetMattingImageMatteComponents Components { get; set; } = new();
@@ -1841,8 +1725,6 @@ public sealed class BirefnetMattingImageMatte : GGenRequest<BirefnetMattingImage
         w.WriteString("kind", "birefnet:matting/image.matte");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -1859,7 +1741,6 @@ public sealed class BirefnetMattingImageMatte : GGenRequest<BirefnetMattingImage
     internal static BirefnetMattingImageMatte Read(JsonElement e) => new()
     {
         Inputs = BirefnetMattingImageMatteInputs.Read(Json.Get(e, "inputs")),
-        Params = BirefnetMattingImageMatteParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = BirefnetMattingImageMatteComponents.Read(Json.Get(e, "components")),
     };
@@ -1870,32 +1751,17 @@ public sealed class BirefnetMattingImageMatte : GGenRequest<BirefnetMattingImage
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>birefnet:matting/image.matte</c>.</summary>
+/// <summary>The inputs of <c>birefnet:matting/image.matte</c>; <c>null</c> takes the default.</summary>
 public sealed class BirefnetMattingImageMatteInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
 
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static BirefnetMattingImageMatteInputs Read(JsonElement e) => new()
-    {
-        Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>birefnet:matting/image.matte</c>; <c>null</c> takes the default.</summary>
-public sealed class BirefnetMattingImageMatteParams
-{
     public int? InputSize { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
         if (InputSize != null)
         {
             w.WriteNumber("inputSize", InputSize.Value);
@@ -1903,8 +1769,9 @@ public sealed class BirefnetMattingImageMatteParams
         w.WriteEndObject();
     }
 
-    internal static BirefnetMattingImageMatteParams Read(JsonElement e) => new()
+    internal static BirefnetMattingImageMatteInputs Read(JsonElement e) => new()
     {
+        Images = Json.List(e, "images", GGenMedia.Read),
         InputSize = Json.OptInt(e, "inputSize"),
     };
 }
@@ -1956,8 +1823,6 @@ public sealed class BsRoformerAudioSeparate : GGenRequest<BsRoformerAudioSeparat
 {
     public BsRoformerAudioSeparateInputs Inputs { get; set; } = new();
 
-    public BsRoformerAudioSeparateParams Params { get; set; } = new();
-
     public GGenAudioFormats Formats { get; set; } = new();
 
     public BsRoformerAudioSeparateComponents Components { get; set; } = new();
@@ -1968,8 +1833,6 @@ public sealed class BsRoformerAudioSeparate : GGenRequest<BsRoformerAudioSeparat
         w.WriteString("kind", "bs_roformer/audio.separate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -1986,7 +1849,6 @@ public sealed class BsRoformerAudioSeparate : GGenRequest<BsRoformerAudioSeparat
     internal static BsRoformerAudioSeparate Read(JsonElement e) => new()
     {
         Inputs = BsRoformerAudioSeparateInputs.Read(Json.Get(e, "inputs")),
-        Params = BsRoformerAudioSeparateParams.Read(Json.Get(e, "params")),
         Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
         Components = BsRoformerAudioSeparateComponents.Read(Json.Get(e, "components")),
     };
@@ -1997,7 +1859,7 @@ public sealed class BsRoformerAudioSeparate : GGenRequest<BsRoformerAudioSeparat
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>bs_roformer/audio.separate</c>.</summary>
+/// <summary>The inputs of <c>bs_roformer/audio.separate</c>; <c>null</c> takes the default.</summary>
 public sealed class BsRoformerAudioSeparateInputs
 {
     public List<GGenMedia> Audios { get; set; } = [];
@@ -2012,20 +1874,6 @@ public sealed class BsRoformerAudioSeparateInputs
     internal static BsRoformerAudioSeparateInputs Read(JsonElement e) => new()
     {
         Audios = Json.List(e, "audios", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>bs_roformer/audio.separate</c>; <c>null</c> takes the default.</summary>
-public sealed class BsRoformerAudioSeparateParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static BsRoformerAudioSeparateParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -2076,8 +1924,6 @@ public sealed class CohereAsr2AudioTranscribe : GGenRequest<CohereAsr2AudioTrans
 {
     public CohereAsr2AudioTranscribeInputs Inputs { get; set; } = new();
 
-    public CohereAsr2AudioTranscribeParams Params { get; set; } = new();
-
     public GGenTranscriptFormats Formats { get; set; } = new();
 
     public CohereAsr2AudioTranscribeComponents Components { get; set; } = new();
@@ -2088,8 +1934,6 @@ public sealed class CohereAsr2AudioTranscribe : GGenRequest<CohereAsr2AudioTrans
         w.WriteString("kind", "cohere_asr2/audio.transcribe");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -2106,7 +1950,6 @@ public sealed class CohereAsr2AudioTranscribe : GGenRequest<CohereAsr2AudioTrans
     internal static CohereAsr2AudioTranscribe Read(JsonElement e) => new()
     {
         Inputs = CohereAsr2AudioTranscribeInputs.Read(Json.Get(e, "inputs")),
-        Params = CohereAsr2AudioTranscribeParams.Read(Json.Get(e, "params")),
         Formats = GGenTranscriptFormats.Read(Json.Get(e, "formats")),
         Components = CohereAsr2AudioTranscribeComponents.Read(Json.Get(e, "components")),
     };
@@ -2116,27 +1959,11 @@ public sealed class CohereAsr2AudioTranscribe : GGenRequest<CohereAsr2AudioTrans
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>cohere_asr2/audio.transcribe</c>.</summary>
+/// <summary>The inputs of <c>cohere_asr2/audio.transcribe</c>; <c>null</c> takes the default.</summary>
 public sealed class CohereAsr2AudioTranscribeInputs
 {
     public List<GGenMedia> Audios { get; set; } = [];
 
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "audios", Audios, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static CohereAsr2AudioTranscribeInputs Read(JsonElement e) => new()
-    {
-        Audios = Json.List(e, "audios", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>cohere_asr2/audio.transcribe</c>; <c>null</c> takes the default.</summary>
-public sealed class CohereAsr2AudioTranscribeParams
-{
     public string? Language { get; set; }
 
     public int? MaxTokens { get; set; }
@@ -2150,6 +1977,7 @@ public sealed class CohereAsr2AudioTranscribeParams
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        Json.List(w, "audios", Audios, (w, x) => x.Write(w));
         if (Language != null)
         {
             w.WriteString("language", Language);
@@ -2173,8 +2001,9 @@ public sealed class CohereAsr2AudioTranscribeParams
         w.WriteEndObject();
     }
 
-    internal static CohereAsr2AudioTranscribeParams Read(JsonElement e) => new()
+    internal static CohereAsr2AudioTranscribeInputs Read(JsonElement e) => new()
     {
+        Audios = Json.List(e, "audios", GGenMedia.Read),
         Language = Json.OptString(e, "language"),
         MaxTokens = Json.OptInt(e, "maxTokens"),
         NumBeams = Json.OptInt(e, "numBeams"),
@@ -2227,8 +2056,6 @@ public sealed class Cotracker3VideoTrack : GGenRequest<Cotracker3VideoTrackResul
 {
     public Cotracker3VideoTrackInputs Inputs { get; set; } = new();
 
-    public Cotracker3VideoTrackParams Params { get; set; } = new();
-
     public GGenTrajectoriesFormats Formats { get; set; } = new();
 
     public Cotracker3VideoTrackComponents Components { get; set; } = new();
@@ -2239,8 +2066,6 @@ public sealed class Cotracker3VideoTrack : GGenRequest<Cotracker3VideoTrackResul
         w.WriteString("kind", "cotracker3/video.track");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -2257,7 +2082,6 @@ public sealed class Cotracker3VideoTrack : GGenRequest<Cotracker3VideoTrackResul
     internal static Cotracker3VideoTrack Read(JsonElement e) => new()
     {
         Inputs = Cotracker3VideoTrackInputs.Read(Json.Get(e, "inputs")),
-        Params = Cotracker3VideoTrackParams.Read(Json.Get(e, "params")),
         Formats = GGenTrajectoriesFormats.Read(Json.Get(e, "formats")),
         Components = Cotracker3VideoTrackComponents.Read(Json.Get(e, "components")),
     };
@@ -2267,7 +2091,7 @@ public sealed class Cotracker3VideoTrack : GGenRequest<Cotracker3VideoTrackResul
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>cotracker3/video.track</c>.</summary>
+/// <summary>The inputs of <c>cotracker3/video.track</c>; <c>null</c> takes the default.</summary>
 public sealed class Cotracker3VideoTrackInputs
 {
     public List<GGenPoint> Points { get; set; } = [];
@@ -2286,20 +2110,6 @@ public sealed class Cotracker3VideoTrackInputs
     {
         Points = Json.List(e, "points", GGenPoint.Read),
         Videos = Json.List(e, "videos", GGenVideoInput.Read),
-    };
-}
-
-/// <summary>The params of <c>cotracker3/video.track</c>; <c>null</c> takes the default.</summary>
-public sealed class Cotracker3VideoTrackParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static Cotracker3VideoTrackParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -2347,8 +2157,6 @@ public sealed class DdcolorImageColorize : GGenRequest<DdcolorImageColorizeResul
 {
     public DdcolorImageColorizeInputs Inputs { get; set; } = new();
 
-    public DdcolorImageColorizeParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public DdcolorImageColorizeComponents Components { get; set; } = new();
@@ -2359,8 +2167,6 @@ public sealed class DdcolorImageColorize : GGenRequest<DdcolorImageColorizeResul
         w.WriteString("kind", "ddcolor/image.colorize");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -2377,7 +2183,6 @@ public sealed class DdcolorImageColorize : GGenRequest<DdcolorImageColorizeResul
     internal static DdcolorImageColorize Read(JsonElement e) => new()
     {
         Inputs = DdcolorImageColorizeInputs.Read(Json.Get(e, "inputs")),
-        Params = DdcolorImageColorizeParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = DdcolorImageColorizeComponents.Read(Json.Get(e, "components")),
     };
@@ -2387,7 +2192,7 @@ public sealed class DdcolorImageColorize : GGenRequest<DdcolorImageColorizeResul
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>ddcolor/image.colorize</c>.</summary>
+/// <summary>The inputs of <c>ddcolor/image.colorize</c>; <c>null</c> takes the default.</summary>
 public sealed class DdcolorImageColorizeInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
@@ -2402,20 +2207,6 @@ public sealed class DdcolorImageColorizeInputs
     internal static DdcolorImageColorizeInputs Read(JsonElement e) => new()
     {
         Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>ddcolor/image.colorize</c>; <c>null</c> takes the default.</summary>
-public sealed class DdcolorImageColorizeParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static DdcolorImageColorizeParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -2463,8 +2254,6 @@ public sealed class DepthAnything3ImageGeometry : GGenRequest<DepthAnything3Imag
 {
     public DepthAnything3ImageGeometryInputs Inputs { get; set; } = new();
 
-    public DepthAnything3ImageGeometryParams Params { get; set; } = new();
-
     public GGenRasterFormats Formats { get; set; } = new();
 
     public DepthAnything3ImageGeometryComponents Components { get; set; } = new();
@@ -2475,8 +2264,6 @@ public sealed class DepthAnything3ImageGeometry : GGenRequest<DepthAnything3Imag
         w.WriteString("kind", "depth_anything3/image.geometry");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -2493,7 +2280,6 @@ public sealed class DepthAnything3ImageGeometry : GGenRequest<DepthAnything3Imag
     internal static DepthAnything3ImageGeometry Read(JsonElement e) => new()
     {
         Inputs = DepthAnything3ImageGeometryInputs.Read(Json.Get(e, "inputs")),
-        Params = DepthAnything3ImageGeometryParams.Read(Json.Get(e, "params")),
         Formats = GGenRasterFormats.Read(Json.Get(e, "formats")),
         Components = DepthAnything3ImageGeometryComponents.Read(Json.Get(e, "components")),
     };
@@ -2506,32 +2292,17 @@ public sealed class DepthAnything3ImageGeometry : GGenRequest<DepthAnything3Imag
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>depth_anything3/image.geometry</c>.</summary>
+/// <summary>The inputs of <c>depth_anything3/image.geometry</c>; <c>null</c> takes the default.</summary>
 public sealed class DepthAnything3ImageGeometryInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
 
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static DepthAnything3ImageGeometryInputs Read(JsonElement e) => new()
-    {
-        Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>depth_anything3/image.geometry</c>; <c>null</c> takes the default.</summary>
-public sealed class DepthAnything3ImageGeometryParams
-{
     public int? InputSize { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
         if (InputSize != null)
         {
             w.WriteNumber("inputSize", InputSize.Value);
@@ -2539,8 +2310,9 @@ public sealed class DepthAnything3ImageGeometryParams
         w.WriteEndObject();
     }
 
-    internal static DepthAnything3ImageGeometryParams Read(JsonElement e) => new()
+    internal static DepthAnything3ImageGeometryInputs Read(JsonElement e) => new()
     {
+        Images = Json.List(e, "images", GGenMedia.Read),
         InputSize = Json.OptInt(e, "inputSize"),
     };
 }
@@ -2598,8 +2370,6 @@ public sealed class DepthAnything3VideoVideoGeometry : GGenRequest<DepthAnything
 {
     public DepthAnything3VideoVideoGeometryInputs Inputs { get; set; } = new();
 
-    public DepthAnything3VideoVideoGeometryParams Params { get; set; } = new();
-
     public GGenRasterFormats Formats { get; set; } = new();
 
     public DepthAnything3VideoVideoGeometryComponents Components { get; set; } = new();
@@ -2610,8 +2380,6 @@ public sealed class DepthAnything3VideoVideoGeometry : GGenRequest<DepthAnything
         w.WriteString("kind", "depth_anything3:video/video.geometry");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -2628,7 +2396,6 @@ public sealed class DepthAnything3VideoVideoGeometry : GGenRequest<DepthAnything
     internal static DepthAnything3VideoVideoGeometry Read(JsonElement e) => new()
     {
         Inputs = DepthAnything3VideoVideoGeometryInputs.Read(Json.Get(e, "inputs")),
-        Params = DepthAnything3VideoVideoGeometryParams.Read(Json.Get(e, "params")),
         Formats = GGenRasterFormats.Read(Json.Get(e, "formats")),
         Components = DepthAnything3VideoVideoGeometryComponents.Read(Json.Get(e, "components")),
     };
@@ -2640,28 +2407,12 @@ public sealed class DepthAnything3VideoVideoGeometry : GGenRequest<DepthAnything
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>depth_anything3:video/video.geometry</c>.</summary>
+/// <summary>The inputs of <c>depth_anything3:video/video.geometry</c>; <c>null</c> takes the default.</summary>
 public sealed class DepthAnything3VideoVideoGeometryInputs
 {
-    public List<GGenVideoInput> Videos { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static DepthAnything3VideoVideoGeometryInputs Read(JsonElement e) => new()
-    {
-        Videos = Json.List(e, "videos", GGenVideoInput.Read),
-    };
-}
-
-/// <summary>The params of <c>depth_anything3:video/video.geometry</c>; <c>null</c> takes the default.</summary>
-public sealed class DepthAnything3VideoVideoGeometryParams
-{
     public int? InputSize { get; set; }
+
+    public List<GGenVideoInput> Videos { get; set; } = [];
 
     public int? Window { get; set; }
 
@@ -2672,6 +2423,7 @@ public sealed class DepthAnything3VideoVideoGeometryParams
         {
             w.WriteNumber("inputSize", InputSize.Value);
         }
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
         if (Window != null)
         {
             w.WriteNumber("window", Window.Value);
@@ -2679,9 +2431,10 @@ public sealed class DepthAnything3VideoVideoGeometryParams
         w.WriteEndObject();
     }
 
-    internal static DepthAnything3VideoVideoGeometryParams Read(JsonElement e) => new()
+    internal static DepthAnything3VideoVideoGeometryInputs Read(JsonElement e) => new()
     {
         InputSize = Json.OptInt(e, "inputSize"),
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
         Window = Json.OptInt(e, "window"),
     };
 }
@@ -2736,8 +2489,6 @@ public sealed class Dinov2ImageEmbed : GGenRequest<Dinov2ImageEmbedResult>
 {
     public Dinov2ImageEmbedInputs Inputs { get; set; } = new();
 
-    public Dinov2ImageEmbedParams Params { get; set; } = new();
-
     public GGenEmbeddingFormats Formats { get; set; } = new();
 
     public Dinov2ImageEmbedComponents Components { get; set; } = new();
@@ -2748,8 +2499,6 @@ public sealed class Dinov2ImageEmbed : GGenRequest<Dinov2ImageEmbedResult>
         w.WriteString("kind", "dinov2/image.embed");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -2766,7 +2515,6 @@ public sealed class Dinov2ImageEmbed : GGenRequest<Dinov2ImageEmbedResult>
     internal static Dinov2ImageEmbed Read(JsonElement e) => new()
     {
         Inputs = Dinov2ImageEmbedInputs.Read(Json.Get(e, "inputs")),
-        Params = Dinov2ImageEmbedParams.Read(Json.Get(e, "params")),
         Formats = GGenEmbeddingFormats.Read(Json.Get(e, "formats")),
         Components = Dinov2ImageEmbedComponents.Read(Json.Get(e, "components")),
     };
@@ -2776,7 +2524,7 @@ public sealed class Dinov2ImageEmbed : GGenRequest<Dinov2ImageEmbedResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>dinov2/image.embed</c>.</summary>
+/// <summary>The inputs of <c>dinov2/image.embed</c>; <c>null</c> takes the default.</summary>
 public sealed class Dinov2ImageEmbedInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
@@ -2791,20 +2539,6 @@ public sealed class Dinov2ImageEmbedInputs
     internal static Dinov2ImageEmbedInputs Read(JsonElement e) => new()
     {
         Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>dinov2/image.embed</c>; <c>null</c> takes the default.</summary>
-public sealed class Dinov2ImageEmbedParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static Dinov2ImageEmbedParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -2852,8 +2586,6 @@ public sealed class DwposeImagePose : GGenRequest<DwposeImagePoseResult>
 {
     public DwposeImagePoseInputs Inputs { get; set; } = new();
 
-    public DwposeImagePoseParams Params { get; set; } = new();
-
     public GGenPosesFormats Formats { get; set; } = new();
 
     public DwposeImagePoseComponents Components { get; set; } = new();
@@ -2864,8 +2596,6 @@ public sealed class DwposeImagePose : GGenRequest<DwposeImagePoseResult>
         w.WriteString("kind", "dwpose/image.pose");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -2882,7 +2612,6 @@ public sealed class DwposeImagePose : GGenRequest<DwposeImagePoseResult>
     internal static DwposeImagePose Read(JsonElement e) => new()
     {
         Inputs = DwposeImagePoseInputs.Read(Json.Get(e, "inputs")),
-        Params = DwposeImagePoseParams.Read(Json.Get(e, "params")),
         Formats = GGenPosesFormats.Read(Json.Get(e, "formats")),
         Components = DwposeImagePoseComponents.Read(Json.Get(e, "components")),
     };
@@ -2893,26 +2622,8 @@ public sealed class DwposeImagePose : GGenRequest<DwposeImagePoseResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>dwpose/image.pose</c>.</summary>
+/// <summary>The inputs of <c>dwpose/image.pose</c>; <c>null</c> takes the default.</summary>
 public sealed class DwposeImagePoseInputs
-{
-    public List<GGenMedia> Images { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static DwposeImagePoseInputs Read(JsonElement e) => new()
-    {
-        Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>dwpose/image.pose</c>; <c>null</c> takes the default.</summary>
-public sealed class DwposeImagePoseParams
 {
     public List<GGenBox> Boxes { get; set; } = [];
 
@@ -2921,6 +2632,8 @@ public sealed class DwposeImagePoseParams
     public bool? DrawFace { get; set; }
 
     public bool? DrawHands { get; set; }
+
+    public List<GGenMedia> Images { get; set; } = [];
 
     public double? ScoreThreshold { get; set; }
 
@@ -2943,6 +2656,7 @@ public sealed class DwposeImagePoseParams
         {
             w.WriteBoolean("drawHands", DrawHands.Value);
         }
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
         if (ScoreThreshold != null)
         {
             w.WriteNumber("scoreThreshold", ScoreThreshold.Value);
@@ -2950,12 +2664,13 @@ public sealed class DwposeImagePoseParams
         w.WriteEndObject();
     }
 
-    internal static DwposeImagePoseParams Read(JsonElement e) => new()
+    internal static DwposeImagePoseInputs Read(JsonElement e) => new()
     {
         Boxes = Json.List(e, "boxes", GGenBox.Read),
         DrawBody = Json.OptBool(e, "drawBody"),
         DrawFace = Json.OptBool(e, "drawFace"),
         DrawHands = Json.OptBool(e, "drawHands"),
+        Images = Json.List(e, "images", GGenMedia.Read),
         ScoreThreshold = Json.OptDouble(e, "scoreThreshold"),
     };
 }
@@ -3007,8 +2722,6 @@ public sealed class FgtVideoInpaint : GGenRequest<FgtVideoInpaintResult>
 {
     public FgtVideoInpaintInputs Inputs { get; set; } = new();
 
-    public FgtVideoInpaintParams Params { get; set; } = new();
-
     public GGenVideoFormats Formats { get; set; } = new();
 
     public FgtVideoInpaintComponents Components { get; set; } = new();
@@ -3019,8 +2732,6 @@ public sealed class FgtVideoInpaint : GGenRequest<FgtVideoInpaintResult>
         w.WriteString("kind", "fgt/video.inpaint");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -3037,7 +2748,6 @@ public sealed class FgtVideoInpaint : GGenRequest<FgtVideoInpaintResult>
     internal static FgtVideoInpaint Read(JsonElement e) => new()
     {
         Inputs = FgtVideoInpaintInputs.Read(Json.Get(e, "inputs")),
-        Params = FgtVideoInpaintParams.Read(Json.Get(e, "params")),
         Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
         Components = FgtVideoInpaintComponents.Read(Json.Get(e, "components")),
     };
@@ -3050,34 +2760,16 @@ public sealed class FgtVideoInpaint : GGenRequest<FgtVideoInpaintResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>fgt/video.inpaint</c>.</summary>
+/// <summary>The inputs of <c>fgt/video.inpaint</c>; <c>null</c> takes the default.</summary>
 public sealed class FgtVideoInpaintInputs
-{
-    public List<GGenVideoInput> Masks { get; set; } = [];
-
-    public List<GGenVideoInput> Videos { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "masks", Masks, (w, x) => x.Write(w));
-        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static FgtVideoInpaintInputs Read(JsonElement e) => new()
-    {
-        Masks = Json.List(e, "masks", GGenVideoInput.Read),
-        Videos = Json.List(e, "videos", GGenVideoInput.Read),
-    };
-}
-
-/// <summary>The params of <c>fgt/video.inpaint</c>; <c>null</c> takes the default.</summary>
-public sealed class FgtVideoInpaintParams
 {
     public int? MaskGrow { get; set; }
 
+    public List<GGenVideoInput> Masks { get; set; } = [];
+
     public List<int> TrackIds { get; set; } = [];
+
+    public List<GGenVideoInput> Videos { get; set; } = [];
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -3086,17 +2778,21 @@ public sealed class FgtVideoInpaintParams
         {
             w.WriteNumber("maskGrow", MaskGrow.Value);
         }
+        Json.List(w, "masks", Masks, (w, x) => x.Write(w));
         if (TrackIds.Count > 0)
         {
             Json.List(w, "trackIds", TrackIds, (w, x) => w.WriteNumberValue(x));
         }
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
         w.WriteEndObject();
     }
 
-    internal static FgtVideoInpaintParams Read(JsonElement e) => new()
+    internal static FgtVideoInpaintInputs Read(JsonElement e) => new()
     {
         MaskGrow = Json.OptInt(e, "maskGrow"),
+        Masks = Json.List(e, "masks", GGenVideoInput.Read),
         TrackIds = Json.List(e, "trackIds", x => x.GetInt32()),
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
     };
 }
 
@@ -3165,8 +2861,6 @@ public sealed class Fibo2ImageEdit : GGenRequest<Fibo2ImageEditResult>
 {
     public Fibo2ImageEditInputs Inputs { get; set; } = new();
 
-    public Fibo2ImageEditParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public Fibo2ImageEditComponents Components { get; set; } = new();
@@ -3177,8 +2871,6 @@ public sealed class Fibo2ImageEdit : GGenRequest<Fibo2ImageEditResult>
         w.WriteString("kind", "fibo2/image.edit");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -3195,7 +2887,6 @@ public sealed class Fibo2ImageEdit : GGenRequest<Fibo2ImageEditResult>
     internal static Fibo2ImageEdit Read(JsonElement e) => new()
     {
         Inputs = Fibo2ImageEditInputs.Read(Json.Get(e, "inputs")),
-        Params = Fibo2ImageEditParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = Fibo2ImageEditComponents.Read(Json.Get(e, "components")),
     };
@@ -3205,9 +2896,13 @@ public sealed class Fibo2ImageEdit : GGenRequest<Fibo2ImageEditResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>fibo2/image.edit</c>.</summary>
+/// <summary>The inputs of <c>fibo2/image.edit</c>; <c>null</c> takes the default.</summary>
 public sealed class Fibo2ImageEditInputs
 {
+    public double? CfgScale { get; set; }
+
+    public double? Eta { get; set; }
+
     public int Height { get; set; }
 
     public List<GGenMedia> Images { get; set; } = [];
@@ -3215,39 +2910,6 @@ public sealed class Fibo2ImageEditInputs
     public string? NegativePrompt { get; set; }
 
     public string Prompt { get; set; } = "";
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteNumber("height", Height);
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        if (NegativePrompt != null)
-        {
-            w.WriteString("negativePrompt", NegativePrompt);
-        }
-        w.WriteString("prompt", Prompt);
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static Fibo2ImageEditInputs Read(JsonElement e) => new()
-    {
-        Height = Json.Int(e, "height"),
-        Images = Json.List(e, "images", GGenMedia.Read),
-        NegativePrompt = Json.OptString(e, "negativePrompt"),
-        Prompt = Json.String(e, "prompt"),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>fibo2/image.edit</c>; <c>null</c> takes the default.</summary>
-public sealed class Fibo2ImageEditParams
-{
-    public double? CfgScale { get; set; }
-
-    public double? Eta { get; set; }
 
     public string? Sampler { get; set; }
 
@@ -3258,6 +2920,8 @@ public sealed class Fibo2ImageEditParams
     public double? Shift { get; set; }
 
     public int? Steps { get; set; }
+
+    public int Width { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -3270,6 +2934,13 @@ public sealed class Fibo2ImageEditParams
         {
             w.WriteNumber("eta", Eta.Value);
         }
+        w.WriteNumber("height", Height);
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        if (NegativePrompt != null)
+        {
+            w.WriteString("negativePrompt", NegativePrompt);
+        }
+        w.WriteString("prompt", Prompt);
         if (Sampler != null)
         {
             w.WriteString("sampler", Sampler);
@@ -3290,18 +2961,24 @@ public sealed class Fibo2ImageEditParams
         {
             w.WriteNumber("steps", Steps.Value);
         }
+        w.WriteNumber("width", Width);
         w.WriteEndObject();
     }
 
-    internal static Fibo2ImageEditParams Read(JsonElement e) => new()
+    internal static Fibo2ImageEditInputs Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Eta = Json.OptDouble(e, "eta"),
+        Height = Json.Int(e, "height"),
+        Images = Json.List(e, "images", GGenMedia.Read),
+        NegativePrompt = Json.OptString(e, "negativePrompt"),
+        Prompt = Json.String(e, "prompt"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
+        Width = Json.Int(e, "width"),
     };
 }
 
@@ -3365,8 +3042,6 @@ public sealed class Fibo2ImageGenerate : GGenRequest<Fibo2ImageGenerateResult>
 {
     public Fibo2ImageGenerateInputs Inputs { get; set; } = new();
 
-    public Fibo2ImageGenerateParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public Fibo2ImageGenerateComponents Components { get; set; } = new();
@@ -3377,8 +3052,6 @@ public sealed class Fibo2ImageGenerate : GGenRequest<Fibo2ImageGenerateResult>
         w.WriteString("kind", "fibo2/image.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -3395,7 +3068,6 @@ public sealed class Fibo2ImageGenerate : GGenRequest<Fibo2ImageGenerateResult>
     internal static Fibo2ImageGenerate Read(JsonElement e) => new()
     {
         Inputs = Fibo2ImageGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = Fibo2ImageGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = Fibo2ImageGenerateComponents.Read(Json.Get(e, "components")),
     };
@@ -3405,45 +3077,18 @@ public sealed class Fibo2ImageGenerate : GGenRequest<Fibo2ImageGenerateResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>fibo2/image.generate</c>.</summary>
+/// <summary>The inputs of <c>fibo2/image.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class Fibo2ImageGenerateInputs
 {
+    public double? CfgScale { get; set; }
+
+    public double? Eta { get; set; }
+
     public int Height { get; set; }
 
     public string? NegativePrompt { get; set; }
 
     public string Prompt { get; set; } = "";
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteNumber("height", Height);
-        if (NegativePrompt != null)
-        {
-            w.WriteString("negativePrompt", NegativePrompt);
-        }
-        w.WriteString("prompt", Prompt);
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static Fibo2ImageGenerateInputs Read(JsonElement e) => new()
-    {
-        Height = Json.Int(e, "height"),
-        NegativePrompt = Json.OptString(e, "negativePrompt"),
-        Prompt = Json.String(e, "prompt"),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>fibo2/image.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class Fibo2ImageGenerateParams
-{
-    public double? CfgScale { get; set; }
-
-    public double? Eta { get; set; }
 
     public string? Sampler { get; set; }
 
@@ -3454,6 +3099,8 @@ public sealed class Fibo2ImageGenerateParams
     public double? Shift { get; set; }
 
     public int? Steps { get; set; }
+
+    public int Width { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -3466,6 +3113,12 @@ public sealed class Fibo2ImageGenerateParams
         {
             w.WriteNumber("eta", Eta.Value);
         }
+        w.WriteNumber("height", Height);
+        if (NegativePrompt != null)
+        {
+            w.WriteString("negativePrompt", NegativePrompt);
+        }
+        w.WriteString("prompt", Prompt);
         if (Sampler != null)
         {
             w.WriteString("sampler", Sampler);
@@ -3486,18 +3139,23 @@ public sealed class Fibo2ImageGenerateParams
         {
             w.WriteNumber("steps", Steps.Value);
         }
+        w.WriteNumber("width", Width);
         w.WriteEndObject();
     }
 
-    internal static Fibo2ImageGenerateParams Read(JsonElement e) => new()
+    internal static Fibo2ImageGenerateInputs Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Eta = Json.OptDouble(e, "eta"),
+        Height = Json.Int(e, "height"),
+        NegativePrompt = Json.OptString(e, "negativePrompt"),
+        Prompt = Json.String(e, "prompt"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
+        Width = Json.Int(e, "width"),
     };
 }
 
@@ -3561,8 +3219,6 @@ public sealed class FishDrama3AudioSpeech : GGenRequest<FishDrama3AudioSpeechRes
 {
     public FishDrama3AudioSpeechInputs Inputs { get; set; } = new();
 
-    public FishDrama3AudioSpeechParams Params { get; set; } = new();
-
     public GGenAudioFormats Formats { get; set; } = new();
 
     public FishDrama3AudioSpeechComponents Components { get; set; } = new();
@@ -3573,8 +3229,6 @@ public sealed class FishDrama3AudioSpeech : GGenRequest<FishDrama3AudioSpeechRes
         w.WriteString("kind", "fish_drama3/audio.speech");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -3591,7 +3245,6 @@ public sealed class FishDrama3AudioSpeech : GGenRequest<FishDrama3AudioSpeechRes
     internal static FishDrama3AudioSpeech Read(JsonElement e) => new()
     {
         Inputs = FishDrama3AudioSpeechInputs.Read(Json.Get(e, "inputs")),
-        Params = FishDrama3AudioSpeechParams.Read(Json.Get(e, "params")),
         Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
         Components = FishDrama3AudioSpeechComponents.Read(Json.Get(e, "components")),
     };
@@ -3601,42 +3254,16 @@ public sealed class FishDrama3AudioSpeech : GGenRequest<FishDrama3AudioSpeechRes
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>fish_drama3/audio.speech</c>.</summary>
+/// <summary>The inputs of <c>fish_drama3/audio.speech</c>; <c>null</c> takes the default.</summary>
 public sealed class FishDrama3AudioSpeechInputs
 {
+    public int? MaxFrames { get; set; }
+
     public List<GGenTake> PreviousTakes { get; set; } = [];
 
     public string Prompt { get; set; } = "";
 
     public List<GGenVoiceReference> References { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        if (PreviousTakes.Count > 0)
-        {
-            Json.List(w, "previousTakes", PreviousTakes, (w, x) => x.Write(w));
-        }
-        w.WriteString("prompt", Prompt);
-        if (References.Count > 0)
-        {
-            Json.List(w, "references", References, (w, x) => x.Write(w));
-        }
-        w.WriteEndObject();
-    }
-
-    internal static FishDrama3AudioSpeechInputs Read(JsonElement e) => new()
-    {
-        PreviousTakes = Json.List(e, "previousTakes", GGenTake.Read),
-        Prompt = Json.String(e, "prompt"),
-        References = Json.List(e, "references", GGenVoiceReference.Read),
-    };
-}
-
-/// <summary>The params of <c>fish_drama3/audio.speech</c>; <c>null</c> takes the default.</summary>
-public sealed class FishDrama3AudioSpeechParams
-{
-    public int? MaxFrames { get; set; }
 
     public long? Seed { get; set; }
 
@@ -3654,6 +3281,15 @@ public sealed class FishDrama3AudioSpeechParams
         if (MaxFrames != null)
         {
             w.WriteNumber("maxFrames", MaxFrames.Value);
+        }
+        if (PreviousTakes.Count > 0)
+        {
+            Json.List(w, "previousTakes", PreviousTakes, (w, x) => x.Write(w));
+        }
+        w.WriteString("prompt", Prompt);
+        if (References.Count > 0)
+        {
+            Json.List(w, "references", References, (w, x) => x.Write(w));
         }
         if (Seed != null)
         {
@@ -3678,9 +3314,12 @@ public sealed class FishDrama3AudioSpeechParams
         w.WriteEndObject();
     }
 
-    internal static FishDrama3AudioSpeechParams Read(JsonElement e) => new()
+    internal static FishDrama3AudioSpeechInputs Read(JsonElement e) => new()
     {
         MaxFrames = Json.OptInt(e, "maxFrames"),
+        PreviousTakes = Json.List(e, "previousTakes", GGenTake.Read),
+        Prompt = Json.String(e, "prompt"),
+        References = Json.List(e, "references", GGenVoiceReference.Read),
         Seed = Json.OptLong(e, "seed"),
         ShortenLongPauses = Json.OptBool(e, "shortenLongPauses"),
         Temperature = Json.OptDouble(e, "temperature"),
@@ -3741,8 +3380,6 @@ public sealed class Flux3ImageEdit : GGenRequest<Flux3ImageEditResult>
 {
     public Flux3ImageEditInputs Inputs { get; set; } = new();
 
-    public Flux3ImageEditParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public Flux3ImageEditComponents Components { get; set; } = new();
@@ -3753,8 +3390,6 @@ public sealed class Flux3ImageEdit : GGenRequest<Flux3ImageEditResult>
         w.WriteString("kind", "flux3/image.edit");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -3771,7 +3406,6 @@ public sealed class Flux3ImageEdit : GGenRequest<Flux3ImageEditResult>
     internal static Flux3ImageEdit Read(JsonElement e) => new()
     {
         Inputs = Flux3ImageEditInputs.Read(Json.Get(e, "inputs")),
-        Params = Flux3ImageEditParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = Flux3ImageEditComponents.Read(Json.Get(e, "components")),
     };
@@ -3781,42 +3415,18 @@ public sealed class Flux3ImageEdit : GGenRequest<Flux3ImageEditResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>flux3/image.edit</c>.</summary>
+/// <summary>The inputs of <c>flux3/image.edit</c>; <c>null</c> takes the default.</summary>
 public sealed class Flux3ImageEditInputs
 {
+    public double? CfgScale { get; set; }
+
+    public double? Eta { get; set; }
+
     public int Height { get; set; }
 
     public List<GGenMedia> Images { get; set; } = [];
 
     public string Prompt { get; set; } = "";
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteNumber("height", Height);
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteString("prompt", Prompt);
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static Flux3ImageEditInputs Read(JsonElement e) => new()
-    {
-        Height = Json.Int(e, "height"),
-        Images = Json.List(e, "images", GGenMedia.Read),
-        Prompt = Json.String(e, "prompt"),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>flux3/image.edit</c>; <c>null</c> takes the default.</summary>
-public sealed class Flux3ImageEditParams
-{
-    public double? CfgScale { get; set; }
-
-    public double? Eta { get; set; }
 
     public string? Sampler { get; set; }
 
@@ -3827,6 +3437,8 @@ public sealed class Flux3ImageEditParams
     public double? Shift { get; set; }
 
     public int? Steps { get; set; }
+
+    public int Width { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -3839,6 +3451,9 @@ public sealed class Flux3ImageEditParams
         {
             w.WriteNumber("eta", Eta.Value);
         }
+        w.WriteNumber("height", Height);
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteString("prompt", Prompt);
         if (Sampler != null)
         {
             w.WriteString("sampler", Sampler);
@@ -3859,18 +3474,23 @@ public sealed class Flux3ImageEditParams
         {
             w.WriteNumber("steps", Steps.Value);
         }
+        w.WriteNumber("width", Width);
         w.WriteEndObject();
     }
 
-    internal static Flux3ImageEditParams Read(JsonElement e) => new()
+    internal static Flux3ImageEditInputs Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Eta = Json.OptDouble(e, "eta"),
+        Height = Json.Int(e, "height"),
+        Images = Json.List(e, "images", GGenMedia.Read),
+        Prompt = Json.String(e, "prompt"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
+        Width = Json.Int(e, "width"),
     };
 }
 
@@ -3934,8 +3554,6 @@ public sealed class Flux3ImageGenerate : GGenRequest<Flux3ImageGenerateResult>
 {
     public Flux3ImageGenerateInputs Inputs { get; set; } = new();
 
-    public Flux3ImageGenerateParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public Flux3ImageGenerateComponents Components { get; set; } = new();
@@ -3946,8 +3564,6 @@ public sealed class Flux3ImageGenerate : GGenRequest<Flux3ImageGenerateResult>
         w.WriteString("kind", "flux3/image.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -3964,7 +3580,6 @@ public sealed class Flux3ImageGenerate : GGenRequest<Flux3ImageGenerateResult>
     internal static Flux3ImageGenerate Read(JsonElement e) => new()
     {
         Inputs = Flux3ImageGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = Flux3ImageGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = Flux3ImageGenerateComponents.Read(Json.Get(e, "components")),
     };
@@ -3974,38 +3589,16 @@ public sealed class Flux3ImageGenerate : GGenRequest<Flux3ImageGenerateResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>flux3/image.generate</c>.</summary>
+/// <summary>The inputs of <c>flux3/image.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class Flux3ImageGenerateInputs
-{
-    public int Height { get; set; }
-
-    public string Prompt { get; set; } = "";
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteNumber("height", Height);
-        w.WriteString("prompt", Prompt);
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static Flux3ImageGenerateInputs Read(JsonElement e) => new()
-    {
-        Height = Json.Int(e, "height"),
-        Prompt = Json.String(e, "prompt"),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>flux3/image.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class Flux3ImageGenerateParams
 {
     public double? CfgScale { get; set; }
 
     public double? Eta { get; set; }
+
+    public int Height { get; set; }
+
+    public string Prompt { get; set; } = "";
 
     public string? Sampler { get; set; }
 
@@ -4016,6 +3609,8 @@ public sealed class Flux3ImageGenerateParams
     public double? Shift { get; set; }
 
     public int? Steps { get; set; }
+
+    public int Width { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -4028,6 +3623,8 @@ public sealed class Flux3ImageGenerateParams
         {
             w.WriteNumber("eta", Eta.Value);
         }
+        w.WriteNumber("height", Height);
+        w.WriteString("prompt", Prompt);
         if (Sampler != null)
         {
             w.WriteString("sampler", Sampler);
@@ -4048,18 +3645,22 @@ public sealed class Flux3ImageGenerateParams
         {
             w.WriteNumber("steps", Steps.Value);
         }
+        w.WriteNumber("width", Width);
         w.WriteEndObject();
     }
 
-    internal static Flux3ImageGenerateParams Read(JsonElement e) => new()
+    internal static Flux3ImageGenerateInputs Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Eta = Json.OptDouble(e, "eta"),
+        Height = Json.Int(e, "height"),
+        Prompt = Json.String(e, "prompt"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
+        Width = Json.Int(e, "width"),
     };
 }
 
@@ -4123,8 +3724,6 @@ public sealed class GitImageCaption : GGenRequest<GitImageCaptionResult>
 {
     public GitImageCaptionInputs Inputs { get; set; } = new();
 
-    public GitImageCaptionParams Params { get; set; } = new();
-
     public GGenCaptionFormats Formats { get; set; } = new();
 
     public GitImageCaptionComponents Components { get; set; } = new();
@@ -4135,8 +3734,6 @@ public sealed class GitImageCaption : GGenRequest<GitImageCaptionResult>
         w.WriteString("kind", "git/image.caption");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -4153,7 +3750,6 @@ public sealed class GitImageCaption : GGenRequest<GitImageCaptionResult>
     internal static GitImageCaption Read(JsonElement e) => new()
     {
         Inputs = GitImageCaptionInputs.Read(Json.Get(e, "inputs")),
-        Params = GitImageCaptionParams.Read(Json.Get(e, "params")),
         Formats = GGenCaptionFormats.Read(Json.Get(e, "formats")),
         Components = GitImageCaptionComponents.Read(Json.Get(e, "components")),
     };
@@ -4163,7 +3759,7 @@ public sealed class GitImageCaption : GGenRequest<GitImageCaptionResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>git/image.caption</c>.</summary>
+/// <summary>The inputs of <c>git/image.caption</c>; <c>null</c> takes the default.</summary>
 public sealed class GitImageCaptionInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
@@ -4178,20 +3774,6 @@ public sealed class GitImageCaptionInputs
     internal static GitImageCaptionInputs Read(JsonElement e) => new()
     {
         Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>git/image.caption</c>; <c>null</c> takes the default.</summary>
-public sealed class GitImageCaptionParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static GitImageCaptionParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -4239,8 +3821,6 @@ public sealed class GitVatexVideoCaption : GGenRequest<GitVatexVideoCaptionResul
 {
     public GitVatexVideoCaptionInputs Inputs { get; set; } = new();
 
-    public GitVatexVideoCaptionParams Params { get; set; } = new();
-
     public GGenCaptionFormats Formats { get; set; } = new();
 
     public GitVatexVideoCaptionComponents Components { get; set; } = new();
@@ -4251,8 +3831,6 @@ public sealed class GitVatexVideoCaption : GGenRequest<GitVatexVideoCaptionResul
         w.WriteString("kind", "git:vatex/video.caption");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -4269,7 +3847,6 @@ public sealed class GitVatexVideoCaption : GGenRequest<GitVatexVideoCaptionResul
     internal static GitVatexVideoCaption Read(JsonElement e) => new()
     {
         Inputs = GitVatexVideoCaptionInputs.Read(Json.Get(e, "inputs")),
-        Params = GitVatexVideoCaptionParams.Read(Json.Get(e, "params")),
         Formats = GGenCaptionFormats.Read(Json.Get(e, "formats")),
         Components = GitVatexVideoCaptionComponents.Read(Json.Get(e, "components")),
     };
@@ -4279,7 +3856,7 @@ public sealed class GitVatexVideoCaption : GGenRequest<GitVatexVideoCaptionResul
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>git:vatex/video.caption</c>.</summary>
+/// <summary>The inputs of <c>git:vatex/video.caption</c>; <c>null</c> takes the default.</summary>
 public sealed class GitVatexVideoCaptionInputs
 {
     public List<GGenVideoInput> Videos { get; set; } = [];
@@ -4294,20 +3871,6 @@ public sealed class GitVatexVideoCaptionInputs
     internal static GitVatexVideoCaptionInputs Read(JsonElement e) => new()
     {
         Videos = Json.List(e, "videos", GGenVideoInput.Read),
-    };
-}
-
-/// <summary>The params of <c>git:vatex/video.caption</c>; <c>null</c> takes the default.</summary>
-public sealed class GitVatexVideoCaptionParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static GitVatexVideoCaptionParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -4355,8 +3918,6 @@ public sealed class HtdemucsAudioSeparate : GGenRequest<HtdemucsAudioSeparateRes
 {
     public HtdemucsAudioSeparateInputs Inputs { get; set; } = new();
 
-    public HtdemucsAudioSeparateParams Params { get; set; } = new();
-
     public GGenAudioFormats Formats { get; set; } = new();
 
     public HtdemucsAudioSeparateComponents Components { get; set; } = new();
@@ -4367,8 +3928,6 @@ public sealed class HtdemucsAudioSeparate : GGenRequest<HtdemucsAudioSeparateRes
         w.WriteString("kind", "htdemucs/audio.separate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -4385,7 +3944,6 @@ public sealed class HtdemucsAudioSeparate : GGenRequest<HtdemucsAudioSeparateRes
     internal static HtdemucsAudioSeparate Read(JsonElement e) => new()
     {
         Inputs = HtdemucsAudioSeparateInputs.Read(Json.Get(e, "inputs")),
-        Params = HtdemucsAudioSeparateParams.Read(Json.Get(e, "params")),
         Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
         Components = HtdemucsAudioSeparateComponents.Read(Json.Get(e, "components")),
     };
@@ -4398,7 +3956,7 @@ public sealed class HtdemucsAudioSeparate : GGenRequest<HtdemucsAudioSeparateRes
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>htdemucs/audio.separate</c>.</summary>
+/// <summary>The inputs of <c>htdemucs/audio.separate</c>; <c>null</c> takes the default.</summary>
 public sealed class HtdemucsAudioSeparateInputs
 {
     public List<GGenMedia> Audios { get; set; } = [];
@@ -4413,20 +3971,6 @@ public sealed class HtdemucsAudioSeparateInputs
     internal static HtdemucsAudioSeparateInputs Read(JsonElement e) => new()
     {
         Audios = Json.List(e, "audios", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>htdemucs/audio.separate</c>; <c>null</c> takes the default.</summary>
-public sealed class HtdemucsAudioSeparateParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static HtdemucsAudioSeparateParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -4483,8 +4027,6 @@ public sealed class Ideogram4ImageGenerate : GGenRequest<Ideogram4ImageGenerateR
 {
     public Ideogram4ImageGenerateInputs Inputs { get; set; } = new();
 
-    public Ideogram4ImageGenerateParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public Ideogram4ImageGenerateComponents Components { get; set; } = new();
@@ -4495,8 +4037,6 @@ public sealed class Ideogram4ImageGenerate : GGenRequest<Ideogram4ImageGenerateR
         w.WriteString("kind", "ideogram4/image.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -4513,7 +4053,6 @@ public sealed class Ideogram4ImageGenerate : GGenRequest<Ideogram4ImageGenerateR
     internal static Ideogram4ImageGenerate Read(JsonElement e) => new()
     {
         Inputs = Ideogram4ImageGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = Ideogram4ImageGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = Ideogram4ImageGenerateComponents.Read(Json.Get(e, "components")),
     };
@@ -4523,38 +4062,16 @@ public sealed class Ideogram4ImageGenerate : GGenRequest<Ideogram4ImageGenerateR
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>ideogram4/image.generate</c>.</summary>
+/// <summary>The inputs of <c>ideogram4/image.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class Ideogram4ImageGenerateInputs
-{
-    public int Height { get; set; }
-
-    public string Prompt { get; set; } = "";
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteNumber("height", Height);
-        w.WriteString("prompt", Prompt);
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static Ideogram4ImageGenerateInputs Read(JsonElement e) => new()
-    {
-        Height = Json.Int(e, "height"),
-        Prompt = Json.String(e, "prompt"),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>ideogram4/image.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class Ideogram4ImageGenerateParams
 {
     public double? CfgScale { get; set; }
 
     public double? Eta { get; set; }
+
+    public int Height { get; set; }
+
+    public string Prompt { get; set; } = "";
 
     public string? Sampler { get; set; }
 
@@ -4565,6 +4082,8 @@ public sealed class Ideogram4ImageGenerateParams
     public double? Shift { get; set; }
 
     public int? Steps { get; set; }
+
+    public int Width { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -4577,6 +4096,8 @@ public sealed class Ideogram4ImageGenerateParams
         {
             w.WriteNumber("eta", Eta.Value);
         }
+        w.WriteNumber("height", Height);
+        w.WriteString("prompt", Prompt);
         if (Sampler != null)
         {
             w.WriteString("sampler", Sampler);
@@ -4597,18 +4118,22 @@ public sealed class Ideogram4ImageGenerateParams
         {
             w.WriteNumber("steps", Steps.Value);
         }
+        w.WriteNumber("width", Width);
         w.WriteEndObject();
     }
 
-    internal static Ideogram4ImageGenerateParams Read(JsonElement e) => new()
+    internal static Ideogram4ImageGenerateInputs Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Eta = Json.OptDouble(e, "eta"),
+        Height = Json.Int(e, "height"),
+        Prompt = Json.String(e, "prompt"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
+        Width = Json.Int(e, "width"),
     };
 }
 
@@ -4680,8 +4205,6 @@ public sealed class IrodoriTtsAudioSpeech : GGenRequest<IrodoriTtsAudioSpeechRes
 {
     public IrodoriTtsAudioSpeechInputs Inputs { get; set; } = new();
 
-    public IrodoriTtsAudioSpeechParams Params { get; set; } = new();
-
     public GGenAudioFormats Formats { get; set; } = new();
 
     public IrodoriTtsAudioSpeechComponents Components { get; set; } = new();
@@ -4692,8 +4215,6 @@ public sealed class IrodoriTtsAudioSpeech : GGenRequest<IrodoriTtsAudioSpeechRes
         w.WriteString("kind", "irodori_tts/audio.speech");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -4710,7 +4231,6 @@ public sealed class IrodoriTtsAudioSpeech : GGenRequest<IrodoriTtsAudioSpeechRes
     internal static IrodoriTtsAudioSpeech Read(JsonElement e) => new()
     {
         Inputs = IrodoriTtsAudioSpeechInputs.Read(Json.Get(e, "inputs")),
-        Params = IrodoriTtsAudioSpeechParams.Read(Json.Get(e, "params")),
         Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
         Components = IrodoriTtsAudioSpeechComponents.Read(Json.Get(e, "components")),
     };
@@ -4720,40 +4240,8 @@ public sealed class IrodoriTtsAudioSpeech : GGenRequest<IrodoriTtsAudioSpeechRes
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>irodori_tts/audio.speech</c>.</summary>
+/// <summary>The inputs of <c>irodori_tts/audio.speech</c>; <c>null</c> takes the default.</summary>
 public sealed class IrodoriTtsAudioSpeechInputs
-{
-    public string? Instruct { get; set; }
-
-    public string Prompt { get; set; } = "";
-
-    public List<GGenVoiceReference> References { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        if (Instruct != null)
-        {
-            w.WriteString("instruct", Instruct);
-        }
-        w.WriteString("prompt", Prompt);
-        if (References.Count > 0)
-        {
-            Json.List(w, "references", References, (w, x) => x.Write(w));
-        }
-        w.WriteEndObject();
-    }
-
-    internal static IrodoriTtsAudioSpeechInputs Read(JsonElement e) => new()
-    {
-        Instruct = Json.OptString(e, "instruct"),
-        Prompt = Json.String(e, "prompt"),
-        References = Json.List(e, "references", GGenVoiceReference.Read),
-    };
-}
-
-/// <summary>The params of <c>irodori_tts/audio.speech</c>; <c>null</c> takes the default.</summary>
-public sealed class IrodoriTtsAudioSpeechParams
 {
     public double? CaptionCfgScale { get; set; }
 
@@ -4766,6 +4254,12 @@ public sealed class IrodoriTtsAudioSpeechParams
     public double? Duration { get; set; }
 
     public double? DurationScale { get; set; }
+
+    public string? Instruct { get; set; }
+
+    public string Prompt { get; set; } = "";
+
+    public List<GGenVoiceReference> References { get; set; } = [];
 
     public string? Scheduler { get; set; }
 
@@ -4806,6 +4300,15 @@ public sealed class IrodoriTtsAudioSpeechParams
         {
             w.WriteNumber("durationScale", DurationScale.Value);
         }
+        if (Instruct != null)
+        {
+            w.WriteString("instruct", Instruct);
+        }
+        w.WriteString("prompt", Prompt);
+        if (References.Count > 0)
+        {
+            Json.List(w, "references", References, (w, x) => x.Write(w));
+        }
         if (Scheduler != null)
         {
             w.WriteString("scheduler", Scheduler);
@@ -4833,7 +4336,7 @@ public sealed class IrodoriTtsAudioSpeechParams
         w.WriteEndObject();
     }
 
-    internal static IrodoriTtsAudioSpeechParams Read(JsonElement e) => new()
+    internal static IrodoriTtsAudioSpeechInputs Read(JsonElement e) => new()
     {
         CaptionCfgScale = Json.OptDouble(e, "captionCfgScale"),
         CfgMaxT = Json.OptDouble(e, "cfgMaxT"),
@@ -4841,6 +4344,9 @@ public sealed class IrodoriTtsAudioSpeechParams
         CfgMode = Json.OptString(e, "cfgMode"),
         Duration = Json.OptDouble(e, "duration"),
         DurationScale = Json.OptDouble(e, "durationScale"),
+        Instruct = Json.OptString(e, "instruct"),
+        Prompt = Json.String(e, "prompt"),
+        References = Json.List(e, "references", GGenVoiceReference.Read),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         SpeakerCfgScale = Json.OptDouble(e, "speakerCfgScale"),
@@ -4894,8 +4400,6 @@ public sealed class KandinskyImagesrImageUpscale : GGenRequest<KandinskyImagesrI
 {
     public KandinskyImagesrImageUpscaleInputs Inputs { get; set; } = new();
 
-    public KandinskyImagesrImageUpscaleParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public KandinskyImagesrImageUpscaleComponents Components { get; set; } = new();
@@ -4906,8 +4410,6 @@ public sealed class KandinskyImagesrImageUpscale : GGenRequest<KandinskyImagesrI
         w.WriteString("kind", "kandinsky_imagesr/image.upscale");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -4924,7 +4426,6 @@ public sealed class KandinskyImagesrImageUpscale : GGenRequest<KandinskyImagesrI
     internal static KandinskyImagesrImageUpscale Read(JsonElement e) => new()
     {
         Inputs = KandinskyImagesrImageUpscaleInputs.Read(Json.Get(e, "inputs")),
-        Params = KandinskyImagesrImageUpscaleParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = KandinskyImagesrImageUpscaleComponents.Read(Json.Get(e, "components")),
     };
@@ -4934,32 +4435,17 @@ public sealed class KandinskyImagesrImageUpscale : GGenRequest<KandinskyImagesrI
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>kandinsky_imagesr/image.upscale</c>.</summary>
+/// <summary>The inputs of <c>kandinsky_imagesr/image.upscale</c>; <c>null</c> takes the default.</summary>
 public sealed class KandinskyImagesrImageUpscaleInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
 
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static KandinskyImagesrImageUpscaleInputs Read(JsonElement e) => new()
-    {
-        Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>kandinsky_imagesr/image.upscale</c>; <c>null</c> takes the default.</summary>
-public sealed class KandinskyImagesrImageUpscaleParams
-{
     public int? Scale { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
         if (Scale != null)
         {
             w.WriteNumber("scale", Scale.Value);
@@ -4967,8 +4453,9 @@ public sealed class KandinskyImagesrImageUpscaleParams
         w.WriteEndObject();
     }
 
-    internal static KandinskyImagesrImageUpscaleParams Read(JsonElement e) => new()
+    internal static KandinskyImagesrImageUpscaleInputs Read(JsonElement e) => new()
     {
+        Images = Json.List(e, "images", GGenMedia.Read),
         Scale = Json.OptInt(e, "scale"),
     };
 }
@@ -5025,8 +4512,6 @@ public sealed class Krea2ImageGenerate : GGenRequest<Krea2ImageGenerateResult>
 {
     public Krea2ImageGenerateInputs Inputs { get; set; } = new();
 
-    public Krea2ImageGenerateParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public Krea2ImageGenerateComponents Components { get; set; } = new();
@@ -5037,8 +4522,6 @@ public sealed class Krea2ImageGenerate : GGenRequest<Krea2ImageGenerateResult>
         w.WriteString("kind", "krea2/image.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -5055,7 +4538,6 @@ public sealed class Krea2ImageGenerate : GGenRequest<Krea2ImageGenerateResult>
     internal static Krea2ImageGenerate Read(JsonElement e) => new()
     {
         Inputs = Krea2ImageGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = Krea2ImageGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = Krea2ImageGenerateComponents.Read(Json.Get(e, "components")),
     };
@@ -5065,38 +4547,16 @@ public sealed class Krea2ImageGenerate : GGenRequest<Krea2ImageGenerateResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>krea2/image.generate</c>.</summary>
+/// <summary>The inputs of <c>krea2/image.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class Krea2ImageGenerateInputs
-{
-    public int Height { get; set; }
-
-    public string Prompt { get; set; } = "";
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteNumber("height", Height);
-        w.WriteString("prompt", Prompt);
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static Krea2ImageGenerateInputs Read(JsonElement e) => new()
-    {
-        Height = Json.Int(e, "height"),
-        Prompt = Json.String(e, "prompt"),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>krea2/image.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class Krea2ImageGenerateParams
 {
     public double? CfgScale { get; set; }
 
     public double? Eta { get; set; }
+
+    public int Height { get; set; }
+
+    public string Prompt { get; set; } = "";
 
     public string? Sampler { get; set; }
 
@@ -5107,6 +4567,8 @@ public sealed class Krea2ImageGenerateParams
     public double? Shift { get; set; }
 
     public int? Steps { get; set; }
+
+    public int Width { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -5119,6 +4581,8 @@ public sealed class Krea2ImageGenerateParams
         {
             w.WriteNumber("eta", Eta.Value);
         }
+        w.WriteNumber("height", Height);
+        w.WriteString("prompt", Prompt);
         if (Sampler != null)
         {
             w.WriteString("sampler", Sampler);
@@ -5139,18 +4603,22 @@ public sealed class Krea2ImageGenerateParams
         {
             w.WriteNumber("steps", Steps.Value);
         }
+        w.WriteNumber("width", Width);
         w.WriteEndObject();
     }
 
-    internal static Krea2ImageGenerateParams Read(JsonElement e) => new()
+    internal static Krea2ImageGenerateInputs Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Eta = Json.OptDouble(e, "eta"),
+        Height = Json.Int(e, "height"),
+        Prompt = Json.String(e, "prompt"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
+        Width = Json.Int(e, "width"),
     };
 }
 
@@ -5214,8 +4682,6 @@ public sealed class LamaImageInpaint : GGenRequest<LamaImageInpaintResult>
 {
     public LamaImageInpaintInputs Inputs { get; set; } = new();
 
-    public LamaImageInpaintParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public LamaImageInpaintComponents Components { get; set; } = new();
@@ -5226,8 +4692,6 @@ public sealed class LamaImageInpaint : GGenRequest<LamaImageInpaintResult>
         w.WriteString("kind", "lama/image.inpaint");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -5244,7 +4708,6 @@ public sealed class LamaImageInpaint : GGenRequest<LamaImageInpaintResult>
     internal static LamaImageInpaint Read(JsonElement e) => new()
     {
         Inputs = LamaImageInpaintInputs.Read(Json.Get(e, "inputs")),
-        Params = LamaImageInpaintParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = LamaImageInpaintComponents.Read(Json.Get(e, "components")),
     };
@@ -5254,32 +4717,14 @@ public sealed class LamaImageInpaint : GGenRequest<LamaImageInpaintResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>lama/image.inpaint</c>.</summary>
+/// <summary>The inputs of <c>lama/image.inpaint</c>; <c>null</c> takes the default.</summary>
 public sealed class LamaImageInpaintInputs
 {
+    public int? CropPadding { get; set; }
+
     public List<GGenMedia> Images { get; set; } = [];
 
     public List<GGenMedia> Masks { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        Json.List(w, "masks", Masks, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static LamaImageInpaintInputs Read(JsonElement e) => new()
-    {
-        Images = Json.List(e, "images", GGenMedia.Read),
-        Masks = Json.List(e, "masks", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>lama/image.inpaint</c>; <c>null</c> takes the default.</summary>
-public sealed class LamaImageInpaintParams
-{
-    public int? CropPadding { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -5288,12 +4733,16 @@ public sealed class LamaImageInpaintParams
         {
             w.WriteNumber("cropPadding", CropPadding.Value);
         }
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        Json.List(w, "masks", Masks, (w, x) => x.Write(w));
         w.WriteEndObject();
     }
 
-    internal static LamaImageInpaintParams Read(JsonElement e) => new()
+    internal static LamaImageInpaintInputs Read(JsonElement e) => new()
     {
         CropPadding = Json.OptInt(e, "cropPadding"),
+        Images = Json.List(e, "images", GGenMedia.Read),
+        Masks = Json.List(e, "masks", GGenMedia.Read),
     };
 }
 
@@ -5341,8 +4790,6 @@ public sealed class Ltx2VideoGenerate : GGenRequest<Ltx2VideoGenerateResult>
 {
     public Ltx2VideoGenerateInputs Inputs { get; set; } = new();
 
-    public Ltx2VideoGenerateParams Params { get; set; } = new();
-
     public GGenVideoFormats Formats { get; set; } = new();
 
     public Ltx2VideoGenerateComponents Components { get; set; } = new();
@@ -5353,8 +4800,6 @@ public sealed class Ltx2VideoGenerate : GGenRequest<Ltx2VideoGenerateResult>
         w.WriteString("kind", "ltx2/video.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -5371,7 +4816,6 @@ public sealed class Ltx2VideoGenerate : GGenRequest<Ltx2VideoGenerateResult>
     internal static Ltx2VideoGenerate Read(JsonElement e) => new()
     {
         Inputs = Ltx2VideoGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = Ltx2VideoGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
         Components = Ltx2VideoGenerateComponents.Read(Json.Get(e, "components")),
     };
@@ -5384,48 +4828,8 @@ public sealed class Ltx2VideoGenerate : GGenRequest<Ltx2VideoGenerateResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>ltx2/video.generate</c>.</summary>
+/// <summary>The inputs of <c>ltx2/video.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class Ltx2VideoGenerateInputs
-{
-    public int Height { get; set; }
-
-    public List<GGenMedia> Images { get; set; } = [];
-
-    public string? NegativePrompt { get; set; }
-
-    public string Prompt { get; set; } = "";
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteNumber("height", Height);
-        if (Images.Count > 0)
-        {
-            Json.List(w, "images", Images, (w, x) => x.Write(w));
-        }
-        if (NegativePrompt != null)
-        {
-            w.WriteString("negativePrompt", NegativePrompt);
-        }
-        w.WriteString("prompt", Prompt);
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static Ltx2VideoGenerateInputs Read(JsonElement e) => new()
-    {
-        Height = Json.Int(e, "height"),
-        Images = Json.List(e, "images", GGenMedia.Read),
-        NegativePrompt = Json.OptString(e, "negativePrompt"),
-        Prompt = Json.String(e, "prompt"),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>ltx2/video.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class Ltx2VideoGenerateParams
 {
     public double? CfgScale { get; set; }
 
@@ -5435,9 +4839,17 @@ public sealed class Ltx2VideoGenerateParams
 
     public int? Fps { get; set; }
 
+    public int Height { get; set; }
+
     public double? ImageStrength { get; set; }
 
+    public List<GGenMedia> Images { get; set; } = [];
+
     public int? Length { get; set; }
+
+    public string? NegativePrompt { get; set; }
+
+    public string Prompt { get; set; } = "";
 
     public string? Sampler { get; set; }
 
@@ -5446,6 +4858,8 @@ public sealed class Ltx2VideoGenerateParams
     public long? Seed { get; set; }
 
     public int? Steps { get; set; }
+
+    public int Width { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -5466,14 +4880,24 @@ public sealed class Ltx2VideoGenerateParams
         {
             w.WriteNumber("fps", Fps.Value);
         }
+        w.WriteNumber("height", Height);
         if (ImageStrength != null)
         {
             w.WriteNumber("imageStrength", ImageStrength.Value);
+        }
+        if (Images.Count > 0)
+        {
+            Json.List(w, "images", Images, (w, x) => x.Write(w));
         }
         if (Length != null)
         {
             w.WriteNumber("length", Length.Value);
         }
+        if (NegativePrompt != null)
+        {
+            w.WriteString("negativePrompt", NegativePrompt);
+        }
+        w.WriteString("prompt", Prompt);
         if (Sampler != null)
         {
             w.WriteString("sampler", Sampler);
@@ -5490,21 +4914,27 @@ public sealed class Ltx2VideoGenerateParams
         {
             w.WriteNumber("steps", Steps.Value);
         }
+        w.WriteNumber("width", Width);
         w.WriteEndObject();
     }
 
-    internal static Ltx2VideoGenerateParams Read(JsonElement e) => new()
+    internal static Ltx2VideoGenerateInputs Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Duration = Json.OptDouble(e, "duration"),
         Eta = Json.OptDouble(e, "eta"),
         Fps = Json.OptInt(e, "fps"),
+        Height = Json.Int(e, "height"),
         ImageStrength = Json.OptDouble(e, "imageStrength"),
+        Images = Json.List(e, "images", GGenMedia.Read),
         Length = Json.OptInt(e, "length"),
+        NegativePrompt = Json.OptString(e, "negativePrompt"),
+        Prompt = Json.String(e, "prompt"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         Steps = Json.OptInt(e, "steps"),
+        Width = Json.Int(e, "width"),
     };
 }
 
@@ -5597,8 +5027,6 @@ public sealed class Ltx2BaseVideoGenerate : GGenRequest<Ltx2BaseVideoGenerateRes
 {
     public Ltx2BaseVideoGenerateInputs Inputs { get; set; } = new();
 
-    public Ltx2BaseVideoGenerateParams Params { get; set; } = new();
-
     public GGenVideoFormats Formats { get; set; } = new();
 
     public Ltx2BaseVideoGenerateComponents Components { get; set; } = new();
@@ -5609,8 +5037,6 @@ public sealed class Ltx2BaseVideoGenerate : GGenRequest<Ltx2BaseVideoGenerateRes
         w.WriteString("kind", "ltx2:base/video.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -5627,7 +5053,6 @@ public sealed class Ltx2BaseVideoGenerate : GGenRequest<Ltx2BaseVideoGenerateRes
     internal static Ltx2BaseVideoGenerate Read(JsonElement e) => new()
     {
         Inputs = Ltx2BaseVideoGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = Ltx2BaseVideoGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
         Components = Ltx2BaseVideoGenerateComponents.Read(Json.Get(e, "components")),
     };
@@ -5640,48 +5065,8 @@ public sealed class Ltx2BaseVideoGenerate : GGenRequest<Ltx2BaseVideoGenerateRes
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>ltx2:base/video.generate</c>.</summary>
+/// <summary>The inputs of <c>ltx2:base/video.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class Ltx2BaseVideoGenerateInputs
-{
-    public int Height { get; set; }
-
-    public List<GGenMedia> Images { get; set; } = [];
-
-    public string? NegativePrompt { get; set; }
-
-    public string Prompt { get; set; } = "";
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteNumber("height", Height);
-        if (Images.Count > 0)
-        {
-            Json.List(w, "images", Images, (w, x) => x.Write(w));
-        }
-        if (NegativePrompt != null)
-        {
-            w.WriteString("negativePrompt", NegativePrompt);
-        }
-        w.WriteString("prompt", Prompt);
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static Ltx2BaseVideoGenerateInputs Read(JsonElement e) => new()
-    {
-        Height = Json.Int(e, "height"),
-        Images = Json.List(e, "images", GGenMedia.Read),
-        NegativePrompt = Json.OptString(e, "negativePrompt"),
-        Prompt = Json.String(e, "prompt"),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>ltx2:base/video.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class Ltx2BaseVideoGenerateParams
 {
     public double? CfgScale { get; set; }
 
@@ -5691,9 +5076,17 @@ public sealed class Ltx2BaseVideoGenerateParams
 
     public int? Fps { get; set; }
 
+    public int Height { get; set; }
+
     public double? ImageStrength { get; set; }
 
+    public List<GGenMedia> Images { get; set; } = [];
+
     public int? Length { get; set; }
+
+    public string? NegativePrompt { get; set; }
+
+    public string Prompt { get; set; } = "";
 
     public string? Sampler { get; set; }
 
@@ -5704,6 +5097,8 @@ public sealed class Ltx2BaseVideoGenerateParams
     public double? Shift { get; set; }
 
     public int? Steps { get; set; }
+
+    public int Width { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -5724,14 +5119,24 @@ public sealed class Ltx2BaseVideoGenerateParams
         {
             w.WriteNumber("fps", Fps.Value);
         }
+        w.WriteNumber("height", Height);
         if (ImageStrength != null)
         {
             w.WriteNumber("imageStrength", ImageStrength.Value);
+        }
+        if (Images.Count > 0)
+        {
+            Json.List(w, "images", Images, (w, x) => x.Write(w));
         }
         if (Length != null)
         {
             w.WriteNumber("length", Length.Value);
         }
+        if (NegativePrompt != null)
+        {
+            w.WriteString("negativePrompt", NegativePrompt);
+        }
+        w.WriteString("prompt", Prompt);
         if (Sampler != null)
         {
             w.WriteString("sampler", Sampler);
@@ -5752,22 +5157,28 @@ public sealed class Ltx2BaseVideoGenerateParams
         {
             w.WriteNumber("steps", Steps.Value);
         }
+        w.WriteNumber("width", Width);
         w.WriteEndObject();
     }
 
-    internal static Ltx2BaseVideoGenerateParams Read(JsonElement e) => new()
+    internal static Ltx2BaseVideoGenerateInputs Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Duration = Json.OptDouble(e, "duration"),
         Eta = Json.OptDouble(e, "eta"),
         Fps = Json.OptInt(e, "fps"),
+        Height = Json.Int(e, "height"),
         ImageStrength = Json.OptDouble(e, "imageStrength"),
+        Images = Json.List(e, "images", GGenMedia.Read),
         Length = Json.OptInt(e, "length"),
+        NegativePrompt = Json.OptString(e, "negativePrompt"),
+        Prompt = Json.String(e, "prompt"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
+        Width = Json.Int(e, "width"),
     };
 }
 
@@ -5860,8 +5271,6 @@ public sealed class MinimaxH3VideoGenerate : GGenRequest<MinimaxH3VideoGenerateR
 {
     public MinimaxH3VideoGenerateInputs Inputs { get; set; } = new();
 
-    public MinimaxH3VideoGenerateParams Params { get; set; } = new();
-
     public GGenVideoFormats Formats { get; set; } = new();
 
     public MinimaxH3VideoGenerateComponents Components { get; set; } = new();
@@ -5872,8 +5281,6 @@ public sealed class MinimaxH3VideoGenerate : GGenRequest<MinimaxH3VideoGenerateR
         w.WriteString("kind", "minimax_h3/video.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -5890,7 +5297,6 @@ public sealed class MinimaxH3VideoGenerate : GGenRequest<MinimaxH3VideoGenerateR
     internal static MinimaxH3VideoGenerate Read(JsonElement e) => new()
     {
         Inputs = MinimaxH3VideoGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = MinimaxH3VideoGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
         Components = MinimaxH3VideoGenerateComponents.Read(Json.Get(e, "components")),
     };
@@ -5903,41 +5309,8 @@ public sealed class MinimaxH3VideoGenerate : GGenRequest<MinimaxH3VideoGenerateR
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>minimax_h3/video.generate</c>.</summary>
+/// <summary>The inputs of <c>minimax_h3/video.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class MinimaxH3VideoGenerateInputs
-{
-    public int Height { get; set; }
-
-    public List<GGenMedia> Images { get; set; } = [];
-
-    public string Prompt { get; set; } = "";
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteNumber("height", Height);
-        if (Images.Count > 0)
-        {
-            Json.List(w, "images", Images, (w, x) => x.Write(w));
-        }
-        w.WriteString("prompt", Prompt);
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static MinimaxH3VideoGenerateInputs Read(JsonElement e) => new()
-    {
-        Height = Json.Int(e, "height"),
-        Images = Json.List(e, "images", GGenMedia.Read),
-        Prompt = Json.String(e, "prompt"),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>minimax_h3/video.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class MinimaxH3VideoGenerateParams
 {
     public double? CfgScale { get; set; }
 
@@ -5947,7 +5320,13 @@ public sealed class MinimaxH3VideoGenerateParams
 
     public int? Fps { get; set; }
 
+    public int Height { get; set; }
+
+    public List<GGenMedia> Images { get; set; } = [];
+
     public int? Length { get; set; }
+
+    public string Prompt { get; set; } = "";
 
     public string? Sampler { get; set; }
 
@@ -5958,6 +5337,8 @@ public sealed class MinimaxH3VideoGenerateParams
     public double? Shift { get; set; }
 
     public int? Steps { get; set; }
+
+    public int Width { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -5978,10 +5359,16 @@ public sealed class MinimaxH3VideoGenerateParams
         {
             w.WriteNumber("fps", Fps.Value);
         }
+        w.WriteNumber("height", Height);
+        if (Images.Count > 0)
+        {
+            Json.List(w, "images", Images, (w, x) => x.Write(w));
+        }
         if (Length != null)
         {
             w.WriteNumber("length", Length.Value);
         }
+        w.WriteString("prompt", Prompt);
         if (Sampler != null)
         {
             w.WriteString("sampler", Sampler);
@@ -6002,21 +5389,26 @@ public sealed class MinimaxH3VideoGenerateParams
         {
             w.WriteNumber("steps", Steps.Value);
         }
+        w.WriteNumber("width", Width);
         w.WriteEndObject();
     }
 
-    internal static MinimaxH3VideoGenerateParams Read(JsonElement e) => new()
+    internal static MinimaxH3VideoGenerateInputs Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Duration = Json.OptDouble(e, "duration"),
         Eta = Json.OptDouble(e, "eta"),
         Fps = Json.OptInt(e, "fps"),
+        Height = Json.Int(e, "height"),
+        Images = Json.List(e, "images", GGenMedia.Read),
         Length = Json.OptInt(e, "length"),
+        Prompt = Json.String(e, "prompt"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
+        Width = Json.Int(e, "width"),
     };
 }
 
@@ -6101,8 +5493,6 @@ public sealed class MinimaxH3BaseVideoGenerate : GGenRequest<MinimaxH3BaseVideoG
 {
     public MinimaxH3BaseVideoGenerateInputs Inputs { get; set; } = new();
 
-    public MinimaxH3BaseVideoGenerateParams Params { get; set; } = new();
-
     public GGenVideoFormats Formats { get; set; } = new();
 
     public MinimaxH3BaseVideoGenerateComponents Components { get; set; } = new();
@@ -6113,8 +5503,6 @@ public sealed class MinimaxH3BaseVideoGenerate : GGenRequest<MinimaxH3BaseVideoG
         w.WriteString("kind", "minimax_h3:base/video.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -6131,7 +5519,6 @@ public sealed class MinimaxH3BaseVideoGenerate : GGenRequest<MinimaxH3BaseVideoG
     internal static MinimaxH3BaseVideoGenerate Read(JsonElement e) => new()
     {
         Inputs = MinimaxH3BaseVideoGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = MinimaxH3BaseVideoGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
         Components = MinimaxH3BaseVideoGenerateComponents.Read(Json.Get(e, "components")),
     };
@@ -6144,41 +5531,8 @@ public sealed class MinimaxH3BaseVideoGenerate : GGenRequest<MinimaxH3BaseVideoG
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>minimax_h3:base/video.generate</c>.</summary>
+/// <summary>The inputs of <c>minimax_h3:base/video.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class MinimaxH3BaseVideoGenerateInputs
-{
-    public int Height { get; set; }
-
-    public List<GGenMedia> Images { get; set; } = [];
-
-    public string Prompt { get; set; } = "";
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteNumber("height", Height);
-        if (Images.Count > 0)
-        {
-            Json.List(w, "images", Images, (w, x) => x.Write(w));
-        }
-        w.WriteString("prompt", Prompt);
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static MinimaxH3BaseVideoGenerateInputs Read(JsonElement e) => new()
-    {
-        Height = Json.Int(e, "height"),
-        Images = Json.List(e, "images", GGenMedia.Read),
-        Prompt = Json.String(e, "prompt"),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>minimax_h3:base/video.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class MinimaxH3BaseVideoGenerateParams
 {
     public double? CfgScale { get; set; }
 
@@ -6188,7 +5542,13 @@ public sealed class MinimaxH3BaseVideoGenerateParams
 
     public int? Fps { get; set; }
 
+    public int Height { get; set; }
+
+    public List<GGenMedia> Images { get; set; } = [];
+
     public int? Length { get; set; }
+
+    public string Prompt { get; set; } = "";
 
     public string? Sampler { get; set; }
 
@@ -6199,6 +5559,8 @@ public sealed class MinimaxH3BaseVideoGenerateParams
     public double? Shift { get; set; }
 
     public int? Steps { get; set; }
+
+    public int Width { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -6219,10 +5581,16 @@ public sealed class MinimaxH3BaseVideoGenerateParams
         {
             w.WriteNumber("fps", Fps.Value);
         }
+        w.WriteNumber("height", Height);
+        if (Images.Count > 0)
+        {
+            Json.List(w, "images", Images, (w, x) => x.Write(w));
+        }
         if (Length != null)
         {
             w.WriteNumber("length", Length.Value);
         }
+        w.WriteString("prompt", Prompt);
         if (Sampler != null)
         {
             w.WriteString("sampler", Sampler);
@@ -6243,21 +5611,26 @@ public sealed class MinimaxH3BaseVideoGenerateParams
         {
             w.WriteNumber("steps", Steps.Value);
         }
+        w.WriteNumber("width", Width);
         w.WriteEndObject();
     }
 
-    internal static MinimaxH3BaseVideoGenerateParams Read(JsonElement e) => new()
+    internal static MinimaxH3BaseVideoGenerateInputs Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Duration = Json.OptDouble(e, "duration"),
         Eta = Json.OptDouble(e, "eta"),
         Fps = Json.OptInt(e, "fps"),
+        Height = Json.Int(e, "height"),
+        Images = Json.List(e, "images", GGenMedia.Read),
         Length = Json.OptInt(e, "length"),
+        Prompt = Json.String(e, "prompt"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
+        Width = Json.Int(e, "width"),
     };
 }
 
@@ -6342,8 +5715,6 @@ public sealed class MinimaxH3Ref2vaVideoGenerate : GGenRequest<MinimaxH3Ref2vaVi
 {
     public MinimaxH3Ref2vaVideoGenerateInputs Inputs { get; set; } = new();
 
-    public MinimaxH3Ref2vaVideoGenerateParams Params { get; set; } = new();
-
     public GGenVideoFormats Formats { get; set; } = new();
 
     public MinimaxH3Ref2vaVideoGenerateComponents Components { get; set; } = new();
@@ -6354,8 +5725,6 @@ public sealed class MinimaxH3Ref2vaVideoGenerate : GGenRequest<MinimaxH3Ref2vaVi
         w.WriteString("kind", "minimax_h3:ref2va/video.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -6372,7 +5741,6 @@ public sealed class MinimaxH3Ref2vaVideoGenerate : GGenRequest<MinimaxH3Ref2vaVi
     internal static MinimaxH3Ref2vaVideoGenerate Read(JsonElement e) => new()
     {
         Inputs = MinimaxH3Ref2vaVideoGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = MinimaxH3Ref2vaVideoGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
         Components = MinimaxH3Ref2vaVideoGenerateComponents.Read(Json.Get(e, "components")),
     };
@@ -6385,10 +5753,18 @@ public sealed class MinimaxH3Ref2vaVideoGenerate : GGenRequest<MinimaxH3Ref2vaVi
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>minimax_h3:ref2va/video.generate</c>.</summary>
+/// <summary>The inputs of <c>minimax_h3:ref2va/video.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class MinimaxH3Ref2vaVideoGenerateInputs
 {
     public List<GGenMedia> Audios { get; set; } = [];
+
+    public double? CfgScale { get; set; }
+
+    public double? Duration { get; set; }
+
+    public double? Eta { get; set; }
+
+    public int? Fps { get; set; }
 
     public List<GGenGuideMedia> GuideAudios { get; set; } = [];
 
@@ -6398,66 +5774,9 @@ public sealed class MinimaxH3Ref2vaVideoGenerateInputs
 
     public List<GGenMedia> Images { get; set; } = [];
 
-    public string Prompt { get; set; } = "";
-
-    public List<GGenVideoInput> Videos { get; set; } = [];
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        if (Audios.Count > 0)
-        {
-            Json.List(w, "audios", Audios, (w, x) => x.Write(w));
-        }
-        if (GuideAudios.Count > 0)
-        {
-            Json.List(w, "guideAudios", GuideAudios, (w, x) => x.Write(w));
-        }
-        if (GuideImages.Count > 0)
-        {
-            Json.List(w, "guideImages", GuideImages, (w, x) => x.Write(w));
-        }
-        w.WriteNumber("height", Height);
-        if (Images.Count > 0)
-        {
-            Json.List(w, "images", Images, (w, x) => x.Write(w));
-        }
-        w.WriteString("prompt", Prompt);
-        if (Videos.Count > 0)
-        {
-            Json.List(w, "videos", Videos, (w, x) => x.Write(w));
-        }
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static MinimaxH3Ref2vaVideoGenerateInputs Read(JsonElement e) => new()
-    {
-        Audios = Json.List(e, "audios", GGenMedia.Read),
-        GuideAudios = Json.List(e, "guideAudios", GGenGuideMedia.Read),
-        GuideImages = Json.List(e, "guideImages", GGenGuideMedia.Read),
-        Height = Json.Int(e, "height"),
-        Images = Json.List(e, "images", GGenMedia.Read),
-        Prompt = Json.String(e, "prompt"),
-        Videos = Json.List(e, "videos", GGenVideoInput.Read),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>minimax_h3:ref2va/video.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class MinimaxH3Ref2vaVideoGenerateParams
-{
-    public double? CfgScale { get; set; }
-
-    public double? Duration { get; set; }
-
-    public double? Eta { get; set; }
-
-    public int? Fps { get; set; }
-
     public int? Length { get; set; }
+
+    public string Prompt { get; set; } = "";
 
     public string? RefImageSize { get; set; }
 
@@ -6471,9 +5790,17 @@ public sealed class MinimaxH3Ref2vaVideoGenerateParams
 
     public int? Steps { get; set; }
 
+    public List<GGenVideoInput> Videos { get; set; } = [];
+
+    public int Width { get; set; }
+
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        if (Audios.Count > 0)
+        {
+            Json.List(w, "audios", Audios, (w, x) => x.Write(w));
+        }
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
@@ -6490,10 +5817,24 @@ public sealed class MinimaxH3Ref2vaVideoGenerateParams
         {
             w.WriteNumber("fps", Fps.Value);
         }
+        if (GuideAudios.Count > 0)
+        {
+            Json.List(w, "guideAudios", GuideAudios, (w, x) => x.Write(w));
+        }
+        if (GuideImages.Count > 0)
+        {
+            Json.List(w, "guideImages", GuideImages, (w, x) => x.Write(w));
+        }
+        w.WriteNumber("height", Height);
+        if (Images.Count > 0)
+        {
+            Json.List(w, "images", Images, (w, x) => x.Write(w));
+        }
         if (Length != null)
         {
             w.WriteNumber("length", Length.Value);
         }
+        w.WriteString("prompt", Prompt);
         if (RefImageSize != null)
         {
             w.WriteString("refImageSize", RefImageSize);
@@ -6518,22 +5859,35 @@ public sealed class MinimaxH3Ref2vaVideoGenerateParams
         {
             w.WriteNumber("steps", Steps.Value);
         }
+        if (Videos.Count > 0)
+        {
+            Json.List(w, "videos", Videos, (w, x) => x.Write(w));
+        }
+        w.WriteNumber("width", Width);
         w.WriteEndObject();
     }
 
-    internal static MinimaxH3Ref2vaVideoGenerateParams Read(JsonElement e) => new()
+    internal static MinimaxH3Ref2vaVideoGenerateInputs Read(JsonElement e) => new()
     {
+        Audios = Json.List(e, "audios", GGenMedia.Read),
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Duration = Json.OptDouble(e, "duration"),
         Eta = Json.OptDouble(e, "eta"),
         Fps = Json.OptInt(e, "fps"),
+        GuideAudios = Json.List(e, "guideAudios", GGenGuideMedia.Read),
+        GuideImages = Json.List(e, "guideImages", GGenGuideMedia.Read),
+        Height = Json.Int(e, "height"),
+        Images = Json.List(e, "images", GGenMedia.Read),
         Length = Json.OptInt(e, "length"),
+        Prompt = Json.String(e, "prompt"),
         RefImageSize = Json.OptString(e, "refImageSize"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
+        Width = Json.Int(e, "width"),
     };
 }
 
@@ -6618,8 +5972,6 @@ public sealed class MinimaxH3Ref2vaBaseVideoGenerate : GGenRequest<MinimaxH3Ref2
 {
     public MinimaxH3Ref2vaBaseVideoGenerateInputs Inputs { get; set; } = new();
 
-    public MinimaxH3Ref2vaBaseVideoGenerateParams Params { get; set; } = new();
-
     public GGenVideoFormats Formats { get; set; } = new();
 
     public MinimaxH3Ref2vaBaseVideoGenerateComponents Components { get; set; } = new();
@@ -6630,8 +5982,6 @@ public sealed class MinimaxH3Ref2vaBaseVideoGenerate : GGenRequest<MinimaxH3Ref2
         w.WriteString("kind", "minimax_h3:ref2va_base/video.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -6648,7 +5998,6 @@ public sealed class MinimaxH3Ref2vaBaseVideoGenerate : GGenRequest<MinimaxH3Ref2
     internal static MinimaxH3Ref2vaBaseVideoGenerate Read(JsonElement e) => new()
     {
         Inputs = MinimaxH3Ref2vaBaseVideoGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = MinimaxH3Ref2vaBaseVideoGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
         Components = MinimaxH3Ref2vaBaseVideoGenerateComponents.Read(Json.Get(e, "components")),
     };
@@ -6661,10 +6010,18 @@ public sealed class MinimaxH3Ref2vaBaseVideoGenerate : GGenRequest<MinimaxH3Ref2
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>minimax_h3:ref2va_base/video.generate</c>.</summary>
+/// <summary>The inputs of <c>minimax_h3:ref2va_base/video.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class MinimaxH3Ref2vaBaseVideoGenerateInputs
 {
     public List<GGenMedia> Audios { get; set; } = [];
+
+    public double? CfgScale { get; set; }
+
+    public double? Duration { get; set; }
+
+    public double? Eta { get; set; }
+
+    public int? Fps { get; set; }
 
     public List<GGenGuideMedia> GuideAudios { get; set; } = [];
 
@@ -6674,66 +6031,9 @@ public sealed class MinimaxH3Ref2vaBaseVideoGenerateInputs
 
     public List<GGenMedia> Images { get; set; } = [];
 
-    public string Prompt { get; set; } = "";
-
-    public List<GGenVideoInput> Videos { get; set; } = [];
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        if (Audios.Count > 0)
-        {
-            Json.List(w, "audios", Audios, (w, x) => x.Write(w));
-        }
-        if (GuideAudios.Count > 0)
-        {
-            Json.List(w, "guideAudios", GuideAudios, (w, x) => x.Write(w));
-        }
-        if (GuideImages.Count > 0)
-        {
-            Json.List(w, "guideImages", GuideImages, (w, x) => x.Write(w));
-        }
-        w.WriteNumber("height", Height);
-        if (Images.Count > 0)
-        {
-            Json.List(w, "images", Images, (w, x) => x.Write(w));
-        }
-        w.WriteString("prompt", Prompt);
-        if (Videos.Count > 0)
-        {
-            Json.List(w, "videos", Videos, (w, x) => x.Write(w));
-        }
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static MinimaxH3Ref2vaBaseVideoGenerateInputs Read(JsonElement e) => new()
-    {
-        Audios = Json.List(e, "audios", GGenMedia.Read),
-        GuideAudios = Json.List(e, "guideAudios", GGenGuideMedia.Read),
-        GuideImages = Json.List(e, "guideImages", GGenGuideMedia.Read),
-        Height = Json.Int(e, "height"),
-        Images = Json.List(e, "images", GGenMedia.Read),
-        Prompt = Json.String(e, "prompt"),
-        Videos = Json.List(e, "videos", GGenVideoInput.Read),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>minimax_h3:ref2va_base/video.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class MinimaxH3Ref2vaBaseVideoGenerateParams
-{
-    public double? CfgScale { get; set; }
-
-    public double? Duration { get; set; }
-
-    public double? Eta { get; set; }
-
-    public int? Fps { get; set; }
-
     public int? Length { get; set; }
+
+    public string Prompt { get; set; } = "";
 
     public string? RefImageSize { get; set; }
 
@@ -6747,9 +6047,17 @@ public sealed class MinimaxH3Ref2vaBaseVideoGenerateParams
 
     public int? Steps { get; set; }
 
+    public List<GGenVideoInput> Videos { get; set; } = [];
+
+    public int Width { get; set; }
+
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        if (Audios.Count > 0)
+        {
+            Json.List(w, "audios", Audios, (w, x) => x.Write(w));
+        }
         if (CfgScale != null)
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
@@ -6766,10 +6074,24 @@ public sealed class MinimaxH3Ref2vaBaseVideoGenerateParams
         {
             w.WriteNumber("fps", Fps.Value);
         }
+        if (GuideAudios.Count > 0)
+        {
+            Json.List(w, "guideAudios", GuideAudios, (w, x) => x.Write(w));
+        }
+        if (GuideImages.Count > 0)
+        {
+            Json.List(w, "guideImages", GuideImages, (w, x) => x.Write(w));
+        }
+        w.WriteNumber("height", Height);
+        if (Images.Count > 0)
+        {
+            Json.List(w, "images", Images, (w, x) => x.Write(w));
+        }
         if (Length != null)
         {
             w.WriteNumber("length", Length.Value);
         }
+        w.WriteString("prompt", Prompt);
         if (RefImageSize != null)
         {
             w.WriteString("refImageSize", RefImageSize);
@@ -6794,22 +6116,35 @@ public sealed class MinimaxH3Ref2vaBaseVideoGenerateParams
         {
             w.WriteNumber("steps", Steps.Value);
         }
+        if (Videos.Count > 0)
+        {
+            Json.List(w, "videos", Videos, (w, x) => x.Write(w));
+        }
+        w.WriteNumber("width", Width);
         w.WriteEndObject();
     }
 
-    internal static MinimaxH3Ref2vaBaseVideoGenerateParams Read(JsonElement e) => new()
+    internal static MinimaxH3Ref2vaBaseVideoGenerateInputs Read(JsonElement e) => new()
     {
+        Audios = Json.List(e, "audios", GGenMedia.Read),
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Duration = Json.OptDouble(e, "duration"),
         Eta = Json.OptDouble(e, "eta"),
         Fps = Json.OptInt(e, "fps"),
+        GuideAudios = Json.List(e, "guideAudios", GGenGuideMedia.Read),
+        GuideImages = Json.List(e, "guideImages", GGenGuideMedia.Read),
+        Height = Json.Int(e, "height"),
+        Images = Json.List(e, "images", GGenMedia.Read),
         Length = Json.OptInt(e, "length"),
+        Prompt = Json.String(e, "prompt"),
         RefImageSize = Json.OptString(e, "refImageSize"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
+        Width = Json.Int(e, "width"),
     };
 }
 
@@ -6894,8 +6229,6 @@ public sealed class MinimaxH3ImageImageEdit : GGenRequest<MinimaxH3ImageImageEdi
 {
     public MinimaxH3ImageImageEditInputs Inputs { get; set; } = new();
 
-    public MinimaxH3ImageImageEditParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public MinimaxH3ImageImageEditComponents Components { get; set; } = new();
@@ -6906,8 +6239,6 @@ public sealed class MinimaxH3ImageImageEdit : GGenRequest<MinimaxH3ImageImageEdi
         w.WriteString("kind", "minimax_h3_image/image.edit");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -6924,7 +6255,6 @@ public sealed class MinimaxH3ImageImageEdit : GGenRequest<MinimaxH3ImageImageEdi
     internal static MinimaxH3ImageImageEdit Read(JsonElement e) => new()
     {
         Inputs = MinimaxH3ImageImageEditInputs.Read(Json.Get(e, "inputs")),
-        Params = MinimaxH3ImageImageEditParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = MinimaxH3ImageImageEditComponents.Read(Json.Get(e, "components")),
     };
@@ -6934,40 +6264,16 @@ public sealed class MinimaxH3ImageImageEdit : GGenRequest<MinimaxH3ImageImageEdi
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>minimax_h3_image/image.edit</c>.</summary>
+/// <summary>The inputs of <c>minimax_h3_image/image.edit</c>; <c>null</c> takes the default.</summary>
 public sealed class MinimaxH3ImageImageEditInputs
 {
+    public double? CfgScale { get; set; }
+
     public int Height { get; set; }
 
     public List<GGenMedia> Images { get; set; } = [];
 
     public string Prompt { get; set; } = "";
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteNumber("height", Height);
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteString("prompt", Prompt);
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static MinimaxH3ImageImageEditInputs Read(JsonElement e) => new()
-    {
-        Height = Json.Int(e, "height"),
-        Images = Json.List(e, "images", GGenMedia.Read),
-        Prompt = Json.String(e, "prompt"),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>minimax_h3_image/image.edit</c>; <c>null</c> takes the default.</summary>
-public sealed class MinimaxH3ImageImageEditParams
-{
-    public double? CfgScale { get; set; }
 
     public string? Sampler { get; set; }
 
@@ -6977,6 +6283,8 @@ public sealed class MinimaxH3ImageImageEditParams
 
     public int? Steps { get; set; }
 
+    public int Width { get; set; }
+
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
@@ -6984,6 +6292,9 @@ public sealed class MinimaxH3ImageImageEditParams
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
         }
+        w.WriteNumber("height", Height);
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteString("prompt", Prompt);
         if (Sampler != null)
         {
             w.WriteString("sampler", Sampler);
@@ -7000,16 +6311,21 @@ public sealed class MinimaxH3ImageImageEditParams
         {
             w.WriteNumber("steps", Steps.Value);
         }
+        w.WriteNumber("width", Width);
         w.WriteEndObject();
     }
 
-    internal static MinimaxH3ImageImageEditParams Read(JsonElement e) => new()
+    internal static MinimaxH3ImageImageEditInputs Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Height = Json.Int(e, "height"),
+        Images = Json.List(e, "images", GGenMedia.Read),
+        Prompt = Json.String(e, "prompt"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         Steps = Json.OptInt(e, "steps"),
+        Width = Json.Int(e, "width"),
     };
 }
 
@@ -7073,8 +6389,6 @@ public sealed class MinimaxMusic3AudioGenerate : GGenRequest<MinimaxMusic3AudioG
 {
     public MinimaxMusic3AudioGenerateInputs Inputs { get; set; } = new();
 
-    public MinimaxMusic3AudioGenerateParams Params { get; set; } = new();
-
     public GGenAudioFormats Formats { get; set; } = new();
 
     public MinimaxMusic3AudioGenerateComponents Components { get; set; } = new();
@@ -7085,8 +6399,6 @@ public sealed class MinimaxMusic3AudioGenerate : GGenRequest<MinimaxMusic3AudioG
         w.WriteString("kind", "minimax_music3/audio.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -7103,7 +6415,6 @@ public sealed class MinimaxMusic3AudioGenerate : GGenRequest<MinimaxMusic3AudioG
     internal static MinimaxMusic3AudioGenerate Read(JsonElement e) => new()
     {
         Inputs = MinimaxMusic3AudioGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = MinimaxMusic3AudioGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
         Components = MinimaxMusic3AudioGenerateComponents.Read(Json.Get(e, "components")),
     };
@@ -7113,36 +6424,18 @@ public sealed class MinimaxMusic3AudioGenerate : GGenRequest<MinimaxMusic3AudioG
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>minimax_music3/audio.generate</c>.</summary>
+/// <summary>The inputs of <c>minimax_music3/audio.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class MinimaxMusic3AudioGenerateInputs
-{
-    public string Lyrics { get; set; } = "";
-
-    public string Prompt { get; set; } = "";
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteString("lyrics", Lyrics);
-        w.WriteString("prompt", Prompt);
-        w.WriteEndObject();
-    }
-
-    internal static MinimaxMusic3AudioGenerateInputs Read(JsonElement e) => new()
-    {
-        Lyrics = Json.String(e, "lyrics"),
-        Prompt = Json.String(e, "prompt"),
-    };
-}
-
-/// <summary>The params of <c>minimax_music3/audio.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class MinimaxMusic3AudioGenerateParams
 {
     public double? ArCfgScale { get; set; }
 
     public double? CfgScale { get; set; }
 
+    public string Lyrics { get; set; } = "";
+
     public double? MaxDuration { get; set; }
+
+    public string Prompt { get; set; } = "";
 
     public long? Seed { get; set; }
 
@@ -7161,10 +6454,12 @@ public sealed class MinimaxMusic3AudioGenerateParams
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
         }
+        w.WriteString("lyrics", Lyrics);
         if (MaxDuration != null)
         {
             w.WriteNumber("maxDuration", MaxDuration.Value);
         }
+        w.WriteString("prompt", Prompt);
         if (Seed != null)
         {
             w.WriteNumber("seed", Seed.Value);
@@ -7180,11 +6475,13 @@ public sealed class MinimaxMusic3AudioGenerateParams
         w.WriteEndObject();
     }
 
-    internal static MinimaxMusic3AudioGenerateParams Read(JsonElement e) => new()
+    internal static MinimaxMusic3AudioGenerateInputs Read(JsonElement e) => new()
     {
         ArCfgScale = Json.OptDouble(e, "arCfgScale"),
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Lyrics = Json.String(e, "lyrics"),
         MaxDuration = Json.OptDouble(e, "maxDuration"),
+        Prompt = Json.String(e, "prompt"),
         Seed = Json.OptLong(e, "seed"),
         Steps = Json.OptInt(e, "steps"),
         TopK = Json.OptInt(e, "topK"),
@@ -7331,8 +6628,6 @@ public sealed class Moge2ImageGeometry : GGenRequest<Moge2ImageGeometryResult>
 {
     public Moge2ImageGeometryInputs Inputs { get; set; } = new();
 
-    public Moge2ImageGeometryParams Params { get; set; } = new();
-
     public GGenRasterFormats Formats { get; set; } = new();
 
     public Moge2ImageGeometryComponents Components { get; set; } = new();
@@ -7343,8 +6638,6 @@ public sealed class Moge2ImageGeometry : GGenRequest<Moge2ImageGeometryResult>
         w.WriteString("kind", "moge2/image.geometry");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -7361,7 +6654,6 @@ public sealed class Moge2ImageGeometry : GGenRequest<Moge2ImageGeometryResult>
     internal static Moge2ImageGeometry Read(JsonElement e) => new()
     {
         Inputs = Moge2ImageGeometryInputs.Read(Json.Get(e, "inputs")),
-        Params = Moge2ImageGeometryParams.Read(Json.Get(e, "params")),
         Formats = GGenRasterFormats.Read(Json.Get(e, "formats")),
         Components = Moge2ImageGeometryComponents.Read(Json.Get(e, "components")),
     };
@@ -7375,32 +6667,17 @@ public sealed class Moge2ImageGeometry : GGenRequest<Moge2ImageGeometryResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>moge2/image.geometry</c>.</summary>
+/// <summary>The inputs of <c>moge2/image.geometry</c>; <c>null</c> takes the default.</summary>
 public sealed class Moge2ImageGeometryInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
 
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static Moge2ImageGeometryInputs Read(JsonElement e) => new()
-    {
-        Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>moge2/image.geometry</c>; <c>null</c> takes the default.</summary>
-public sealed class Moge2ImageGeometryParams
-{
     public int? Tokens { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
         if (Tokens != null)
         {
             w.WriteNumber("tokens", Tokens.Value);
@@ -7408,8 +6685,9 @@ public sealed class Moge2ImageGeometryParams
         w.WriteEndObject();
     }
 
-    internal static Moge2ImageGeometryParams Read(JsonElement e) => new()
+    internal static Moge2ImageGeometryInputs Read(JsonElement e) => new()
     {
+        Images = Json.List(e, "images", GGenMedia.Read),
         Tokens = Json.OptInt(e, "tokens"),
     };
 }
@@ -7470,8 +6748,6 @@ public sealed class Moge3ImageGeometry : GGenRequest<Moge3ImageGeometryResult>
 {
     public Moge3ImageGeometryInputs Inputs { get; set; } = new();
 
-    public Moge3ImageGeometryParams Params { get; set; } = new();
-
     public GGenRasterFormats Formats { get; set; } = new();
 
     public Moge3ImageGeometryComponents Components { get; set; } = new();
@@ -7482,8 +6758,6 @@ public sealed class Moge3ImageGeometry : GGenRequest<Moge3ImageGeometryResult>
         w.WriteString("kind", "moge3/image.geometry");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -7500,7 +6774,6 @@ public sealed class Moge3ImageGeometry : GGenRequest<Moge3ImageGeometryResult>
     internal static Moge3ImageGeometry Read(JsonElement e) => new()
     {
         Inputs = Moge3ImageGeometryInputs.Read(Json.Get(e, "inputs")),
-        Params = Moge3ImageGeometryParams.Read(Json.Get(e, "params")),
         Formats = GGenRasterFormats.Read(Json.Get(e, "formats")),
         Components = Moge3ImageGeometryComponents.Read(Json.Get(e, "components")),
     };
@@ -7514,27 +6787,11 @@ public sealed class Moge3ImageGeometry : GGenRequest<Moge3ImageGeometryResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>moge3/image.geometry</c>.</summary>
+/// <summary>The inputs of <c>moge3/image.geometry</c>; <c>null</c> takes the default.</summary>
 public sealed class Moge3ImageGeometryInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
 
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static Moge3ImageGeometryInputs Read(JsonElement e) => new()
-    {
-        Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>moge3/image.geometry</c>; <c>null</c> takes the default.</summary>
-public sealed class Moge3ImageGeometryParams
-{
     public int? RefineSteps { get; set; }
 
     public int? Tokens { get; set; }
@@ -7542,6 +6799,7 @@ public sealed class Moge3ImageGeometryParams
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
         if (RefineSteps != null)
         {
             w.WriteNumber("refineSteps", RefineSteps.Value);
@@ -7553,8 +6811,9 @@ public sealed class Moge3ImageGeometryParams
         w.WriteEndObject();
     }
 
-    internal static Moge3ImageGeometryParams Read(JsonElement e) => new()
+    internal static Moge3ImageGeometryInputs Read(JsonElement e) => new()
     {
+        Images = Json.List(e, "images", GGenMedia.Read),
         RefineSteps = Json.OptInt(e, "refineSteps"),
         Tokens = Json.OptInt(e, "tokens"),
     };
@@ -7616,8 +6875,6 @@ public sealed class MossImageImageGenerate : GGenRequest<MossImageImageGenerateR
 {
     public MossImageImageGenerateInputs Inputs { get; set; } = new();
 
-    public MossImageImageGenerateParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public MossImageImageGenerateComponents Components { get; set; } = new();
@@ -7628,8 +6885,6 @@ public sealed class MossImageImageGenerate : GGenRequest<MossImageImageGenerateR
         w.WriteString("kind", "moss_image/image.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -7646,7 +6901,6 @@ public sealed class MossImageImageGenerate : GGenRequest<MossImageImageGenerateR
     internal static MossImageImageGenerate Read(JsonElement e) => new()
     {
         Inputs = MossImageImageGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = MossImageImageGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = MossImageImageGenerateComponents.Read(Json.Get(e, "components")),
     };
@@ -7656,45 +6910,18 @@ public sealed class MossImageImageGenerate : GGenRequest<MossImageImageGenerateR
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>moss_image/image.generate</c>.</summary>
+/// <summary>The inputs of <c>moss_image/image.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class MossImageImageGenerateInputs
 {
+    public double? CfgScale { get; set; }
+
+    public double? Eta { get; set; }
+
     public int Height { get; set; }
 
     public string? NegativePrompt { get; set; }
 
     public string Prompt { get; set; } = "";
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteNumber("height", Height);
-        if (NegativePrompt != null)
-        {
-            w.WriteString("negativePrompt", NegativePrompt);
-        }
-        w.WriteString("prompt", Prompt);
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static MossImageImageGenerateInputs Read(JsonElement e) => new()
-    {
-        Height = Json.Int(e, "height"),
-        NegativePrompt = Json.OptString(e, "negativePrompt"),
-        Prompt = Json.String(e, "prompt"),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>moss_image/image.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class MossImageImageGenerateParams
-{
-    public double? CfgScale { get; set; }
-
-    public double? Eta { get; set; }
 
     public string? Sampler { get; set; }
 
@@ -7705,6 +6932,8 @@ public sealed class MossImageImageGenerateParams
     public double? Shift { get; set; }
 
     public int? Steps { get; set; }
+
+    public int Width { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -7717,6 +6946,12 @@ public sealed class MossImageImageGenerateParams
         {
             w.WriteNumber("eta", Eta.Value);
         }
+        w.WriteNumber("height", Height);
+        if (NegativePrompt != null)
+        {
+            w.WriteString("negativePrompt", NegativePrompt);
+        }
+        w.WriteString("prompt", Prompt);
         if (Sampler != null)
         {
             w.WriteString("sampler", Sampler);
@@ -7737,18 +6972,23 @@ public sealed class MossImageImageGenerateParams
         {
             w.WriteNumber("steps", Steps.Value);
         }
+        w.WriteNumber("width", Width);
         w.WriteEndObject();
     }
 
-    internal static MossImageImageGenerateParams Read(JsonElement e) => new()
+    internal static MossImageImageGenerateInputs Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Eta = Json.OptDouble(e, "eta"),
+        Height = Json.Int(e, "height"),
+        NegativePrompt = Json.OptString(e, "negativePrompt"),
+        Prompt = Json.String(e, "prompt"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
+        Width = Json.Int(e, "width"),
     };
 }
 
@@ -7820,8 +7060,6 @@ public sealed class MossSoundeffectAudioGenerate : GGenRequest<MossSoundeffectAu
 {
     public MossSoundeffectAudioGenerateInputs Inputs { get; set; } = new();
 
-    public MossSoundeffectAudioGenerateParams Params { get; set; } = new();
-
     public GGenAudioFormats Formats { get; set; } = new();
 
     public MossSoundeffectAudioGenerateComponents Components { get; set; } = new();
@@ -7832,8 +7070,6 @@ public sealed class MossSoundeffectAudioGenerate : GGenRequest<MossSoundeffectAu
         w.WriteString("kind", "moss_soundeffect/audio.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -7850,7 +7086,6 @@ public sealed class MossSoundeffectAudioGenerate : GGenRequest<MossSoundeffectAu
     internal static MossSoundeffectAudioGenerate Read(JsonElement e) => new()
     {
         Inputs = MossSoundeffectAudioGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = MossSoundeffectAudioGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
         Components = MossSoundeffectAudioGenerateComponents.Read(Json.Get(e, "components")),
     };
@@ -7860,37 +7095,16 @@ public sealed class MossSoundeffectAudioGenerate : GGenRequest<MossSoundeffectAu
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>moss_soundeffect/audio.generate</c>.</summary>
+/// <summary>The inputs of <c>moss_soundeffect/audio.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class MossSoundeffectAudioGenerateInputs
-{
-    public string? NegativePrompt { get; set; }
-
-    public string Prompt { get; set; } = "";
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        if (NegativePrompt != null)
-        {
-            w.WriteString("negativePrompt", NegativePrompt);
-        }
-        w.WriteString("prompt", Prompt);
-        w.WriteEndObject();
-    }
-
-    internal static MossSoundeffectAudioGenerateInputs Read(JsonElement e) => new()
-    {
-        NegativePrompt = Json.OptString(e, "negativePrompt"),
-        Prompt = Json.String(e, "prompt"),
-    };
-}
-
-/// <summary>The params of <c>moss_soundeffect/audio.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class MossSoundeffectAudioGenerateParams
 {
     public double? CfgScale { get; set; }
 
     public double? Duration { get; set; }
+
+    public string? NegativePrompt { get; set; }
+
+    public string Prompt { get; set; } = "";
 
     public long? Seed { get; set; }
 
@@ -7909,6 +7123,11 @@ public sealed class MossSoundeffectAudioGenerateParams
         {
             w.WriteNumber("duration", Duration.Value);
         }
+        if (NegativePrompt != null)
+        {
+            w.WriteString("negativePrompt", NegativePrompt);
+        }
+        w.WriteString("prompt", Prompt);
         if (Seed != null)
         {
             w.WriteNumber("seed", Seed.Value);
@@ -7924,10 +7143,12 @@ public sealed class MossSoundeffectAudioGenerateParams
         w.WriteEndObject();
     }
 
-    internal static MossSoundeffectAudioGenerateParams Read(JsonElement e) => new()
+    internal static MossSoundeffectAudioGenerateInputs Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Duration = Json.OptDouble(e, "duration"),
+        NegativePrompt = Json.OptString(e, "negativePrompt"),
+        Prompt = Json.String(e, "prompt"),
         Seed = Json.OptLong(e, "seed"),
         Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
@@ -7978,8 +7199,6 @@ public sealed class MossTranscribeDiarizeAudioTranscribe : GGenRequest<MossTrans
 {
     public MossTranscribeDiarizeAudioTranscribeInputs Inputs { get; set; } = new();
 
-    public MossTranscribeDiarizeAudioTranscribeParams Params { get; set; } = new();
-
     public GGenTranscriptFormats Formats { get; set; } = new();
 
     public MossTranscribeDiarizeAudioTranscribeComponents Components { get; set; } = new();
@@ -7990,8 +7209,6 @@ public sealed class MossTranscribeDiarizeAudioTranscribe : GGenRequest<MossTrans
         w.WriteString("kind", "moss_transcribe_diarize/audio.transcribe");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -8008,7 +7225,6 @@ public sealed class MossTranscribeDiarizeAudioTranscribe : GGenRequest<MossTrans
     internal static MossTranscribeDiarizeAudioTranscribe Read(JsonElement e) => new()
     {
         Inputs = MossTranscribeDiarizeAudioTranscribeInputs.Read(Json.Get(e, "inputs")),
-        Params = MossTranscribeDiarizeAudioTranscribeParams.Read(Json.Get(e, "params")),
         Formats = GGenTranscriptFormats.Read(Json.Get(e, "formats")),
         Components = MossTranscribeDiarizeAudioTranscribeComponents.Read(Json.Get(e, "components")),
     };
@@ -8018,32 +7234,17 @@ public sealed class MossTranscribeDiarizeAudioTranscribe : GGenRequest<MossTrans
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>moss_transcribe_diarize/audio.transcribe</c>.</summary>
+/// <summary>The inputs of <c>moss_transcribe_diarize/audio.transcribe</c>; <c>null</c> takes the default.</summary>
 public sealed class MossTranscribeDiarizeAudioTranscribeInputs
 {
     public List<GGenMedia> Audios { get; set; } = [];
 
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "audios", Audios, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static MossTranscribeDiarizeAudioTranscribeInputs Read(JsonElement e) => new()
-    {
-        Audios = Json.List(e, "audios", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>moss_transcribe_diarize/audio.transcribe</c>; <c>null</c> takes the default.</summary>
-public sealed class MossTranscribeDiarizeAudioTranscribeParams
-{
     public int? MaxTokens { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        Json.List(w, "audios", Audios, (w, x) => x.Write(w));
         if (MaxTokens != null)
         {
             w.WriteNumber("maxTokens", MaxTokens.Value);
@@ -8051,8 +7252,9 @@ public sealed class MossTranscribeDiarizeAudioTranscribeParams
         w.WriteEndObject();
     }
 
-    internal static MossTranscribeDiarizeAudioTranscribeParams Read(JsonElement e) => new()
+    internal static MossTranscribeDiarizeAudioTranscribeInputs Read(JsonElement e) => new()
     {
+        Audios = Json.List(e, "audios", GGenMedia.Read),
         MaxTokens = Json.OptInt(e, "maxTokens"),
     };
 }
@@ -8101,8 +7303,6 @@ public sealed class NafnetImageEnhance : GGenRequest<NafnetImageEnhanceResult>
 {
     public NafnetImageEnhanceInputs Inputs { get; set; } = new();
 
-    public NafnetImageEnhanceParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public NafnetImageEnhanceComponents Components { get; set; } = new();
@@ -8113,8 +7313,6 @@ public sealed class NafnetImageEnhance : GGenRequest<NafnetImageEnhanceResult>
         w.WriteString("kind", "nafnet/image.enhance");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -8131,7 +7329,6 @@ public sealed class NafnetImageEnhance : GGenRequest<NafnetImageEnhanceResult>
     internal static NafnetImageEnhance Read(JsonElement e) => new()
     {
         Inputs = NafnetImageEnhanceInputs.Read(Json.Get(e, "inputs")),
-        Params = NafnetImageEnhanceParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = NafnetImageEnhanceComponents.Read(Json.Get(e, "components")),
     };
@@ -8141,7 +7338,7 @@ public sealed class NafnetImageEnhance : GGenRequest<NafnetImageEnhanceResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>nafnet/image.enhance</c>.</summary>
+/// <summary>The inputs of <c>nafnet/image.enhance</c>; <c>null</c> takes the default.</summary>
 public sealed class NafnetImageEnhanceInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
@@ -8156,20 +7353,6 @@ public sealed class NafnetImageEnhanceInputs
     internal static NafnetImageEnhanceInputs Read(JsonElement e) => new()
     {
         Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>nafnet/image.enhance</c>; <c>null</c> takes the default.</summary>
-public sealed class NafnetImageEnhanceParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static NafnetImageEnhanceParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -8217,8 +7400,6 @@ public sealed class NafnetDeblurImageEnhance : GGenRequest<NafnetDeblurImageEnha
 {
     public NafnetDeblurImageEnhanceInputs Inputs { get; set; } = new();
 
-    public NafnetDeblurImageEnhanceParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public NafnetDeblurImageEnhanceComponents Components { get; set; } = new();
@@ -8229,8 +7410,6 @@ public sealed class NafnetDeblurImageEnhance : GGenRequest<NafnetDeblurImageEnha
         w.WriteString("kind", "nafnet:deblur/image.enhance");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -8247,7 +7426,6 @@ public sealed class NafnetDeblurImageEnhance : GGenRequest<NafnetDeblurImageEnha
     internal static NafnetDeblurImageEnhance Read(JsonElement e) => new()
     {
         Inputs = NafnetDeblurImageEnhanceInputs.Read(Json.Get(e, "inputs")),
-        Params = NafnetDeblurImageEnhanceParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = NafnetDeblurImageEnhanceComponents.Read(Json.Get(e, "components")),
     };
@@ -8257,7 +7435,7 @@ public sealed class NafnetDeblurImageEnhance : GGenRequest<NafnetDeblurImageEnha
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>nafnet:deblur/image.enhance</c>.</summary>
+/// <summary>The inputs of <c>nafnet:deblur/image.enhance</c>; <c>null</c> takes the default.</summary>
 public sealed class NafnetDeblurImageEnhanceInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
@@ -8272,20 +7450,6 @@ public sealed class NafnetDeblurImageEnhanceInputs
     internal static NafnetDeblurImageEnhanceInputs Read(JsonElement e) => new()
     {
         Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>nafnet:deblur/image.enhance</c>; <c>null</c> takes the default.</summary>
-public sealed class NafnetDeblurImageEnhanceParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static NafnetDeblurImageEnhanceParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -8333,8 +7497,6 @@ public sealed class Qwen3AsrAudioTranscribe : GGenRequest<Qwen3AsrAudioTranscrib
 {
     public Qwen3AsrAudioTranscribeInputs Inputs { get; set; } = new();
 
-    public Qwen3AsrAudioTranscribeParams Params { get; set; } = new();
-
     public GGenTranscriptFormats Formats { get; set; } = new();
 
     public Qwen3AsrAudioTranscribeComponents Components { get; set; } = new();
@@ -8345,8 +7507,6 @@ public sealed class Qwen3AsrAudioTranscribe : GGenRequest<Qwen3AsrAudioTranscrib
         w.WriteString("kind", "qwen3_asr/audio.transcribe");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -8363,7 +7523,6 @@ public sealed class Qwen3AsrAudioTranscribe : GGenRequest<Qwen3AsrAudioTranscrib
     internal static Qwen3AsrAudioTranscribe Read(JsonElement e) => new()
     {
         Inputs = Qwen3AsrAudioTranscribeInputs.Read(Json.Get(e, "inputs")),
-        Params = Qwen3AsrAudioTranscribeParams.Read(Json.Get(e, "params")),
         Formats = GGenTranscriptFormats.Read(Json.Get(e, "formats")),
         Components = Qwen3AsrAudioTranscribeComponents.Read(Json.Get(e, "components")),
     };
@@ -8373,27 +7532,11 @@ public sealed class Qwen3AsrAudioTranscribe : GGenRequest<Qwen3AsrAudioTranscrib
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>qwen3_asr/audio.transcribe</c>.</summary>
+/// <summary>The inputs of <c>qwen3_asr/audio.transcribe</c>; <c>null</c> takes the default.</summary>
 public sealed class Qwen3AsrAudioTranscribeInputs
 {
     public List<GGenMedia> Audios { get; set; } = [];
 
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "audios", Audios, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static Qwen3AsrAudioTranscribeInputs Read(JsonElement e) => new()
-    {
-        Audios = Json.List(e, "audios", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>qwen3_asr/audio.transcribe</c>; <c>null</c> takes the default.</summary>
-public sealed class Qwen3AsrAudioTranscribeParams
-{
     public string? Language { get; set; }
 
     public int? MaxTokens { get; set; }
@@ -8403,6 +7546,7 @@ public sealed class Qwen3AsrAudioTranscribeParams
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        Json.List(w, "audios", Audios, (w, x) => x.Write(w));
         if (Language != null)
         {
             w.WriteString("language", Language);
@@ -8418,8 +7562,9 @@ public sealed class Qwen3AsrAudioTranscribeParams
         w.WriteEndObject();
     }
 
-    internal static Qwen3AsrAudioTranscribeParams Read(JsonElement e) => new()
+    internal static Qwen3AsrAudioTranscribeInputs Read(JsonElement e) => new()
     {
+        Audios = Json.List(e, "audios", GGenMedia.Read),
         Language = Json.OptString(e, "language"),
         MaxTokens = Json.OptInt(e, "maxTokens"),
         Timestamps = Json.OptBool(e, "timestamps"),
@@ -8478,8 +7623,6 @@ public sealed class Qwen3TtsAudioSpeech : GGenRequest<Qwen3TtsAudioSpeechResult>
 {
     public Qwen3TtsAudioSpeechInputs Inputs { get; set; } = new();
 
-    public Qwen3TtsAudioSpeechParams Params { get; set; } = new();
-
     public GGenAudioFormats Formats { get; set; } = new();
 
     public Qwen3TtsAudioSpeechComponents Components { get; set; } = new();
@@ -8490,8 +7633,6 @@ public sealed class Qwen3TtsAudioSpeech : GGenRequest<Qwen3TtsAudioSpeechResult>
         w.WriteString("kind", "qwen3_tts/audio.speech");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -8508,7 +7649,6 @@ public sealed class Qwen3TtsAudioSpeech : GGenRequest<Qwen3TtsAudioSpeechResult>
     internal static Qwen3TtsAudioSpeech Read(JsonElement e) => new()
     {
         Inputs = Qwen3TtsAudioSpeechInputs.Read(Json.Get(e, "inputs")),
-        Params = Qwen3TtsAudioSpeechParams.Read(Json.Get(e, "params")),
         Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
         Components = Qwen3TtsAudioSpeechComponents.Read(Json.Get(e, "components")),
     };
@@ -8518,34 +7658,16 @@ public sealed class Qwen3TtsAudioSpeech : GGenRequest<Qwen3TtsAudioSpeechResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>qwen3_tts/audio.speech</c>.</summary>
+/// <summary>The inputs of <c>qwen3_tts/audio.speech</c>; <c>null</c> takes the default.</summary>
 public sealed class Qwen3TtsAudioSpeechInputs
-{
-    public string Prompt { get; set; } = "";
-
-    public List<GGenVoiceReference> References { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteString("prompt", Prompt);
-        Json.List(w, "references", References, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static Qwen3TtsAudioSpeechInputs Read(JsonElement e) => new()
-    {
-        Prompt = Json.String(e, "prompt"),
-        References = Json.List(e, "references", GGenVoiceReference.Read),
-    };
-}
-
-/// <summary>The params of <c>qwen3_tts/audio.speech</c>; <c>null</c> takes the default.</summary>
-public sealed class Qwen3TtsAudioSpeechParams
 {
     public string? Language { get; set; }
 
     public int? MaxTokens { get; set; }
+
+    public string Prompt { get; set; } = "";
+
+    public List<GGenVoiceReference> References { get; set; } = [];
 
     public double? RepetitionPenalty { get; set; }
 
@@ -8574,6 +7696,8 @@ public sealed class Qwen3TtsAudioSpeechParams
         {
             w.WriteNumber("maxTokens", MaxTokens.Value);
         }
+        w.WriteString("prompt", Prompt);
+        Json.List(w, "references", References, (w, x) => x.Write(w));
         if (RepetitionPenalty != null)
         {
             w.WriteNumber("repetitionPenalty", RepetitionPenalty.Value);
@@ -8609,10 +7733,12 @@ public sealed class Qwen3TtsAudioSpeechParams
         w.WriteEndObject();
     }
 
-    internal static Qwen3TtsAudioSpeechParams Read(JsonElement e) => new()
+    internal static Qwen3TtsAudioSpeechInputs Read(JsonElement e) => new()
     {
         Language = Json.OptString(e, "language"),
         MaxTokens = Json.OptInt(e, "maxTokens"),
+        Prompt = Json.String(e, "prompt"),
+        References = Json.List(e, "references", GGenVoiceReference.Read),
         RepetitionPenalty = Json.OptDouble(e, "repetitionPenalty"),
         Seed = Json.OptLong(e, "seed"),
         SubtalkerTemperature = Json.OptDouble(e, "subtalkerTemperature"),
@@ -8676,8 +7802,6 @@ public sealed class Qwen3TtsVoicedesignAudioSpeech : GGenRequest<Qwen3TtsVoicede
 {
     public Qwen3TtsVoicedesignAudioSpeechInputs Inputs { get; set; } = new();
 
-    public Qwen3TtsVoicedesignAudioSpeechParams Params { get; set; } = new();
-
     public GGenAudioFormats Formats { get; set; } = new();
 
     public Qwen3TtsVoicedesignAudioSpeechComponents Components { get; set; } = new();
@@ -8688,8 +7812,6 @@ public sealed class Qwen3TtsVoicedesignAudioSpeech : GGenRequest<Qwen3TtsVoicede
         w.WriteString("kind", "qwen3_tts:voicedesign/audio.speech");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -8706,7 +7828,6 @@ public sealed class Qwen3TtsVoicedesignAudioSpeech : GGenRequest<Qwen3TtsVoicede
     internal static Qwen3TtsVoicedesignAudioSpeech Read(JsonElement e) => new()
     {
         Inputs = Qwen3TtsVoicedesignAudioSpeechInputs.Read(Json.Get(e, "inputs")),
-        Params = Qwen3TtsVoicedesignAudioSpeechParams.Read(Json.Get(e, "params")),
         Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
         Components = Qwen3TtsVoicedesignAudioSpeechComponents.Read(Json.Get(e, "components")),
     };
@@ -8716,34 +7837,16 @@ public sealed class Qwen3TtsVoicedesignAudioSpeech : GGenRequest<Qwen3TtsVoicede
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>qwen3_tts:voicedesign/audio.speech</c>.</summary>
+/// <summary>The inputs of <c>qwen3_tts:voicedesign/audio.speech</c>; <c>null</c> takes the default.</summary>
 public sealed class Qwen3TtsVoicedesignAudioSpeechInputs
 {
     public string Instruct { get; set; } = "";
 
-    public string Prompt { get; set; } = "";
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteString("instruct", Instruct);
-        w.WriteString("prompt", Prompt);
-        w.WriteEndObject();
-    }
-
-    internal static Qwen3TtsVoicedesignAudioSpeechInputs Read(JsonElement e) => new()
-    {
-        Instruct = Json.String(e, "instruct"),
-        Prompt = Json.String(e, "prompt"),
-    };
-}
-
-/// <summary>The params of <c>qwen3_tts:voicedesign/audio.speech</c>; <c>null</c> takes the default.</summary>
-public sealed class Qwen3TtsVoicedesignAudioSpeechParams
-{
     public string? Language { get; set; }
 
     public int? MaxTokens { get; set; }
+
+    public string Prompt { get; set; } = "";
 
     public double? RepetitionPenalty { get; set; }
 
@@ -8764,6 +7867,7 @@ public sealed class Qwen3TtsVoicedesignAudioSpeechParams
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        w.WriteString("instruct", Instruct);
         if (Language != null)
         {
             w.WriteString("language", Language);
@@ -8772,6 +7876,7 @@ public sealed class Qwen3TtsVoicedesignAudioSpeechParams
         {
             w.WriteNumber("maxTokens", MaxTokens.Value);
         }
+        w.WriteString("prompt", Prompt);
         if (RepetitionPenalty != null)
         {
             w.WriteNumber("repetitionPenalty", RepetitionPenalty.Value);
@@ -8807,10 +7912,12 @@ public sealed class Qwen3TtsVoicedesignAudioSpeechParams
         w.WriteEndObject();
     }
 
-    internal static Qwen3TtsVoicedesignAudioSpeechParams Read(JsonElement e) => new()
+    internal static Qwen3TtsVoicedesignAudioSpeechInputs Read(JsonElement e) => new()
     {
+        Instruct = Json.String(e, "instruct"),
         Language = Json.OptString(e, "language"),
         MaxTokens = Json.OptInt(e, "maxTokens"),
+        Prompt = Json.String(e, "prompt"),
         RepetitionPenalty = Json.OptDouble(e, "repetitionPenalty"),
         Seed = Json.OptLong(e, "seed"),
         SubtalkerTemperature = Json.OptDouble(e, "subtalkerTemperature"),
@@ -8866,8 +7973,6 @@ public sealed class QwenImage21ImageEdit : GGenRequest<QwenImage21ImageEditResul
 {
     public QwenImage21ImageEditInputs Inputs { get; set; } = new();
 
-    public QwenImage21ImageEditParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public QwenImage21ImageEditComponents Components { get; set; } = new();
@@ -8878,8 +7983,6 @@ public sealed class QwenImage21ImageEdit : GGenRequest<QwenImage21ImageEditResul
         w.WriteString("kind", "qwen_image2_1/image.edit");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -8896,7 +7999,6 @@ public sealed class QwenImage21ImageEdit : GGenRequest<QwenImage21ImageEditResul
     internal static QwenImage21ImageEdit Read(JsonElement e) => new()
     {
         Inputs = QwenImage21ImageEditInputs.Read(Json.Get(e, "inputs")),
-        Params = QwenImage21ImageEditParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = QwenImage21ImageEditComponents.Read(Json.Get(e, "components")),
     };
@@ -8906,9 +8008,15 @@ public sealed class QwenImage21ImageEdit : GGenRequest<QwenImage21ImageEditResul
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>qwen_image2_1/image.edit</c>.</summary>
+/// <summary>The inputs of <c>qwen_image2_1/image.edit</c>; <c>null</c> takes the default.</summary>
 public sealed class QwenImage21ImageEditInputs
 {
+    public bool? Alpha { get; set; }
+
+    public double? CfgScale { get; set; }
+
+    public double? Eta { get; set; }
+
     public int Height { get; set; }
 
     public List<GGenMedia> Images { get; set; } = [];
@@ -8916,41 +8024,6 @@ public sealed class QwenImage21ImageEditInputs
     public string? NegativePrompt { get; set; }
 
     public string Prompt { get; set; } = "";
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteNumber("height", Height);
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        if (NegativePrompt != null)
-        {
-            w.WriteString("negativePrompt", NegativePrompt);
-        }
-        w.WriteString("prompt", Prompt);
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static QwenImage21ImageEditInputs Read(JsonElement e) => new()
-    {
-        Height = Json.Int(e, "height"),
-        Images = Json.List(e, "images", GGenMedia.Read),
-        NegativePrompt = Json.OptString(e, "negativePrompt"),
-        Prompt = Json.String(e, "prompt"),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>qwen_image2_1/image.edit</c>; <c>null</c> takes the default.</summary>
-public sealed class QwenImage21ImageEditParams
-{
-    public bool? Alpha { get; set; }
-
-    public double? CfgScale { get; set; }
-
-    public double? Eta { get; set; }
 
     public string? Sampler { get; set; }
 
@@ -8961,6 +8034,8 @@ public sealed class QwenImage21ImageEditParams
     public double? Shift { get; set; }
 
     public int? Steps { get; set; }
+
+    public int Width { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -8977,6 +8052,13 @@ public sealed class QwenImage21ImageEditParams
         {
             w.WriteNumber("eta", Eta.Value);
         }
+        w.WriteNumber("height", Height);
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        if (NegativePrompt != null)
+        {
+            w.WriteString("negativePrompt", NegativePrompt);
+        }
+        w.WriteString("prompt", Prompt);
         if (Sampler != null)
         {
             w.WriteString("sampler", Sampler);
@@ -8997,19 +8079,25 @@ public sealed class QwenImage21ImageEditParams
         {
             w.WriteNumber("steps", Steps.Value);
         }
+        w.WriteNumber("width", Width);
         w.WriteEndObject();
     }
 
-    internal static QwenImage21ImageEditParams Read(JsonElement e) => new()
+    internal static QwenImage21ImageEditInputs Read(JsonElement e) => new()
     {
         Alpha = Json.OptBool(e, "alpha"),
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Eta = Json.OptDouble(e, "eta"),
+        Height = Json.Int(e, "height"),
+        Images = Json.List(e, "images", GGenMedia.Read),
+        NegativePrompt = Json.OptString(e, "negativePrompt"),
+        Prompt = Json.String(e, "prompt"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
+        Width = Json.Int(e, "width"),
     };
 }
 
@@ -9073,8 +8161,6 @@ public sealed class QwenImage21ImageGenerate : GGenRequest<QwenImage21ImageGener
 {
     public QwenImage21ImageGenerateInputs Inputs { get; set; } = new();
 
-    public QwenImage21ImageGenerateParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public QwenImage21ImageGenerateComponents Components { get; set; } = new();
@@ -9085,8 +8171,6 @@ public sealed class QwenImage21ImageGenerate : GGenRequest<QwenImage21ImageGener
         w.WriteString("kind", "qwen_image2_1/image.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -9103,7 +8187,6 @@ public sealed class QwenImage21ImageGenerate : GGenRequest<QwenImage21ImageGener
     internal static QwenImage21ImageGenerate Read(JsonElement e) => new()
     {
         Inputs = QwenImage21ImageGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = QwenImage21ImageGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = QwenImage21ImageGenerateComponents.Read(Json.Get(e, "components")),
     };
@@ -9113,47 +8196,20 @@ public sealed class QwenImage21ImageGenerate : GGenRequest<QwenImage21ImageGener
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>qwen_image2_1/image.generate</c>.</summary>
+/// <summary>The inputs of <c>qwen_image2_1/image.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class QwenImage21ImageGenerateInputs
-{
-    public int Height { get; set; }
-
-    public string? NegativePrompt { get; set; }
-
-    public string Prompt { get; set; } = "";
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteNumber("height", Height);
-        if (NegativePrompt != null)
-        {
-            w.WriteString("negativePrompt", NegativePrompt);
-        }
-        w.WriteString("prompt", Prompt);
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static QwenImage21ImageGenerateInputs Read(JsonElement e) => new()
-    {
-        Height = Json.Int(e, "height"),
-        NegativePrompt = Json.OptString(e, "negativePrompt"),
-        Prompt = Json.String(e, "prompt"),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>qwen_image2_1/image.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class QwenImage21ImageGenerateParams
 {
     public bool? Alpha { get; set; }
 
     public double? CfgScale { get; set; }
 
     public double? Eta { get; set; }
+
+    public int Height { get; set; }
+
+    public string? NegativePrompt { get; set; }
+
+    public string Prompt { get; set; } = "";
 
     public string? Sampler { get; set; }
 
@@ -9164,6 +8220,8 @@ public sealed class QwenImage21ImageGenerateParams
     public double? Shift { get; set; }
 
     public int? Steps { get; set; }
+
+    public int Width { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -9180,6 +8238,12 @@ public sealed class QwenImage21ImageGenerateParams
         {
             w.WriteNumber("eta", Eta.Value);
         }
+        w.WriteNumber("height", Height);
+        if (NegativePrompt != null)
+        {
+            w.WriteString("negativePrompt", NegativePrompt);
+        }
+        w.WriteString("prompt", Prompt);
         if (Sampler != null)
         {
             w.WriteString("sampler", Sampler);
@@ -9200,19 +8264,24 @@ public sealed class QwenImage21ImageGenerateParams
         {
             w.WriteNumber("steps", Steps.Value);
         }
+        w.WriteNumber("width", Width);
         w.WriteEndObject();
     }
 
-    internal static QwenImage21ImageGenerateParams Read(JsonElement e) => new()
+    internal static QwenImage21ImageGenerateInputs Read(JsonElement e) => new()
     {
         Alpha = Json.OptBool(e, "alpha"),
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Eta = Json.OptDouble(e, "eta"),
+        Height = Json.Int(e, "height"),
+        NegativePrompt = Json.OptString(e, "negativePrompt"),
+        Prompt = Json.String(e, "prompt"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
+        Width = Json.Int(e, "width"),
     };
 }
 
@@ -9276,8 +8345,6 @@ public sealed class RealCuganImageUpscale : GGenRequest<RealCuganImageUpscaleRes
 {
     public RealCuganImageUpscaleInputs Inputs { get; set; } = new();
 
-    public RealCuganImageUpscaleParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public RealCuganImageUpscaleComponents Components { get; set; } = new();
@@ -9288,8 +8355,6 @@ public sealed class RealCuganImageUpscale : GGenRequest<RealCuganImageUpscaleRes
         w.WriteString("kind", "real_cugan/image.upscale");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -9306,7 +8371,6 @@ public sealed class RealCuganImageUpscale : GGenRequest<RealCuganImageUpscaleRes
     internal static RealCuganImageUpscale Read(JsonElement e) => new()
     {
         Inputs = RealCuganImageUpscaleInputs.Read(Json.Get(e, "inputs")),
-        Params = RealCuganImageUpscaleParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = RealCuganImageUpscaleComponents.Read(Json.Get(e, "components")),
     };
@@ -9316,7 +8380,7 @@ public sealed class RealCuganImageUpscale : GGenRequest<RealCuganImageUpscaleRes
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>real_cugan/image.upscale</c>.</summary>
+/// <summary>The inputs of <c>real_cugan/image.upscale</c>; <c>null</c> takes the default.</summary>
 public sealed class RealCuganImageUpscaleInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
@@ -9331,20 +8395,6 @@ public sealed class RealCuganImageUpscaleInputs
     internal static RealCuganImageUpscaleInputs Read(JsonElement e) => new()
     {
         Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>real_cugan/image.upscale</c>; <c>null</c> takes the default.</summary>
-public sealed class RealCuganImageUpscaleParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static RealCuganImageUpscaleParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -9392,8 +8442,6 @@ public sealed class RealesrganImageUpscale : GGenRequest<RealesrganImageUpscaleR
 {
     public RealesrganImageUpscaleInputs Inputs { get; set; } = new();
 
-    public RealesrganImageUpscaleParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public RealesrganImageUpscaleComponents Components { get; set; } = new();
@@ -9404,8 +8452,6 @@ public sealed class RealesrganImageUpscale : GGenRequest<RealesrganImageUpscaleR
         w.WriteString("kind", "realesrgan/image.upscale");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -9422,7 +8468,6 @@ public sealed class RealesrganImageUpscale : GGenRequest<RealesrganImageUpscaleR
     internal static RealesrganImageUpscale Read(JsonElement e) => new()
     {
         Inputs = RealesrganImageUpscaleInputs.Read(Json.Get(e, "inputs")),
-        Params = RealesrganImageUpscaleParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = RealesrganImageUpscaleComponents.Read(Json.Get(e, "components")),
     };
@@ -9432,7 +8477,7 @@ public sealed class RealesrganImageUpscale : GGenRequest<RealesrganImageUpscaleR
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>realesrgan/image.upscale</c>.</summary>
+/// <summary>The inputs of <c>realesrgan/image.upscale</c>; <c>null</c> takes the default.</summary>
 public sealed class RealesrganImageUpscaleInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
@@ -9447,20 +8492,6 @@ public sealed class RealesrganImageUpscaleInputs
     internal static RealesrganImageUpscaleInputs Read(JsonElement e) => new()
     {
         Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>realesrgan/image.upscale</c>; <c>null</c> takes the default.</summary>
-public sealed class RealesrganImageUpscaleParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static RealesrganImageUpscaleParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -9508,8 +8539,6 @@ public sealed class RealesrganAnimevideov3ImageUpscale : GGenRequest<RealesrganA
 {
     public RealesrganAnimevideov3ImageUpscaleInputs Inputs { get; set; } = new();
 
-    public RealesrganAnimevideov3ImageUpscaleParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public RealesrganAnimevideov3ImageUpscaleComponents Components { get; set; } = new();
@@ -9520,8 +8549,6 @@ public sealed class RealesrganAnimevideov3ImageUpscale : GGenRequest<RealesrganA
         w.WriteString("kind", "realesrgan:animevideov3/image.upscale");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -9538,7 +8565,6 @@ public sealed class RealesrganAnimevideov3ImageUpscale : GGenRequest<RealesrganA
     internal static RealesrganAnimevideov3ImageUpscale Read(JsonElement e) => new()
     {
         Inputs = RealesrganAnimevideov3ImageUpscaleInputs.Read(Json.Get(e, "inputs")),
-        Params = RealesrganAnimevideov3ImageUpscaleParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = RealesrganAnimevideov3ImageUpscaleComponents.Read(Json.Get(e, "components")),
     };
@@ -9548,7 +8574,7 @@ public sealed class RealesrganAnimevideov3ImageUpscale : GGenRequest<RealesrganA
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>realesrgan:animevideov3/image.upscale</c>.</summary>
+/// <summary>The inputs of <c>realesrgan:animevideov3/image.upscale</c>; <c>null</c> takes the default.</summary>
 public sealed class RealesrganAnimevideov3ImageUpscaleInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
@@ -9563,20 +8589,6 @@ public sealed class RealesrganAnimevideov3ImageUpscaleInputs
     internal static RealesrganAnimevideov3ImageUpscaleInputs Read(JsonElement e) => new()
     {
         Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>realesrgan:animevideov3/image.upscale</c>; <c>null</c> takes the default.</summary>
-public sealed class RealesrganAnimevideov3ImageUpscaleParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static RealesrganAnimevideov3ImageUpscaleParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -9624,8 +8636,6 @@ public sealed class RelayVsrVideoUpscale : GGenRequest<RelayVsrVideoUpscaleResul
 {
     public RelayVsrVideoUpscaleInputs Inputs { get; set; } = new();
 
-    public RelayVsrVideoUpscaleParams Params { get; set; } = new();
-
     public GGenVideoFormats Formats { get; set; } = new();
 
     public RelayVsrVideoUpscaleComponents Components { get; set; } = new();
@@ -9636,8 +8646,6 @@ public sealed class RelayVsrVideoUpscale : GGenRequest<RelayVsrVideoUpscaleResul
         w.WriteString("kind", "relay_vsr/video.upscale");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -9654,7 +8662,6 @@ public sealed class RelayVsrVideoUpscale : GGenRequest<RelayVsrVideoUpscaleResul
     internal static RelayVsrVideoUpscale Read(JsonElement e) => new()
     {
         Inputs = RelayVsrVideoUpscaleInputs.Read(Json.Get(e, "inputs")),
-        Params = RelayVsrVideoUpscaleParams.Read(Json.Get(e, "params")),
         Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
         Components = RelayVsrVideoUpscaleComponents.Read(Json.Get(e, "components")),
     };
@@ -9667,30 +8674,14 @@ public sealed class RelayVsrVideoUpscale : GGenRequest<RelayVsrVideoUpscaleResul
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>relay_vsr/video.upscale</c>.</summary>
+/// <summary>The inputs of <c>relay_vsr/video.upscale</c>; <c>null</c> takes the default.</summary>
 public sealed class RelayVsrVideoUpscaleInputs
-{
-    public List<GGenVideoInput> Videos { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static RelayVsrVideoUpscaleInputs Read(JsonElement e) => new()
-    {
-        Videos = Json.List(e, "videos", GGenVideoInput.Read),
-    };
-}
-
-/// <summary>The params of <c>relay_vsr/video.upscale</c>; <c>null</c> takes the default.</summary>
-public sealed class RelayVsrVideoUpscaleParams
 {
     public int? Scale { get; set; }
 
     public long? Seed { get; set; }
+
+    public List<GGenVideoInput> Videos { get; set; } = [];
 
     public int? WindowSize { get; set; }
 
@@ -9705,6 +8696,7 @@ public sealed class RelayVsrVideoUpscaleParams
         {
             w.WriteNumber("seed", Seed.Value);
         }
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
         if (WindowSize != null)
         {
             w.WriteNumber("windowSize", WindowSize.Value);
@@ -9712,10 +8704,11 @@ public sealed class RelayVsrVideoUpscaleParams
         w.WriteEndObject();
     }
 
-    internal static RelayVsrVideoUpscaleParams Read(JsonElement e) => new()
+    internal static RelayVsrVideoUpscaleInputs Read(JsonElement e) => new()
     {
         Scale = Json.OptInt(e, "scale"),
         Seed = Json.OptLong(e, "seed"),
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
         WindowSize = Json.OptInt(e, "windowSize"),
     };
 }
@@ -9785,8 +8778,6 @@ public sealed class RfDetrImageDetect : GGenRequest<RfDetrImageDetectResult>
 {
     public RfDetrImageDetectInputs Inputs { get; set; } = new();
 
-    public RfDetrImageDetectParams Params { get; set; } = new();
-
     public GGenDetectionsFormats Formats { get; set; } = new();
 
     public RfDetrImageDetectComponents Components { get; set; } = new();
@@ -9797,8 +8788,6 @@ public sealed class RfDetrImageDetect : GGenRequest<RfDetrImageDetectResult>
         w.WriteString("kind", "rf_detr/image.detect");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -9815,7 +8804,6 @@ public sealed class RfDetrImageDetect : GGenRequest<RfDetrImageDetectResult>
     internal static RfDetrImageDetect Read(JsonElement e) => new()
     {
         Inputs = RfDetrImageDetectInputs.Read(Json.Get(e, "inputs")),
-        Params = RfDetrImageDetectParams.Read(Json.Get(e, "params")),
         Formats = GGenDetectionsFormats.Read(Json.Get(e, "formats")),
         Components = RfDetrImageDetectComponents.Read(Json.Get(e, "components")),
     };
@@ -9825,32 +8813,17 @@ public sealed class RfDetrImageDetect : GGenRequest<RfDetrImageDetectResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>rf_detr/image.detect</c>.</summary>
+/// <summary>The inputs of <c>rf_detr/image.detect</c>; <c>null</c> takes the default.</summary>
 public sealed class RfDetrImageDetectInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
 
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static RfDetrImageDetectInputs Read(JsonElement e) => new()
-    {
-        Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>rf_detr/image.detect</c>; <c>null</c> takes the default.</summary>
-public sealed class RfDetrImageDetectParams
-{
     public double? ScoreThreshold { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
         if (ScoreThreshold != null)
         {
             w.WriteNumber("scoreThreshold", ScoreThreshold.Value);
@@ -9858,8 +8831,9 @@ public sealed class RfDetrImageDetectParams
         w.WriteEndObject();
     }
 
-    internal static RfDetrImageDetectParams Read(JsonElement e) => new()
+    internal static RfDetrImageDetectInputs Read(JsonElement e) => new()
     {
+        Images = Json.List(e, "images", GGenMedia.Read),
         ScoreThreshold = Json.OptDouble(e, "scoreThreshold"),
     };
 }
@@ -9908,8 +8882,6 @@ public sealed class RfDetrVideoTrack : GGenRequest<RfDetrVideoTrackResult>
 {
     public RfDetrVideoTrackInputs Inputs { get; set; } = new();
 
-    public RfDetrVideoTrackParams Params { get; set; } = new();
-
     public GGenTracksFormats Formats { get; set; } = new();
 
     public RfDetrVideoTrackComponents Components { get; set; } = new();
@@ -9920,8 +8892,6 @@ public sealed class RfDetrVideoTrack : GGenRequest<RfDetrVideoTrackResult>
         w.WriteString("kind", "rf_detr/video.track");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -9938,7 +8908,6 @@ public sealed class RfDetrVideoTrack : GGenRequest<RfDetrVideoTrackResult>
     internal static RfDetrVideoTrack Read(JsonElement e) => new()
     {
         Inputs = RfDetrVideoTrackInputs.Read(Json.Get(e, "inputs")),
-        Params = RfDetrVideoTrackParams.Read(Json.Get(e, "params")),
         Formats = GGenTracksFormats.Read(Json.Get(e, "formats")),
         Components = RfDetrVideoTrackComponents.Read(Json.Get(e, "components")),
     };
@@ -9948,32 +8917,16 @@ public sealed class RfDetrVideoTrack : GGenRequest<RfDetrVideoTrackResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>rf_detr/video.track</c>.</summary>
+/// <summary>The inputs of <c>rf_detr/video.track</c>; <c>null</c> takes the default.</summary>
 public sealed class RfDetrVideoTrackInputs
-{
-    public List<GGenVideoInput> Videos { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static RfDetrVideoTrackInputs Read(JsonElement e) => new()
-    {
-        Videos = Json.List(e, "videos", GGenVideoInput.Read),
-    };
-}
-
-/// <summary>The params of <c>rf_detr/video.track</c>; <c>null</c> takes the default.</summary>
-public sealed class RfDetrVideoTrackParams
 {
     public List<int> Cuts { get; set; } = [];
 
     public int? MaxLostFrames { get; set; }
 
     public double? ScoreThreshold { get; set; }
+
+    public List<GGenVideoInput> Videos { get; set; } = [];
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -9990,14 +8943,16 @@ public sealed class RfDetrVideoTrackParams
         {
             w.WriteNumber("scoreThreshold", ScoreThreshold.Value);
         }
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
         w.WriteEndObject();
     }
 
-    internal static RfDetrVideoTrackParams Read(JsonElement e) => new()
+    internal static RfDetrVideoTrackInputs Read(JsonElement e) => new()
     {
         Cuts = Json.List(e, "cuts", x => x.GetInt32()),
         MaxLostFrames = Json.OptInt(e, "maxLostFrames"),
         ScoreThreshold = Json.OptDouble(e, "scoreThreshold"),
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
     };
 }
 
@@ -10045,8 +9000,6 @@ public sealed class RifeVideoInterpolate : GGenRequest<RifeVideoInterpolateResul
 {
     public RifeVideoInterpolateInputs Inputs { get; set; } = new();
 
-    public RifeVideoInterpolateParams Params { get; set; } = new();
-
     public GGenVideoFormats Formats { get; set; } = new();
 
     public RifeVideoInterpolateComponents Components { get; set; } = new();
@@ -10057,8 +9010,6 @@ public sealed class RifeVideoInterpolate : GGenRequest<RifeVideoInterpolateResul
         w.WriteString("kind", "rife/video.interpolate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -10075,7 +9026,6 @@ public sealed class RifeVideoInterpolate : GGenRequest<RifeVideoInterpolateResul
     internal static RifeVideoInterpolate Read(JsonElement e) => new()
     {
         Inputs = RifeVideoInterpolateInputs.Read(Json.Get(e, "inputs")),
-        Params = RifeVideoInterpolateParams.Read(Json.Get(e, "params")),
         Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
         Components = RifeVideoInterpolateComponents.Read(Json.Get(e, "components")),
     };
@@ -10088,28 +9038,12 @@ public sealed class RifeVideoInterpolate : GGenRequest<RifeVideoInterpolateResul
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>rife/video.interpolate</c>.</summary>
+/// <summary>The inputs of <c>rife/video.interpolate</c>; <c>null</c> takes the default.</summary>
 public sealed class RifeVideoInterpolateInputs
 {
-    public List<GGenVideoInput> Videos { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static RifeVideoInterpolateInputs Read(JsonElement e) => new()
-    {
-        Videos = Json.List(e, "videos", GGenVideoInput.Read),
-    };
-}
-
-/// <summary>The params of <c>rife/video.interpolate</c>; <c>null</c> takes the default.</summary>
-public sealed class RifeVideoInterpolateParams
-{
     public List<int> Cuts { get; set; } = [];
+
+    public List<GGenVideoInput> Videos { get; set; } = [];
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -10118,12 +9052,14 @@ public sealed class RifeVideoInterpolateParams
         {
             Json.List(w, "cuts", Cuts, (w, x) => w.WriteNumberValue(x));
         }
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
         w.WriteEndObject();
     }
 
-    internal static RifeVideoInterpolateParams Read(JsonElement e) => new()
+    internal static RifeVideoInterpolateInputs Read(JsonElement e) => new()
     {
         Cuts = Json.List(e, "cuts", x => x.GetInt32()),
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
     };
 }
 
@@ -10184,8 +9120,6 @@ public sealed class RtmwImagePose : GGenRequest<RtmwImagePoseResult>
 {
     public RtmwImagePoseInputs Inputs { get; set; } = new();
 
-    public RtmwImagePoseParams Params { get; set; } = new();
-
     public GGenPosesFormats Formats { get; set; } = new();
 
     public RtmwImagePoseComponents Components { get; set; } = new();
@@ -10196,8 +9130,6 @@ public sealed class RtmwImagePose : GGenRequest<RtmwImagePoseResult>
         w.WriteString("kind", "rtmw/image.pose");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -10214,7 +9146,6 @@ public sealed class RtmwImagePose : GGenRequest<RtmwImagePoseResult>
     internal static RtmwImagePose Read(JsonElement e) => new()
     {
         Inputs = RtmwImagePoseInputs.Read(Json.Get(e, "inputs")),
-        Params = RtmwImagePoseParams.Read(Json.Get(e, "params")),
         Formats = GGenPosesFormats.Read(Json.Get(e, "formats")),
         Components = RtmwImagePoseComponents.Read(Json.Get(e, "components")),
     };
@@ -10225,26 +9156,8 @@ public sealed class RtmwImagePose : GGenRequest<RtmwImagePoseResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>rtmw/image.pose</c>.</summary>
+/// <summary>The inputs of <c>rtmw/image.pose</c>; <c>null</c> takes the default.</summary>
 public sealed class RtmwImagePoseInputs
-{
-    public List<GGenMedia> Images { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static RtmwImagePoseInputs Read(JsonElement e) => new()
-    {
-        Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>rtmw/image.pose</c>; <c>null</c> takes the default.</summary>
-public sealed class RtmwImagePoseParams
 {
     public List<GGenBox> Boxes { get; set; } = [];
 
@@ -10253,6 +9166,8 @@ public sealed class RtmwImagePoseParams
     public bool? DrawFace { get; set; }
 
     public bool? DrawHands { get; set; }
+
+    public List<GGenMedia> Images { get; set; } = [];
 
     public double? ScoreThreshold { get; set; }
 
@@ -10275,6 +9190,7 @@ public sealed class RtmwImagePoseParams
         {
             w.WriteBoolean("drawHands", DrawHands.Value);
         }
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
         if (ScoreThreshold != null)
         {
             w.WriteNumber("scoreThreshold", ScoreThreshold.Value);
@@ -10282,12 +9198,13 @@ public sealed class RtmwImagePoseParams
         w.WriteEndObject();
     }
 
-    internal static RtmwImagePoseParams Read(JsonElement e) => new()
+    internal static RtmwImagePoseInputs Read(JsonElement e) => new()
     {
         Boxes = Json.List(e, "boxes", GGenBox.Read),
         DrawBody = Json.OptBool(e, "drawBody"),
         DrawFace = Json.OptBool(e, "drawFace"),
         DrawHands = Json.OptBool(e, "drawHands"),
+        Images = Json.List(e, "images", GGenMedia.Read),
         ScoreThreshold = Json.OptDouble(e, "scoreThreshold"),
     };
 }
@@ -10339,8 +9256,6 @@ public sealed class SamImageSegment : GGenRequest<SamImageSegmentResult>
 {
     public SamImageSegmentInputs Inputs { get; set; } = new();
 
-    public SamImageSegmentParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public SamImageSegmentComponents Components { get; set; } = new();
@@ -10351,8 +9266,6 @@ public sealed class SamImageSegment : GGenRequest<SamImageSegmentResult>
         w.WriteString("kind", "sam/image.segment");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -10369,7 +9282,6 @@ public sealed class SamImageSegment : GGenRequest<SamImageSegmentResult>
     internal static SamImageSegment Read(JsonElement e) => new()
     {
         Inputs = SamImageSegmentInputs.Read(Json.Get(e, "inputs")),
-        Params = SamImageSegmentParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = SamImageSegmentComponents.Read(Json.Get(e, "components")),
     };
@@ -10379,28 +9291,12 @@ public sealed class SamImageSegment : GGenRequest<SamImageSegmentResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>sam/image.segment</c>.</summary>
+/// <summary>The inputs of <c>sam/image.segment</c>; <c>null</c> takes the default.</summary>
 public sealed class SamImageSegmentInputs
 {
-    public List<GGenMedia> Images { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static SamImageSegmentInputs Read(JsonElement e) => new()
-    {
-        Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>sam/image.segment</c>; <c>null</c> takes the default.</summary>
-public sealed class SamImageSegmentParams
-{
     public GGenBox? Box { get; set; }
+
+    public List<GGenMedia> Images { get; set; } = [];
 
     public List<GGenPoint> Points { get; set; } = [];
 
@@ -10412,6 +9308,7 @@ public sealed class SamImageSegmentParams
             w.WritePropertyName("box");
             Box.Write(w);
         }
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
         if (Points.Count > 0)
         {
             Json.List(w, "points", Points, (w, x) => x.Write(w));
@@ -10419,9 +9316,10 @@ public sealed class SamImageSegmentParams
         w.WriteEndObject();
     }
 
-    internal static SamImageSegmentParams Read(JsonElement e) => new()
+    internal static SamImageSegmentInputs Read(JsonElement e) => new()
     {
         Box = Json.Object(e, "box", GGenBox.Read),
+        Images = Json.List(e, "images", GGenMedia.Read),
         Points = Json.List(e, "points", GGenPoint.Read),
     };
 }
@@ -10470,8 +9368,6 @@ public sealed class Sam21ImageSegment : GGenRequest<Sam21ImageSegmentResult>
 {
     public Sam21ImageSegmentInputs Inputs { get; set; } = new();
 
-    public Sam21ImageSegmentParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public Sam21ImageSegmentComponents Components { get; set; } = new();
@@ -10482,8 +9378,6 @@ public sealed class Sam21ImageSegment : GGenRequest<Sam21ImageSegmentResult>
         w.WriteString("kind", "sam2_1/image.segment");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -10500,7 +9394,6 @@ public sealed class Sam21ImageSegment : GGenRequest<Sam21ImageSegmentResult>
     internal static Sam21ImageSegment Read(JsonElement e) => new()
     {
         Inputs = Sam21ImageSegmentInputs.Read(Json.Get(e, "inputs")),
-        Params = Sam21ImageSegmentParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = Sam21ImageSegmentComponents.Read(Json.Get(e, "components")),
     };
@@ -10510,28 +9403,12 @@ public sealed class Sam21ImageSegment : GGenRequest<Sam21ImageSegmentResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>sam2_1/image.segment</c>.</summary>
+/// <summary>The inputs of <c>sam2_1/image.segment</c>; <c>null</c> takes the default.</summary>
 public sealed class Sam21ImageSegmentInputs
 {
-    public List<GGenMedia> Images { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static Sam21ImageSegmentInputs Read(JsonElement e) => new()
-    {
-        Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>sam2_1/image.segment</c>; <c>null</c> takes the default.</summary>
-public sealed class Sam21ImageSegmentParams
-{
     public GGenBox? Box { get; set; }
+
+    public List<GGenMedia> Images { get; set; } = [];
 
     public List<GGenPoint> Points { get; set; } = [];
 
@@ -10543,6 +9420,7 @@ public sealed class Sam21ImageSegmentParams
             w.WritePropertyName("box");
             Box.Write(w);
         }
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
         if (Points.Count > 0)
         {
             Json.List(w, "points", Points, (w, x) => x.Write(w));
@@ -10550,9 +9428,10 @@ public sealed class Sam21ImageSegmentParams
         w.WriteEndObject();
     }
 
-    internal static Sam21ImageSegmentParams Read(JsonElement e) => new()
+    internal static Sam21ImageSegmentInputs Read(JsonElement e) => new()
     {
         Box = Json.Object(e, "box", GGenBox.Read),
+        Images = Json.List(e, "images", GGenMedia.Read),
         Points = Json.List(e, "points", GGenPoint.Read),
     };
 }
@@ -10601,8 +9480,6 @@ public sealed class Sam21VideoSegment : GGenRequest<Sam21VideoSegmentResult>
 {
     public Sam21VideoSegmentInputs Inputs { get; set; } = new();
 
-    public Sam21VideoSegmentParams Params { get; set; } = new();
-
     public GGenVideoFormats Formats { get; set; } = new();
 
     public Sam21VideoSegmentComponents Components { get; set; } = new();
@@ -10613,8 +9490,6 @@ public sealed class Sam21VideoSegment : GGenRequest<Sam21VideoSegmentResult>
         w.WriteString("kind", "sam2_1/video.segment");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -10631,7 +9506,6 @@ public sealed class Sam21VideoSegment : GGenRequest<Sam21VideoSegmentResult>
     internal static Sam21VideoSegment Read(JsonElement e) => new()
     {
         Inputs = Sam21VideoSegmentInputs.Read(Json.Get(e, "inputs")),
-        Params = Sam21VideoSegmentParams.Read(Json.Get(e, "params")),
         Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
         Components = Sam21VideoSegmentComponents.Read(Json.Get(e, "components")),
     };
@@ -10643,30 +9517,14 @@ public sealed class Sam21VideoSegment : GGenRequest<Sam21VideoSegmentResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>sam2_1/video.segment</c>.</summary>
+/// <summary>The inputs of <c>sam2_1/video.segment</c>; <c>null</c> takes the default.</summary>
 public sealed class Sam21VideoSegmentInputs
-{
-    public List<GGenVideoInput> Videos { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static Sam21VideoSegmentInputs Read(JsonElement e) => new()
-    {
-        Videos = Json.List(e, "videos", GGenVideoInput.Read),
-    };
-}
-
-/// <summary>The params of <c>sam2_1/video.segment</c>; <c>null</c> takes the default.</summary>
-public sealed class Sam21VideoSegmentParams
 {
     public GGenBox? Box { get; set; }
 
     public List<GGenPoint> Points { get; set; } = [];
+
+    public List<GGenVideoInput> Videos { get; set; } = [];
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -10680,13 +9538,15 @@ public sealed class Sam21VideoSegmentParams
         {
             Json.List(w, "points", Points, (w, x) => x.Write(w));
         }
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
         w.WriteEndObject();
     }
 
-    internal static Sam21VideoSegmentParams Read(JsonElement e) => new()
+    internal static Sam21VideoSegmentInputs Read(JsonElement e) => new()
     {
         Box = Json.Object(e, "box", GGenBox.Read),
         Points = Json.List(e, "points", GGenPoint.Read),
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
     };
 }
 
@@ -10743,8 +9603,6 @@ public sealed class Sam3ImageSegment : GGenRequest<Sam3ImageSegmentResult>
 {
     public Sam3ImageSegmentInputs Inputs { get; set; } = new();
 
-    public Sam3ImageSegmentParams Params { get; set; } = new();
-
     public GGenDetectionsFormats Formats { get; set; } = new();
 
     public Sam3ImageSegmentComponents Components { get; set; } = new();
@@ -10755,8 +9613,6 @@ public sealed class Sam3ImageSegment : GGenRequest<Sam3ImageSegmentResult>
         w.WriteString("kind", "sam3/image.segment");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -10773,7 +9629,6 @@ public sealed class Sam3ImageSegment : GGenRequest<Sam3ImageSegmentResult>
     internal static Sam3ImageSegment Read(JsonElement e) => new()
     {
         Inputs = Sam3ImageSegmentInputs.Read(Json.Get(e, "inputs")),
-        Params = Sam3ImageSegmentParams.Read(Json.Get(e, "params")),
         Formats = GGenDetectionsFormats.Read(Json.Get(e, "formats")),
         Components = Sam3ImageSegmentComponents.Read(Json.Get(e, "components")),
     };
@@ -10784,36 +9639,20 @@ public sealed class Sam3ImageSegment : GGenRequest<Sam3ImageSegmentResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>sam3/image.segment</c>.</summary>
+/// <summary>The inputs of <c>sam3/image.segment</c>; <c>null</c> takes the default.</summary>
 public sealed class Sam3ImageSegmentInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
 
     public string Prompt { get; set; } = "";
 
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteString("prompt", Prompt);
-        w.WriteEndObject();
-    }
-
-    internal static Sam3ImageSegmentInputs Read(JsonElement e) => new()
-    {
-        Images = Json.List(e, "images", GGenMedia.Read),
-        Prompt = Json.String(e, "prompt"),
-    };
-}
-
-/// <summary>The params of <c>sam3/image.segment</c>; <c>null</c> takes the default.</summary>
-public sealed class Sam3ImageSegmentParams
-{
     public double? ScoreThreshold { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteString("prompt", Prompt);
         if (ScoreThreshold != null)
         {
             w.WriteNumber("scoreThreshold", ScoreThreshold.Value);
@@ -10821,8 +9660,10 @@ public sealed class Sam3ImageSegmentParams
         w.WriteEndObject();
     }
 
-    internal static Sam3ImageSegmentParams Read(JsonElement e) => new()
+    internal static Sam3ImageSegmentInputs Read(JsonElement e) => new()
     {
+        Images = Json.List(e, "images", GGenMedia.Read),
+        Prompt = Json.String(e, "prompt"),
         ScoreThreshold = Json.OptDouble(e, "scoreThreshold"),
     };
 }
@@ -10874,8 +9715,6 @@ public sealed class Sam31ImageSegment : GGenRequest<Sam31ImageSegmentResult>
 {
     public Sam31ImageSegmentInputs Inputs { get; set; } = new();
 
-    public Sam31ImageSegmentParams Params { get; set; } = new();
-
     public GGenDetectionsFormats Formats { get; set; } = new();
 
     public Sam31ImageSegmentComponents Components { get; set; } = new();
@@ -10886,8 +9725,6 @@ public sealed class Sam31ImageSegment : GGenRequest<Sam31ImageSegmentResult>
         w.WriteString("kind", "sam3_1/image.segment");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -10904,7 +9741,6 @@ public sealed class Sam31ImageSegment : GGenRequest<Sam31ImageSegmentResult>
     internal static Sam31ImageSegment Read(JsonElement e) => new()
     {
         Inputs = Sam31ImageSegmentInputs.Read(Json.Get(e, "inputs")),
-        Params = Sam31ImageSegmentParams.Read(Json.Get(e, "params")),
         Formats = GGenDetectionsFormats.Read(Json.Get(e, "formats")),
         Components = Sam31ImageSegmentComponents.Read(Json.Get(e, "components")),
     };
@@ -10915,36 +9751,20 @@ public sealed class Sam31ImageSegment : GGenRequest<Sam31ImageSegmentResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>sam3_1/image.segment</c>.</summary>
+/// <summary>The inputs of <c>sam3_1/image.segment</c>; <c>null</c> takes the default.</summary>
 public sealed class Sam31ImageSegmentInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
 
     public string Prompt { get; set; } = "";
 
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteString("prompt", Prompt);
-        w.WriteEndObject();
-    }
-
-    internal static Sam31ImageSegmentInputs Read(JsonElement e) => new()
-    {
-        Images = Json.List(e, "images", GGenMedia.Read),
-        Prompt = Json.String(e, "prompt"),
-    };
-}
-
-/// <summary>The params of <c>sam3_1/image.segment</c>; <c>null</c> takes the default.</summary>
-public sealed class Sam31ImageSegmentParams
-{
     public double? ScoreThreshold { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
+        w.WriteString("prompt", Prompt);
         if (ScoreThreshold != null)
         {
             w.WriteNumber("scoreThreshold", ScoreThreshold.Value);
@@ -10952,8 +9772,10 @@ public sealed class Sam31ImageSegmentParams
         w.WriteEndObject();
     }
 
-    internal static Sam31ImageSegmentParams Read(JsonElement e) => new()
+    internal static Sam31ImageSegmentInputs Read(JsonElement e) => new()
     {
+        Images = Json.List(e, "images", GGenMedia.Read),
+        Prompt = Json.String(e, "prompt"),
         ScoreThreshold = Json.OptDouble(e, "scoreThreshold"),
     };
 }
@@ -11005,8 +9827,6 @@ public sealed class Sam31VideoSegment : GGenRequest<Sam31VideoSegmentResult>
 {
     public Sam31VideoSegmentInputs Inputs { get; set; } = new();
 
-    public Sam31VideoSegmentParams Params { get; set; } = new();
-
     public GGenVideoFormats Formats { get; set; } = new();
 
     public Sam31VideoSegmentComponents Components { get; set; } = new();
@@ -11017,8 +9837,6 @@ public sealed class Sam31VideoSegment : GGenRequest<Sam31VideoSegmentResult>
         w.WriteString("kind", "sam3_1/video.segment");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -11035,7 +9853,6 @@ public sealed class Sam31VideoSegment : GGenRequest<Sam31VideoSegmentResult>
     internal static Sam31VideoSegment Read(JsonElement e) => new()
     {
         Inputs = Sam31VideoSegmentInputs.Read(Json.Get(e, "inputs")),
-        Params = Sam31VideoSegmentParams.Read(Json.Get(e, "params")),
         Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
         Components = Sam31VideoSegmentComponents.Read(Json.Get(e, "components")),
     };
@@ -11048,36 +9865,18 @@ public sealed class Sam31VideoSegment : GGenRequest<Sam31VideoSegmentResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>sam3_1/video.segment</c>.</summary>
+/// <summary>The inputs of <c>sam3_1/video.segment</c>; <c>null</c> takes the default.</summary>
 public sealed class Sam31VideoSegmentInputs
-{
-    public string Prompt { get; set; } = "";
-
-    public List<GGenVideoInput> Videos { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteString("prompt", Prompt);
-        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static Sam31VideoSegmentInputs Read(JsonElement e) => new()
-    {
-        Prompt = Json.String(e, "prompt"),
-        Videos = Json.List(e, "videos", GGenVideoInput.Read),
-    };
-}
-
-/// <summary>The params of <c>sam3_1/video.segment</c>; <c>null</c> takes the default.</summary>
-public sealed class Sam31VideoSegmentParams
 {
     public int? MemoryHistory { get; set; }
 
     public int? PointerHistory { get; set; }
 
+    public string Prompt { get; set; } = "";
+
     public double? ScoreThreshold { get; set; }
+
+    public List<GGenVideoInput> Videos { get; set; } = [];
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -11090,18 +9889,22 @@ public sealed class Sam31VideoSegmentParams
         {
             w.WriteNumber("pointerHistory", PointerHistory.Value);
         }
+        w.WriteString("prompt", Prompt);
         if (ScoreThreshold != null)
         {
             w.WriteNumber("scoreThreshold", ScoreThreshold.Value);
         }
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
         w.WriteEndObject();
     }
 
-    internal static Sam31VideoSegmentParams Read(JsonElement e) => new()
+    internal static Sam31VideoSegmentInputs Read(JsonElement e) => new()
     {
         MemoryHistory = Json.OptInt(e, "memoryHistory"),
         PointerHistory = Json.OptInt(e, "pointerHistory"),
+        Prompt = Json.String(e, "prompt"),
         ScoreThreshold = Json.OptDouble(e, "scoreThreshold"),
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
     };
 }
 
@@ -11161,8 +9964,6 @@ public sealed class Seedvr2VideoUpscale : GGenRequest<Seedvr2VideoUpscaleResult>
 {
     public Seedvr2VideoUpscaleInputs Inputs { get; set; } = new();
 
-    public Seedvr2VideoUpscaleParams Params { get; set; } = new();
-
     public GGenVideoFormats Formats { get; set; } = new();
 
     public Seedvr2VideoUpscaleComponents Components { get; set; } = new();
@@ -11173,8 +9974,6 @@ public sealed class Seedvr2VideoUpscale : GGenRequest<Seedvr2VideoUpscaleResult>
         w.WriteString("kind", "seedvr2/video.upscale");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -11191,7 +9990,6 @@ public sealed class Seedvr2VideoUpscale : GGenRequest<Seedvr2VideoUpscaleResult>
     internal static Seedvr2VideoUpscale Read(JsonElement e) => new()
     {
         Inputs = Seedvr2VideoUpscaleInputs.Read(Json.Get(e, "inputs")),
-        Params = Seedvr2VideoUpscaleParams.Read(Json.Get(e, "params")),
         Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
         Components = Seedvr2VideoUpscaleComponents.Read(Json.Get(e, "components")),
     };
@@ -11204,32 +10002,16 @@ public sealed class Seedvr2VideoUpscale : GGenRequest<Seedvr2VideoUpscaleResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>seedvr2/video.upscale</c>.</summary>
+/// <summary>The inputs of <c>seedvr2/video.upscale</c>; <c>null</c> takes the default.</summary>
 public sealed class Seedvr2VideoUpscaleInputs
-{
-    public List<GGenVideoInput> Videos { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static Seedvr2VideoUpscaleInputs Read(JsonElement e) => new()
-    {
-        Videos = Json.List(e, "videos", GGenVideoInput.Read),
-    };
-}
-
-/// <summary>The params of <c>seedvr2/video.upscale</c>; <c>null</c> takes the default.</summary>
-public sealed class Seedvr2VideoUpscaleParams
 {
     public int? Resolution { get; set; }
 
     public long? Seed { get; set; }
 
     public int? TemporalChunkSize { get; set; }
+
+    public List<GGenVideoInput> Videos { get; set; } = [];
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -11246,14 +10028,16 @@ public sealed class Seedvr2VideoUpscaleParams
         {
             w.WriteNumber("temporalChunkSize", TemporalChunkSize.Value);
         }
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
         w.WriteEndObject();
     }
 
-    internal static Seedvr2VideoUpscaleParams Read(JsonElement e) => new()
+    internal static Seedvr2VideoUpscaleInputs Read(JsonElement e) => new()
     {
         Resolution = Json.OptInt(e, "resolution"),
         Seed = Json.OptLong(e, "seed"),
         TemporalChunkSize = Json.OptInt(e, "temporalChunkSize"),
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
     };
 }
 
@@ -11322,8 +10106,6 @@ public sealed class SidonAudioEnhance : GGenRequest<SidonAudioEnhanceResult>
 {
     public SidonAudioEnhanceInputs Inputs { get; set; } = new();
 
-    public SidonAudioEnhanceParams Params { get; set; } = new();
-
     public GGenAudioFormats Formats { get; set; } = new();
 
     public SidonAudioEnhanceComponents Components { get; set; } = new();
@@ -11334,8 +10116,6 @@ public sealed class SidonAudioEnhance : GGenRequest<SidonAudioEnhanceResult>
         w.WriteString("kind", "sidon/audio.enhance");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -11352,7 +10132,6 @@ public sealed class SidonAudioEnhance : GGenRequest<SidonAudioEnhanceResult>
     internal static SidonAudioEnhance Read(JsonElement e) => new()
     {
         Inputs = SidonAudioEnhanceInputs.Read(Json.Get(e, "inputs")),
-        Params = SidonAudioEnhanceParams.Read(Json.Get(e, "params")),
         Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
         Components = SidonAudioEnhanceComponents.Read(Json.Get(e, "components")),
     };
@@ -11362,7 +10141,7 @@ public sealed class SidonAudioEnhance : GGenRequest<SidonAudioEnhanceResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>sidon/audio.enhance</c>.</summary>
+/// <summary>The inputs of <c>sidon/audio.enhance</c>; <c>null</c> takes the default.</summary>
 public sealed class SidonAudioEnhanceInputs
 {
     public List<GGenMedia> Audios { get; set; } = [];
@@ -11377,20 +10156,6 @@ public sealed class SidonAudioEnhanceInputs
     internal static SidonAudioEnhanceInputs Read(JsonElement e) => new()
     {
         Audios = Json.List(e, "audios", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>sidon/audio.enhance</c>; <c>null</c> takes the default.</summary>
-public sealed class SidonAudioEnhanceParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static SidonAudioEnhanceParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -11438,8 +10203,6 @@ public sealed class Siglip2ImageEmbed : GGenRequest<Siglip2ImageEmbedResult>
 {
     public Siglip2ImageEmbedInputs Inputs { get; set; } = new();
 
-    public Siglip2ImageEmbedParams Params { get; set; } = new();
-
     public GGenEmbeddingFormats Formats { get; set; } = new();
 
     public Siglip2ImageEmbedComponents Components { get; set; } = new();
@@ -11450,8 +10213,6 @@ public sealed class Siglip2ImageEmbed : GGenRequest<Siglip2ImageEmbedResult>
         w.WriteString("kind", "siglip2/image.embed");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -11468,7 +10229,6 @@ public sealed class Siglip2ImageEmbed : GGenRequest<Siglip2ImageEmbedResult>
     internal static Siglip2ImageEmbed Read(JsonElement e) => new()
     {
         Inputs = Siglip2ImageEmbedInputs.Read(Json.Get(e, "inputs")),
-        Params = Siglip2ImageEmbedParams.Read(Json.Get(e, "params")),
         Formats = GGenEmbeddingFormats.Read(Json.Get(e, "formats")),
         Components = Siglip2ImageEmbedComponents.Read(Json.Get(e, "components")),
     };
@@ -11478,7 +10238,7 @@ public sealed class Siglip2ImageEmbed : GGenRequest<Siglip2ImageEmbedResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>siglip2/image.embed</c>.</summary>
+/// <summary>The inputs of <c>siglip2/image.embed</c>; <c>null</c> takes the default.</summary>
 public sealed class Siglip2ImageEmbedInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
@@ -11493,20 +10253,6 @@ public sealed class Siglip2ImageEmbedInputs
     internal static Siglip2ImageEmbedInputs Read(JsonElement e) => new()
     {
         Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>siglip2/image.embed</c>; <c>null</c> takes the default.</summary>
-public sealed class Siglip2ImageEmbedParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static Siglip2ImageEmbedParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -11554,8 +10300,6 @@ public sealed class Siglip2TextEmbed : GGenRequest<Siglip2TextEmbedResult>
 {
     public Siglip2TextEmbedInputs Inputs { get; set; } = new();
 
-    public Siglip2TextEmbedParams Params { get; set; } = new();
-
     public GGenEmbeddingFormats Formats { get; set; } = new();
 
     public Siglip2TextEmbedComponents Components { get; set; } = new();
@@ -11566,8 +10310,6 @@ public sealed class Siglip2TextEmbed : GGenRequest<Siglip2TextEmbedResult>
         w.WriteString("kind", "siglip2/text.embed");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -11584,7 +10326,6 @@ public sealed class Siglip2TextEmbed : GGenRequest<Siglip2TextEmbedResult>
     internal static Siglip2TextEmbed Read(JsonElement e) => new()
     {
         Inputs = Siglip2TextEmbedInputs.Read(Json.Get(e, "inputs")),
-        Params = Siglip2TextEmbedParams.Read(Json.Get(e, "params")),
         Formats = GGenEmbeddingFormats.Read(Json.Get(e, "formats")),
         Components = Siglip2TextEmbedComponents.Read(Json.Get(e, "components")),
     };
@@ -11594,7 +10335,7 @@ public sealed class Siglip2TextEmbed : GGenRequest<Siglip2TextEmbedResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>siglip2/text.embed</c>.</summary>
+/// <summary>The inputs of <c>siglip2/text.embed</c>; <c>null</c> takes the default.</summary>
 public sealed class Siglip2TextEmbedInputs
 {
     public string Prompt { get; set; } = "";
@@ -11609,20 +10350,6 @@ public sealed class Siglip2TextEmbedInputs
     internal static Siglip2TextEmbedInputs Read(JsonElement e) => new()
     {
         Prompt = Json.String(e, "prompt"),
-    };
-}
-
-/// <summary>The params of <c>siglip2/text.embed</c>; <c>null</c> takes the default.</summary>
-public sealed class Siglip2TextEmbedParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static Siglip2TextEmbedParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -11670,8 +10397,6 @@ public sealed class StableAudioAudioGenerate : GGenRequest<StableAudioAudioGener
 {
     public StableAudioAudioGenerateInputs Inputs { get; set; } = new();
 
-    public StableAudioAudioGenerateParams Params { get; set; } = new();
-
     public GGenAudioFormats Formats { get; set; } = new();
 
     public StableAudioAudioGenerateComponents Components { get; set; } = new();
@@ -11682,8 +10407,6 @@ public sealed class StableAudioAudioGenerate : GGenRequest<StableAudioAudioGener
         w.WriteString("kind", "stable_audio/audio.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -11700,7 +10423,6 @@ public sealed class StableAudioAudioGenerate : GGenRequest<StableAudioAudioGener
     internal static StableAudioAudioGenerate Read(JsonElement e) => new()
     {
         Inputs = StableAudioAudioGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = StableAudioAudioGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
         Components = StableAudioAudioGenerateComponents.Read(Json.Get(e, "components")),
     };
@@ -11710,39 +10432,18 @@ public sealed class StableAudioAudioGenerate : GGenRequest<StableAudioAudioGener
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>stable_audio/audio.generate</c>.</summary>
+/// <summary>The inputs of <c>stable_audio/audio.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class StableAudioAudioGenerateInputs
-{
-    public string? NegativePrompt { get; set; }
-
-    public string Prompt { get; set; } = "";
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        if (NegativePrompt != null)
-        {
-            w.WriteString("negativePrompt", NegativePrompt);
-        }
-        w.WriteString("prompt", Prompt);
-        w.WriteEndObject();
-    }
-
-    internal static StableAudioAudioGenerateInputs Read(JsonElement e) => new()
-    {
-        NegativePrompt = Json.OptString(e, "negativePrompt"),
-        Prompt = Json.String(e, "prompt"),
-    };
-}
-
-/// <summary>The params of <c>stable_audio/audio.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class StableAudioAudioGenerateParams
 {
     public double? ApgScale { get; set; }
 
     public double? CfgScale { get; set; }
 
     public double? Duration { get; set; }
+
+    public string? NegativePrompt { get; set; }
+
+    public string Prompt { get; set; } = "";
 
     public string? Sampler { get; set; }
 
@@ -11765,6 +10466,11 @@ public sealed class StableAudioAudioGenerateParams
         {
             w.WriteNumber("duration", Duration.Value);
         }
+        if (NegativePrompt != null)
+        {
+            w.WriteString("negativePrompt", NegativePrompt);
+        }
+        w.WriteString("prompt", Prompt);
         if (Sampler != null)
         {
             w.WriteString("sampler", Sampler);
@@ -11780,11 +10486,13 @@ public sealed class StableAudioAudioGenerateParams
         w.WriteEndObject();
     }
 
-    internal static StableAudioAudioGenerateParams Read(JsonElement e) => new()
+    internal static StableAudioAudioGenerateInputs Read(JsonElement e) => new()
     {
         ApgScale = Json.OptDouble(e, "apgScale"),
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Duration = Json.OptDouble(e, "duration"),
+        NegativePrompt = Json.OptString(e, "negativePrompt"),
+        Prompt = Json.String(e, "prompt"),
         Sampler = Json.OptString(e, "sampler"),
         Seed = Json.OptLong(e, "seed"),
         Steps = Json.OptInt(e, "steps"),
@@ -11835,8 +10543,6 @@ public sealed class Transnet2VideoShots : GGenRequest<Transnet2VideoShotsResult>
 {
     public Transnet2VideoShotsInputs Inputs { get; set; } = new();
 
-    public Transnet2VideoShotsParams Params { get; set; } = new();
-
     public GGenShotsFormats Formats { get; set; } = new();
 
     public Transnet2VideoShotsComponents Components { get; set; } = new();
@@ -11847,8 +10553,6 @@ public sealed class Transnet2VideoShots : GGenRequest<Transnet2VideoShotsResult>
         w.WriteString("kind", "transnet2/video.shots");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -11865,7 +10569,6 @@ public sealed class Transnet2VideoShots : GGenRequest<Transnet2VideoShotsResult>
     internal static Transnet2VideoShots Read(JsonElement e) => new()
     {
         Inputs = Transnet2VideoShotsInputs.Read(Json.Get(e, "inputs")),
-        Params = Transnet2VideoShotsParams.Read(Json.Get(e, "params")),
         Formats = GGenShotsFormats.Read(Json.Get(e, "formats")),
         Components = Transnet2VideoShotsComponents.Read(Json.Get(e, "components")),
     };
@@ -11875,28 +10578,12 @@ public sealed class Transnet2VideoShots : GGenRequest<Transnet2VideoShotsResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>transnet2/video.shots</c>.</summary>
+/// <summary>The inputs of <c>transnet2/video.shots</c>; <c>null</c> takes the default.</summary>
 public sealed class Transnet2VideoShotsInputs
 {
-    public List<GGenVideoInput> Videos { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static Transnet2VideoShotsInputs Read(JsonElement e) => new()
-    {
-        Videos = Json.List(e, "videos", GGenVideoInput.Read),
-    };
-}
-
-/// <summary>The params of <c>transnet2/video.shots</c>; <c>null</c> takes the default.</summary>
-public sealed class Transnet2VideoShotsParams
-{
     public double? ScoreThreshold { get; set; }
+
+    public List<GGenVideoInput> Videos { get; set; } = [];
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -11905,12 +10592,14 @@ public sealed class Transnet2VideoShotsParams
         {
             w.WriteNumber("scoreThreshold", ScoreThreshold.Value);
         }
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
         w.WriteEndObject();
     }
 
-    internal static Transnet2VideoShotsParams Read(JsonElement e) => new()
+    internal static Transnet2VideoShotsInputs Read(JsonElement e) => new()
     {
         ScoreThreshold = Json.OptDouble(e, "scoreThreshold"),
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
     };
 }
 
@@ -11958,8 +10647,6 @@ public sealed class VideoDepthAnythingVideoGeometry : GGenRequest<VideoDepthAnyt
 {
     public VideoDepthAnythingVideoGeometryInputs Inputs { get; set; } = new();
 
-    public VideoDepthAnythingVideoGeometryParams Params { get; set; } = new();
-
     public GGenVideoFormats Formats { get; set; } = new();
 
     public VideoDepthAnythingVideoGeometryComponents Components { get; set; } = new();
@@ -11970,8 +10657,6 @@ public sealed class VideoDepthAnythingVideoGeometry : GGenRequest<VideoDepthAnyt
         w.WriteString("kind", "video_depth_anything/video.geometry");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -11988,7 +10673,6 @@ public sealed class VideoDepthAnythingVideoGeometry : GGenRequest<VideoDepthAnyt
     internal static VideoDepthAnythingVideoGeometry Read(JsonElement e) => new()
     {
         Inputs = VideoDepthAnythingVideoGeometryInputs.Read(Json.Get(e, "inputs")),
-        Params = VideoDepthAnythingVideoGeometryParams.Read(Json.Get(e, "params")),
         Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
         Components = VideoDepthAnythingVideoGeometryComponents.Read(Json.Get(e, "components")),
     };
@@ -12001,28 +10685,12 @@ public sealed class VideoDepthAnythingVideoGeometry : GGenRequest<VideoDepthAnyt
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>video_depth_anything/video.geometry</c>.</summary>
+/// <summary>The inputs of <c>video_depth_anything/video.geometry</c>; <c>null</c> takes the default.</summary>
 public sealed class VideoDepthAnythingVideoGeometryInputs
 {
-    public List<GGenVideoInput> Videos { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static VideoDepthAnythingVideoGeometryInputs Read(JsonElement e) => new()
-    {
-        Videos = Json.List(e, "videos", GGenVideoInput.Read),
-    };
-}
-
-/// <summary>The params of <c>video_depth_anything/video.geometry</c>; <c>null</c> takes the default.</summary>
-public sealed class VideoDepthAnythingVideoGeometryParams
-{
     public int? InputSize { get; set; }
+
+    public List<GGenVideoInput> Videos { get; set; } = [];
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -12031,12 +10699,14 @@ public sealed class VideoDepthAnythingVideoGeometryParams
         {
             w.WriteNumber("inputSize", InputSize.Value);
         }
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
         w.WriteEndObject();
     }
 
-    internal static VideoDepthAnythingVideoGeometryParams Read(JsonElement e) => new()
+    internal static VideoDepthAnythingVideoGeometryInputs Read(JsonElement e) => new()
     {
         InputSize = Json.OptInt(e, "inputSize"),
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
     };
 }
 
@@ -12097,8 +10767,6 @@ public sealed class VideoDepthAnythingMetricVideoGeometry : GGenRequest<VideoDep
 {
     public VideoDepthAnythingMetricVideoGeometryInputs Inputs { get; set; } = new();
 
-    public VideoDepthAnythingMetricVideoGeometryParams Params { get; set; } = new();
-
     public GGenVideoFormats Formats { get; set; } = new();
 
     public VideoDepthAnythingMetricVideoGeometryComponents Components { get; set; } = new();
@@ -12109,8 +10777,6 @@ public sealed class VideoDepthAnythingMetricVideoGeometry : GGenRequest<VideoDep
         w.WriteString("kind", "video_depth_anything:metric/video.geometry");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -12127,7 +10793,6 @@ public sealed class VideoDepthAnythingMetricVideoGeometry : GGenRequest<VideoDep
     internal static VideoDepthAnythingMetricVideoGeometry Read(JsonElement e) => new()
     {
         Inputs = VideoDepthAnythingMetricVideoGeometryInputs.Read(Json.Get(e, "inputs")),
-        Params = VideoDepthAnythingMetricVideoGeometryParams.Read(Json.Get(e, "params")),
         Formats = GGenVideoFormats.Read(Json.Get(e, "formats")),
         Components = VideoDepthAnythingMetricVideoGeometryComponents.Read(Json.Get(e, "components")),
     };
@@ -12140,28 +10805,12 @@ public sealed class VideoDepthAnythingMetricVideoGeometry : GGenRequest<VideoDep
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>video_depth_anything:metric/video.geometry</c>.</summary>
+/// <summary>The inputs of <c>video_depth_anything:metric/video.geometry</c>; <c>null</c> takes the default.</summary>
 public sealed class VideoDepthAnythingMetricVideoGeometryInputs
 {
-    public List<GGenVideoInput> Videos { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static VideoDepthAnythingMetricVideoGeometryInputs Read(JsonElement e) => new()
-    {
-        Videos = Json.List(e, "videos", GGenVideoInput.Read),
-    };
-}
-
-/// <summary>The params of <c>video_depth_anything:metric/video.geometry</c>; <c>null</c> takes the default.</summary>
-public sealed class VideoDepthAnythingMetricVideoGeometryParams
-{
     public int? InputSize { get; set; }
+
+    public List<GGenVideoInput> Videos { get; set; } = [];
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -12170,12 +10819,14 @@ public sealed class VideoDepthAnythingMetricVideoGeometryParams
         {
             w.WriteNumber("inputSize", InputSize.Value);
         }
+        Json.List(w, "videos", Videos, (w, x) => x.Write(w));
         w.WriteEndObject();
     }
 
-    internal static VideoDepthAnythingMetricVideoGeometryParams Read(JsonElement e) => new()
+    internal static VideoDepthAnythingMetricVideoGeometryInputs Read(JsonElement e) => new()
     {
         InputSize = Json.OptInt(e, "inputSize"),
+        Videos = Json.List(e, "videos", GGenVideoInput.Read),
     };
 }
 
@@ -12236,8 +10887,6 @@ public sealed class VideomaeVideoClassify : GGenRequest<VideomaeVideoClassifyRes
 {
     public VideomaeVideoClassifyInputs Inputs { get; set; } = new();
 
-    public VideomaeVideoClassifyParams Params { get; set; } = new();
-
     public GGenClassesFormats Formats { get; set; } = new();
 
     public VideomaeVideoClassifyComponents Components { get; set; } = new();
@@ -12248,8 +10897,6 @@ public sealed class VideomaeVideoClassify : GGenRequest<VideomaeVideoClassifyRes
         w.WriteString("kind", "videomae/video.classify");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -12266,7 +10913,6 @@ public sealed class VideomaeVideoClassify : GGenRequest<VideomaeVideoClassifyRes
     internal static VideomaeVideoClassify Read(JsonElement e) => new()
     {
         Inputs = VideomaeVideoClassifyInputs.Read(Json.Get(e, "inputs")),
-        Params = VideomaeVideoClassifyParams.Read(Json.Get(e, "params")),
         Formats = GGenClassesFormats.Read(Json.Get(e, "formats")),
         Components = VideomaeVideoClassifyComponents.Read(Json.Get(e, "components")),
     };
@@ -12276,7 +10922,7 @@ public sealed class VideomaeVideoClassify : GGenRequest<VideomaeVideoClassifyRes
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>videomae/video.classify</c>.</summary>
+/// <summary>The inputs of <c>videomae/video.classify</c>; <c>null</c> takes the default.</summary>
 public sealed class VideomaeVideoClassifyInputs
 {
     public List<GGenVideoInput> Videos { get; set; } = [];
@@ -12291,20 +10937,6 @@ public sealed class VideomaeVideoClassifyInputs
     internal static VideomaeVideoClassifyInputs Read(JsonElement e) => new()
     {
         Videos = Json.List(e, "videos", GGenVideoInput.Read),
-    };
-}
-
-/// <summary>The params of <c>videomae/video.classify</c>; <c>null</c> takes the default.</summary>
-public sealed class VideomaeVideoClassifyParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static VideomaeVideoClassifyParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -12352,8 +10984,6 @@ public sealed class VideoprismTextEmbed : GGenRequest<VideoprismTextEmbedResult>
 {
     public VideoprismTextEmbedInputs Inputs { get; set; } = new();
 
-    public VideoprismTextEmbedParams Params { get; set; } = new();
-
     public GGenEmbeddingFormats Formats { get; set; } = new();
 
     public VideoprismTextEmbedComponents Components { get; set; } = new();
@@ -12364,8 +10994,6 @@ public sealed class VideoprismTextEmbed : GGenRequest<VideoprismTextEmbedResult>
         w.WriteString("kind", "videoprism/text.embed");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -12382,7 +11010,6 @@ public sealed class VideoprismTextEmbed : GGenRequest<VideoprismTextEmbedResult>
     internal static VideoprismTextEmbed Read(JsonElement e) => new()
     {
         Inputs = VideoprismTextEmbedInputs.Read(Json.Get(e, "inputs")),
-        Params = VideoprismTextEmbedParams.Read(Json.Get(e, "params")),
         Formats = GGenEmbeddingFormats.Read(Json.Get(e, "formats")),
         Components = VideoprismTextEmbedComponents.Read(Json.Get(e, "components")),
     };
@@ -12392,7 +11019,7 @@ public sealed class VideoprismTextEmbed : GGenRequest<VideoprismTextEmbedResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>videoprism/text.embed</c>.</summary>
+/// <summary>The inputs of <c>videoprism/text.embed</c>; <c>null</c> takes the default.</summary>
 public sealed class VideoprismTextEmbedInputs
 {
     public string Prompt { get; set; } = "";
@@ -12407,20 +11034,6 @@ public sealed class VideoprismTextEmbedInputs
     internal static VideoprismTextEmbedInputs Read(JsonElement e) => new()
     {
         Prompt = Json.String(e, "prompt"),
-    };
-}
-
-/// <summary>The params of <c>videoprism/text.embed</c>; <c>null</c> takes the default.</summary>
-public sealed class VideoprismTextEmbedParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static VideoprismTextEmbedParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -12468,8 +11081,6 @@ public sealed class VideoprismVideoEmbed : GGenRequest<VideoprismVideoEmbedResul
 {
     public VideoprismVideoEmbedInputs Inputs { get; set; } = new();
 
-    public VideoprismVideoEmbedParams Params { get; set; } = new();
-
     public GGenEmbeddingFormats Formats { get; set; } = new();
 
     public VideoprismVideoEmbedComponents Components { get; set; } = new();
@@ -12480,8 +11091,6 @@ public sealed class VideoprismVideoEmbed : GGenRequest<VideoprismVideoEmbedResul
         w.WriteString("kind", "videoprism/video.embed");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -12498,7 +11107,6 @@ public sealed class VideoprismVideoEmbed : GGenRequest<VideoprismVideoEmbedResul
     internal static VideoprismVideoEmbed Read(JsonElement e) => new()
     {
         Inputs = VideoprismVideoEmbedInputs.Read(Json.Get(e, "inputs")),
-        Params = VideoprismVideoEmbedParams.Read(Json.Get(e, "params")),
         Formats = GGenEmbeddingFormats.Read(Json.Get(e, "formats")),
         Components = VideoprismVideoEmbedComponents.Read(Json.Get(e, "components")),
     };
@@ -12508,7 +11116,7 @@ public sealed class VideoprismVideoEmbed : GGenRequest<VideoprismVideoEmbedResul
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>videoprism/video.embed</c>.</summary>
+/// <summary>The inputs of <c>videoprism/video.embed</c>; <c>null</c> takes the default.</summary>
 public sealed class VideoprismVideoEmbedInputs
 {
     public List<GGenVideoInput> Videos { get; set; } = [];
@@ -12523,20 +11131,6 @@ public sealed class VideoprismVideoEmbedInputs
     internal static VideoprismVideoEmbedInputs Read(JsonElement e) => new()
     {
         Videos = Json.List(e, "videos", GGenVideoInput.Read),
-    };
-}
-
-/// <summary>The params of <c>videoprism/video.embed</c>; <c>null</c> takes the default.</summary>
-public sealed class VideoprismVideoEmbedParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static VideoprismVideoEmbedParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -12584,8 +11178,6 @@ public sealed class VitmatteImageMatte : GGenRequest<VitmatteImageMatteResult>
 {
     public VitmatteImageMatteInputs Inputs { get; set; } = new();
 
-    public VitmatteImageMatteParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public VitmatteImageMatteComponents Components { get; set; } = new();
@@ -12596,8 +11188,6 @@ public sealed class VitmatteImageMatte : GGenRequest<VitmatteImageMatteResult>
         w.WriteString("kind", "vitmatte/image.matte");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -12614,7 +11204,6 @@ public sealed class VitmatteImageMatte : GGenRequest<VitmatteImageMatteResult>
     internal static VitmatteImageMatte Read(JsonElement e) => new()
     {
         Inputs = VitmatteImageMatteInputs.Read(Json.Get(e, "inputs")),
-        Params = VitmatteImageMatteParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = VitmatteImageMatteComponents.Read(Json.Get(e, "components")),
     };
@@ -12625,42 +11214,26 @@ public sealed class VitmatteImageMatte : GGenRequest<VitmatteImageMatteResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>vitmatte/image.matte</c>.</summary>
+/// <summary>The inputs of <c>vitmatte/image.matte</c>; <c>null</c> takes the default.</summary>
 public sealed class VitmatteImageMatteInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
 
-    public List<GGenMedia> Masks { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        Json.List(w, "masks", Masks, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static VitmatteImageMatteInputs Read(JsonElement e) => new()
-    {
-        Images = Json.List(e, "images", GGenMedia.Read),
-        Masks = Json.List(e, "masks", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>vitmatte/image.matte</c>; <c>null</c> takes the default.</summary>
-public sealed class VitmatteImageMatteParams
-{
     public int? InputSize { get; set; }
+
+    public List<GGenMedia> Masks { get; set; } = [];
 
     public int? TrimapRadius { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
         if (InputSize != null)
         {
             w.WriteNumber("inputSize", InputSize.Value);
         }
+        Json.List(w, "masks", Masks, (w, x) => x.Write(w));
         if (TrimapRadius != null)
         {
             w.WriteNumber("trimapRadius", TrimapRadius.Value);
@@ -12668,9 +11241,11 @@ public sealed class VitmatteImageMatteParams
         w.WriteEndObject();
     }
 
-    internal static VitmatteImageMatteParams Read(JsonElement e) => new()
+    internal static VitmatteImageMatteInputs Read(JsonElement e) => new()
     {
+        Images = Json.List(e, "images", GGenMedia.Read),
         InputSize = Json.OptInt(e, "inputSize"),
+        Masks = Json.List(e, "masks", GGenMedia.Read),
         TrimapRadius = Json.OptInt(e, "trimapRadius"),
     };
 }
@@ -12722,8 +11297,6 @@ public sealed class VoiceIsolatorAudioEnhance : GGenRequest<VoiceIsolatorAudioEn
 {
     public VoiceIsolatorAudioEnhanceInputs Inputs { get; set; } = new();
 
-    public VoiceIsolatorAudioEnhanceParams Params { get; set; } = new();
-
     public GGenAudioFormats Formats { get; set; } = new();
 
     public VoiceIsolatorAudioEnhanceComponents Components { get; set; } = new();
@@ -12734,8 +11307,6 @@ public sealed class VoiceIsolatorAudioEnhance : GGenRequest<VoiceIsolatorAudioEn
         w.WriteString("kind", "voice_isolator/audio.enhance");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -12752,7 +11323,6 @@ public sealed class VoiceIsolatorAudioEnhance : GGenRequest<VoiceIsolatorAudioEn
     internal static VoiceIsolatorAudioEnhance Read(JsonElement e) => new()
     {
         Inputs = VoiceIsolatorAudioEnhanceInputs.Read(Json.Get(e, "inputs")),
-        Params = VoiceIsolatorAudioEnhanceParams.Read(Json.Get(e, "params")),
         Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
         Components = VoiceIsolatorAudioEnhanceComponents.Read(Json.Get(e, "components")),
     };
@@ -12762,7 +11332,7 @@ public sealed class VoiceIsolatorAudioEnhance : GGenRequest<VoiceIsolatorAudioEn
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>voice_isolator/audio.enhance</c>.</summary>
+/// <summary>The inputs of <c>voice_isolator/audio.enhance</c>; <c>null</c> takes the default.</summary>
 public sealed class VoiceIsolatorAudioEnhanceInputs
 {
     public List<GGenMedia> Audios { get; set; } = [];
@@ -12777,20 +11347,6 @@ public sealed class VoiceIsolatorAudioEnhanceInputs
     internal static VoiceIsolatorAudioEnhanceInputs Read(JsonElement e) => new()
     {
         Audios = Json.List(e, "audios", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>voice_isolator/audio.enhance</c>; <c>null</c> takes the default.</summary>
-public sealed class VoiceIsolatorAudioEnhanceParams
-{
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteEndObject();
-    }
-
-    internal static VoiceIsolatorAudioEnhanceParams Read(JsonElement e) => new()
-    {
     };
 }
 
@@ -12838,8 +11394,6 @@ public sealed class Voxcpm2AudioSpeech : GGenRequest<Voxcpm2AudioSpeechResult>
 {
     public Voxcpm2AudioSpeechInputs Inputs { get; set; } = new();
 
-    public Voxcpm2AudioSpeechParams Params { get; set; } = new();
-
     public GGenAudioFormats Formats { get; set; } = new();
 
     public Voxcpm2AudioSpeechComponents Components { get; set; } = new();
@@ -12850,8 +11404,6 @@ public sealed class Voxcpm2AudioSpeech : GGenRequest<Voxcpm2AudioSpeechResult>
         w.WriteString("kind", "voxcpm2/audio.speech");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -12868,7 +11420,6 @@ public sealed class Voxcpm2AudioSpeech : GGenRequest<Voxcpm2AudioSpeechResult>
     internal static Voxcpm2AudioSpeech Read(JsonElement e) => new()
     {
         Inputs = Voxcpm2AudioSpeechInputs.Read(Json.Get(e, "inputs")),
-        Params = Voxcpm2AudioSpeechParams.Read(Json.Get(e, "params")),
         Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
         Components = Voxcpm2AudioSpeechComponents.Read(Json.Get(e, "components")),
     };
@@ -12878,44 +11429,18 @@ public sealed class Voxcpm2AudioSpeech : GGenRequest<Voxcpm2AudioSpeechResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>voxcpm2/audio.speech</c>.</summary>
+/// <summary>The inputs of <c>voxcpm2/audio.speech</c>; <c>null</c> takes the default.</summary>
 public sealed class Voxcpm2AudioSpeechInputs
 {
+    public double? CfgScale { get; set; }
+
     public string? Instruct { get; set; }
+
+    public int? MaxTokens { get; set; }
 
     public string Prompt { get; set; } = "";
 
     public List<GGenVoiceReference> References { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        if (Instruct != null)
-        {
-            w.WriteString("instruct", Instruct);
-        }
-        w.WriteString("prompt", Prompt);
-        if (References.Count > 0)
-        {
-            Json.List(w, "references", References, (w, x) => x.Write(w));
-        }
-        w.WriteEndObject();
-    }
-
-    internal static Voxcpm2AudioSpeechInputs Read(JsonElement e) => new()
-    {
-        Instruct = Json.OptString(e, "instruct"),
-        Prompt = Json.String(e, "prompt"),
-        References = Json.List(e, "references", GGenVoiceReference.Read),
-    };
-}
-
-/// <summary>The params of <c>voxcpm2/audio.speech</c>; <c>null</c> takes the default.</summary>
-public sealed class Voxcpm2AudioSpeechParams
-{
-    public double? CfgScale { get; set; }
-
-    public int? MaxTokens { get; set; }
 
     public long? Seed { get; set; }
 
@@ -12928,9 +11453,18 @@ public sealed class Voxcpm2AudioSpeechParams
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
         }
+        if (Instruct != null)
+        {
+            w.WriteString("instruct", Instruct);
+        }
         if (MaxTokens != null)
         {
             w.WriteNumber("maxTokens", MaxTokens.Value);
+        }
+        w.WriteString("prompt", Prompt);
+        if (References.Count > 0)
+        {
+            Json.List(w, "references", References, (w, x) => x.Write(w));
         }
         if (Seed != null)
         {
@@ -12943,10 +11477,13 @@ public sealed class Voxcpm2AudioSpeechParams
         w.WriteEndObject();
     }
 
-    internal static Voxcpm2AudioSpeechParams Read(JsonElement e) => new()
+    internal static Voxcpm2AudioSpeechInputs Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Instruct = Json.OptString(e, "instruct"),
         MaxTokens = Json.OptInt(e, "maxTokens"),
+        Prompt = Json.String(e, "prompt"),
+        References = Json.List(e, "references", GGenVoiceReference.Read),
         Seed = Json.OptLong(e, "seed"),
         Steps = Json.OptInt(e, "steps"),
     };
@@ -12996,8 +11533,6 @@ public sealed class Yue2AudioGenerate : GGenRequest<Yue2AudioGenerateResult>
 {
     public Yue2AudioGenerateInputs Inputs { get; set; } = new();
 
-    public Yue2AudioGenerateParams Params { get; set; } = new();
-
     public GGenAudioFormats Formats { get; set; } = new();
 
     public Yue2AudioGenerateComponents Components { get; set; } = new();
@@ -13008,8 +11543,6 @@ public sealed class Yue2AudioGenerate : GGenRequest<Yue2AudioGenerateResult>
         w.WriteString("kind", "yue2/audio.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -13026,7 +11559,6 @@ public sealed class Yue2AudioGenerate : GGenRequest<Yue2AudioGenerateResult>
     internal static Yue2AudioGenerate Read(JsonElement e) => new()
     {
         Inputs = Yue2AudioGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = Yue2AudioGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
         Components = Yue2AudioGenerateComponents.Read(Json.Get(e, "components")),
     };
@@ -13036,30 +11568,8 @@ public sealed class Yue2AudioGenerate : GGenRequest<Yue2AudioGenerateResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>yue2/audio.generate</c>.</summary>
+/// <summary>The inputs of <c>yue2/audio.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class Yue2AudioGenerateInputs
-{
-    public string Lyrics { get; set; } = "";
-
-    public string Prompt { get; set; } = "";
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteString("lyrics", Lyrics);
-        w.WriteString("prompt", Prompt);
-        w.WriteEndObject();
-    }
-
-    internal static Yue2AudioGenerateInputs Read(JsonElement e) => new()
-    {
-        Lyrics = Json.String(e, "lyrics"),
-        Prompt = Json.String(e, "prompt"),
-    };
-}
-
-/// <summary>The params of <c>yue2/audio.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class Yue2AudioGenerateParams
 {
     public double? AbcRepetitionPenalty { get; set; }
 
@@ -13073,11 +11583,15 @@ public sealed class Yue2AudioGenerateParams
 
     public double? CfgScale { get; set; }
 
+    public string Lyrics { get; set; } = "";
+
     public double? LyricsCfgScale { get; set; }
 
     public double? MaxDuration { get; set; }
 
     public string? Mode { get; set; }
+
+    public string Prompt { get; set; } = "";
 
     public long? Seed { get; set; }
 
@@ -13118,6 +11632,7 @@ public sealed class Yue2AudioGenerateParams
         {
             w.WriteNumber("cfgScale", CfgScale.Value);
         }
+        w.WriteString("lyrics", Lyrics);
         if (LyricsCfgScale != null)
         {
             w.WriteNumber("lyricsCfgScale", LyricsCfgScale.Value);
@@ -13130,6 +11645,7 @@ public sealed class Yue2AudioGenerateParams
         {
             w.WriteString("mode", Mode);
         }
+        w.WriteString("prompt", Prompt);
         if (Seed != null)
         {
             w.WriteNumber("seed", Seed.Value);
@@ -13157,7 +11673,7 @@ public sealed class Yue2AudioGenerateParams
         w.WriteEndObject();
     }
 
-    internal static Yue2AudioGenerateParams Read(JsonElement e) => new()
+    internal static Yue2AudioGenerateInputs Read(JsonElement e) => new()
     {
         AbcRepetitionPenalty = Json.OptDouble(e, "abcRepetitionPenalty"),
         AbcTemperature = Json.OptDouble(e, "abcTemperature"),
@@ -13165,9 +11681,11 @@ public sealed class Yue2AudioGenerateParams
         AbcTopP = Json.OptDouble(e, "abcTopP"),
         Bpm = Json.OptInt(e, "bpm"),
         CfgScale = Json.OptDouble(e, "cfgScale"),
+        Lyrics = Json.String(e, "lyrics"),
         LyricsCfgScale = Json.OptDouble(e, "lyricsCfgScale"),
         MaxDuration = Json.OptDouble(e, "maxDuration"),
         Mode = Json.OptString(e, "mode"),
+        Prompt = Json.String(e, "prompt"),
         Seed = Json.OptLong(e, "seed"),
         SemanticRepetitionPenalty = Json.OptDouble(e, "semanticRepetitionPenalty"),
         SemanticTemperature = Json.OptDouble(e, "semanticTemperature"),
@@ -13261,8 +11779,6 @@ public sealed class YunetImageDetect : GGenRequest<YunetImageDetectResult>
 {
     public YunetImageDetectInputs Inputs { get; set; } = new();
 
-    public YunetImageDetectParams Params { get; set; } = new();
-
     public GGenFacesFormats Formats { get; set; } = new();
 
     public YunetImageDetectComponents Components { get; set; } = new();
@@ -13273,8 +11789,6 @@ public sealed class YunetImageDetect : GGenRequest<YunetImageDetectResult>
         w.WriteString("kind", "yunet/image.detect");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -13291,7 +11805,6 @@ public sealed class YunetImageDetect : GGenRequest<YunetImageDetectResult>
     internal static YunetImageDetect Read(JsonElement e) => new()
     {
         Inputs = YunetImageDetectInputs.Read(Json.Get(e, "inputs")),
-        Params = YunetImageDetectParams.Read(Json.Get(e, "params")),
         Formats = GGenFacesFormats.Read(Json.Get(e, "formats")),
         Components = YunetImageDetectComponents.Read(Json.Get(e, "components")),
     };
@@ -13301,32 +11814,17 @@ public sealed class YunetImageDetect : GGenRequest<YunetImageDetectResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>yunet/image.detect</c>.</summary>
+/// <summary>The inputs of <c>yunet/image.detect</c>; <c>null</c> takes the default.</summary>
 public sealed class YunetImageDetectInputs
 {
     public List<GGenMedia> Images { get; set; } = [];
 
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        Json.List(w, "images", Images, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static YunetImageDetectInputs Read(JsonElement e) => new()
-    {
-        Images = Json.List(e, "images", GGenMedia.Read),
-    };
-}
-
-/// <summary>The params of <c>yunet/image.detect</c>; <c>null</c> takes the default.</summary>
-public sealed class YunetImageDetectParams
-{
     public double? ScoreThreshold { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
         w.WriteStartObject();
+        Json.List(w, "images", Images, (w, x) => x.Write(w));
         if (ScoreThreshold != null)
         {
             w.WriteNumber("scoreThreshold", ScoreThreshold.Value);
@@ -13334,8 +11832,9 @@ public sealed class YunetImageDetectParams
         w.WriteEndObject();
     }
 
-    internal static YunetImageDetectParams Read(JsonElement e) => new()
+    internal static YunetImageDetectInputs Read(JsonElement e) => new()
     {
+        Images = Json.List(e, "images", GGenMedia.Read),
         ScoreThreshold = Json.OptDouble(e, "scoreThreshold"),
     };
 }
@@ -13384,8 +11883,6 @@ public sealed class ZImageImageGenerate : GGenRequest<ZImageImageGenerateResult>
 {
     public ZImageImageGenerateInputs Inputs { get; set; } = new();
 
-    public ZImageImageGenerateParams Params { get; set; } = new();
-
     public GGenImageFormats Formats { get; set; } = new();
 
     public ZImageImageGenerateComponents Components { get; set; } = new();
@@ -13396,8 +11893,6 @@ public sealed class ZImageImageGenerate : GGenRequest<ZImageImageGenerateResult>
         w.WriteString("kind", "z_image/image.generate");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -13414,7 +11909,6 @@ public sealed class ZImageImageGenerate : GGenRequest<ZImageImageGenerateResult>
     internal static ZImageImageGenerate Read(JsonElement e) => new()
     {
         Inputs = ZImageImageGenerateInputs.Read(Json.Get(e, "inputs")),
-        Params = ZImageImageGenerateParams.Read(Json.Get(e, "params")),
         Formats = GGenImageFormats.Read(Json.Get(e, "formats")),
         Components = ZImageImageGenerateComponents.Read(Json.Get(e, "components")),
     };
@@ -13424,38 +11918,16 @@ public sealed class ZImageImageGenerate : GGenRequest<ZImageImageGenerateResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>z_image/image.generate</c>.</summary>
+/// <summary>The inputs of <c>z_image/image.generate</c>; <c>null</c> takes the default.</summary>
 public sealed class ZImageImageGenerateInputs
-{
-    public int Height { get; set; }
-
-    public string Prompt { get; set; } = "";
-
-    public int Width { get; set; }
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteNumber("height", Height);
-        w.WriteString("prompt", Prompt);
-        w.WriteNumber("width", Width);
-        w.WriteEndObject();
-    }
-
-    internal static ZImageImageGenerateInputs Read(JsonElement e) => new()
-    {
-        Height = Json.Int(e, "height"),
-        Prompt = Json.String(e, "prompt"),
-        Width = Json.Int(e, "width"),
-    };
-}
-
-/// <summary>The params of <c>z_image/image.generate</c>; <c>null</c> takes the default.</summary>
-public sealed class ZImageImageGenerateParams
 {
     public double? CfgScale { get; set; }
 
     public double? Eta { get; set; }
+
+    public int Height { get; set; }
+
+    public string Prompt { get; set; } = "";
 
     public string? Sampler { get; set; }
 
@@ -13466,6 +11938,8 @@ public sealed class ZImageImageGenerateParams
     public double? Shift { get; set; }
 
     public int? Steps { get; set; }
+
+    public int Width { get; set; }
 
     internal void Write(Utf8JsonWriter w)
     {
@@ -13478,6 +11952,8 @@ public sealed class ZImageImageGenerateParams
         {
             w.WriteNumber("eta", Eta.Value);
         }
+        w.WriteNumber("height", Height);
+        w.WriteString("prompt", Prompt);
         if (Sampler != null)
         {
             w.WriteString("sampler", Sampler);
@@ -13498,18 +11974,22 @@ public sealed class ZImageImageGenerateParams
         {
             w.WriteNumber("steps", Steps.Value);
         }
+        w.WriteNumber("width", Width);
         w.WriteEndObject();
     }
 
-    internal static ZImageImageGenerateParams Read(JsonElement e) => new()
+    internal static ZImageImageGenerateInputs Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Eta = Json.OptDouble(e, "eta"),
+        Height = Json.Int(e, "height"),
+        Prompt = Json.String(e, "prompt"),
         Sampler = Json.OptString(e, "sampler"),
         Scheduler = Json.OptString(e, "scheduler"),
         Seed = Json.OptLong(e, "seed"),
         Shift = Json.OptDouble(e, "shift"),
         Steps = Json.OptInt(e, "steps"),
+        Width = Json.Int(e, "width"),
     };
 }
 
@@ -13573,8 +12053,6 @@ public sealed class Zonos2AudioSpeech : GGenRequest<Zonos2AudioSpeechResult>
 {
     public Zonos2AudioSpeechInputs Inputs { get; set; } = new();
 
-    public Zonos2AudioSpeechParams Params { get; set; } = new();
-
     public GGenAudioFormats Formats { get; set; } = new();
 
     public Zonos2AudioSpeechComponents Components { get; set; } = new();
@@ -13585,8 +12063,6 @@ public sealed class Zonos2AudioSpeech : GGenRequest<Zonos2AudioSpeechResult>
         w.WriteString("kind", "zonos2/audio.speech");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -13603,7 +12079,6 @@ public sealed class Zonos2AudioSpeech : GGenRequest<Zonos2AudioSpeechResult>
     internal static Zonos2AudioSpeech Read(JsonElement e) => new()
     {
         Inputs = Zonos2AudioSpeechInputs.Read(Json.Get(e, "inputs")),
-        Params = Zonos2AudioSpeechParams.Read(Json.Get(e, "params")),
         Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
         Components = Zonos2AudioSpeechComponents.Read(Json.Get(e, "components")),
     };
@@ -13613,30 +12088,8 @@ public sealed class Zonos2AudioSpeech : GGenRequest<Zonos2AudioSpeechResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>zonos2/audio.speech</c>.</summary>
+/// <summary>The inputs of <c>zonos2/audio.speech</c>; <c>null</c> takes the default.</summary>
 public sealed class Zonos2AudioSpeechInputs
-{
-    public string Prompt { get; set; } = "";
-
-    public List<GGenVoiceReference> References { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteString("prompt", Prompt);
-        Json.List(w, "references", References, (w, x) => x.Write(w));
-        w.WriteEndObject();
-    }
-
-    internal static Zonos2AudioSpeechInputs Read(JsonElement e) => new()
-    {
-        Prompt = Json.String(e, "prompt"),
-        References = Json.List(e, "references", GGenVoiceReference.Read),
-    };
-}
-
-/// <summary>The params of <c>zonos2/audio.speech</c>; <c>null</c> takes the default.</summary>
-public sealed class Zonos2AudioSpeechParams
 {
     public bool? AccurateMode { get; set; }
 
@@ -13645,6 +12098,10 @@ public sealed class Zonos2AudioSpeechParams
     public int? MaxTokens { get; set; }
 
     public double? MinP { get; set; }
+
+    public string Prompt { get; set; } = "";
+
+    public List<GGenVoiceReference> References { get; set; } = [];
 
     public int? RepetitionCodebooks { get; set; }
 
@@ -13681,6 +12138,8 @@ public sealed class Zonos2AudioSpeechParams
         {
             w.WriteNumber("minP", MinP.Value);
         }
+        w.WriteString("prompt", Prompt);
+        Json.List(w, "references", References, (w, x) => x.Write(w));
         if (RepetitionCodebooks != null)
         {
             w.WriteNumber("repetitionCodebooks", RepetitionCodebooks.Value);
@@ -13716,12 +12175,14 @@ public sealed class Zonos2AudioSpeechParams
         w.WriteEndObject();
     }
 
-    internal static Zonos2AudioSpeechParams Read(JsonElement e) => new()
+    internal static Zonos2AudioSpeechInputs Read(JsonElement e) => new()
     {
         AccurateMode = Json.OptBool(e, "accurateMode"),
         CleanSpeakerBackground = Json.OptBool(e, "cleanSpeakerBackground"),
         MaxTokens = Json.OptInt(e, "maxTokens"),
         MinP = Json.OptDouble(e, "minP"),
+        Prompt = Json.String(e, "prompt"),
+        References = Json.List(e, "references", GGenVoiceReference.Read),
         RepetitionCodebooks = Json.OptInt(e, "repetitionCodebooks"),
         RepetitionPenalty = Json.OptDouble(e, "repetitionPenalty"),
         RepetitionWindow = Json.OptInt(e, "repetitionWindow"),
@@ -13793,8 +12254,6 @@ public sealed class Zonos3AudioSpeech : GGenRequest<Zonos3AudioSpeechResult>
 {
     public Zonos3AudioSpeechInputs Inputs { get; set; } = new();
 
-    public Zonos3AudioSpeechParams Params { get; set; } = new();
-
     public GGenAudioFormats Formats { get; set; } = new();
 
     public Zonos3AudioSpeechComponents Components { get; set; } = new();
@@ -13805,8 +12264,6 @@ public sealed class Zonos3AudioSpeech : GGenRequest<Zonos3AudioSpeechResult>
         w.WriteString("kind", "zonos3/audio.speech");
         w.WritePropertyName("inputs");
         Inputs.Write(w);
-        w.WritePropertyName("params");
-        Params.Write(w);
         if (!Formats.IsDefault)
         {
             w.WritePropertyName("formats");
@@ -13823,7 +12280,6 @@ public sealed class Zonos3AudioSpeech : GGenRequest<Zonos3AudioSpeechResult>
     internal static Zonos3AudioSpeech Read(JsonElement e) => new()
     {
         Inputs = Zonos3AudioSpeechInputs.Read(Json.Get(e, "inputs")),
-        Params = Zonos3AudioSpeechParams.Read(Json.Get(e, "params")),
         Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
         Components = Zonos3AudioSpeechComponents.Read(Json.Get(e, "components")),
     };
@@ -13833,33 +12289,8 @@ public sealed class Zonos3AudioSpeech : GGenRequest<Zonos3AudioSpeechResult>
         Read(result.RequestElement));
 }
 
-/// <summary>The inputs of <c>zonos3/audio.speech</c>.</summary>
+/// <summary>The inputs of <c>zonos3/audio.speech</c>; <c>null</c> takes the default.</summary>
 public sealed class Zonos3AudioSpeechInputs
-{
-    public string Prompt { get; set; } = "";
-
-    public List<GGenVoiceReference> References { get; set; } = [];
-
-    internal void Write(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteString("prompt", Prompt);
-        if (References.Count > 0)
-        {
-            Json.List(w, "references", References, (w, x) => x.Write(w));
-        }
-        w.WriteEndObject();
-    }
-
-    internal static Zonos3AudioSpeechInputs Read(JsonElement e) => new()
-    {
-        Prompt = Json.String(e, "prompt"),
-        References = Json.List(e, "references", GGenVoiceReference.Read),
-    };
-}
-
-/// <summary>The params of <c>zonos3/audio.speech</c>; <c>null</c> takes the default.</summary>
-public sealed class Zonos3AudioSpeechParams
 {
     public double? CfgScale { get; set; }
 
@@ -13872,6 +12303,10 @@ public sealed class Zonos3AudioSpeechParams
     public int? MaxTokens { get; set; }
 
     public double? MinP { get; set; }
+
+    public string Prompt { get; set; } = "";
+
+    public List<GGenVoiceReference> References { get; set; } = [];
 
     public int? RepetitionCodebooks { get; set; }
 
@@ -13916,6 +12351,11 @@ public sealed class Zonos3AudioSpeechParams
         {
             w.WriteNumber("minP", MinP.Value);
         }
+        w.WriteString("prompt", Prompt);
+        if (References.Count > 0)
+        {
+            Json.List(w, "references", References, (w, x) => x.Write(w));
+        }
         if (RepetitionCodebooks != null)
         {
             w.WriteNumber("repetitionCodebooks", RepetitionCodebooks.Value);
@@ -13951,7 +12391,7 @@ public sealed class Zonos3AudioSpeechParams
         w.WriteEndObject();
     }
 
-    internal static Zonos3AudioSpeechParams Read(JsonElement e) => new()
+    internal static Zonos3AudioSpeechInputs Read(JsonElement e) => new()
     {
         CfgScale = Json.OptDouble(e, "cfgScale"),
         Fmax = Json.OptDouble(e, "fmax"),
@@ -13959,6 +12399,8 @@ public sealed class Zonos3AudioSpeechParams
         Loudness = Json.OptDouble(e, "loudness"),
         MaxTokens = Json.OptInt(e, "maxTokens"),
         MinP = Json.OptDouble(e, "minP"),
+        Prompt = Json.String(e, "prompt"),
+        References = Json.List(e, "references", GGenVoiceReference.Read),
         RepetitionCodebooks = Json.OptInt(e, "repetitionCodebooks"),
         RepetitionPenalty = Json.OptDouble(e, "repetitionPenalty"),
         RepetitionWindow = Json.OptInt(e, "repetitionWindow"),

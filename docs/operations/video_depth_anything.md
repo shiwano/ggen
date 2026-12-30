@@ -36,15 +36,10 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description                                                                                                                                                                                                                                                                                                                  |
-| -------- | --------- | -------- | ------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `videos` | `video[]` | yes      |         | 1 items     | One shot, of up to 1227133513 pixels in all its frames: about 590 at 1920x1080. `raster` holds the relative inverse depth of every frame, larger where nearer, on a scale of its own in every video. The other formats are gray, from black at the smallest value in the video to white at the largest, so white is nearest. |
-
-### Params
-
-| Name        | Type      | Required | Default | Constraints            | Description                                                                                            |
-| ----------- | --------- | -------- | ------- | ---------------------- | ------------------------------------------------------------------------------------------------------ |
-| `inputSize` | `integer` |          | `518`   | 14–518; multiple of 14 | The short side the frames are resized to for the model, reduced for a video wider or taller than 16:9. |
+| Name        | Type      | Required | Default | Constraints            | Description                                                                                                                                                                                                                                                                                                                  |
+| ----------- | --------- | -------- | ------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inputSize` | `integer` |          | `518`   | 14–518; multiple of 14 | The short side the frames are resized to for the model, reduced for a video wider or taller than 16:9.                                                                                                                                                                                                                       |
+| `videos`    | `video[]` | yes      |         | 1 items                | One shot, of up to 1227133513 pixels in all its frames: about 590 at 1920x1080. `raster` holds the relative inverse depth of every frame, larger where nearer, on a scale of its own in every video. The other formats are gray, from black at the smallest value in the video to white at the largest, so white is nearest. |
 
 ### Outputs
 
@@ -92,15 +87,10 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.12.0 (cuda), 2026-12
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description                                                                                                                                                                                                                                                                                                  |
-| -------- | --------- | -------- | ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `videos` | `video[]` | yes      |         | 1 items     | One shot, of up to 1227133513 pixels in all its frames: about 590 at 1920x1080. `raster` holds the distance of every frame in meters along the camera's axis, larger where farther. The other formats are gray, from black at the smallest value in the video to white at the largest, so white is farthest. |
-
-### Params
-
-| Name        | Type      | Required | Default | Constraints            | Description                                                                                            |
-| ----------- | --------- | -------- | ------- | ---------------------- | ------------------------------------------------------------------------------------------------------ |
-| `inputSize` | `integer` |          | `518`   | 14–518; multiple of 14 | The short side the frames are resized to for the model, reduced for a video wider or taller than 16:9. |
+| Name        | Type      | Required | Default | Constraints            | Description                                                                                                                                                                                                                                                                                                  |
+| ----------- | --------- | -------- | ------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `inputSize` | `integer` |          | `518`   | 14–518; multiple of 14 | The short side the frames are resized to for the model, reduced for a video wider or taller than 16:9.                                                                                                                                                                                                       |
+| `videos`    | `video[]` | yes      |         | 1 items                | One shot, of up to 1227133513 pixels in all its frames: about 590 at 1920x1080. `raster` holds the distance of every frame in meters along the camera's axis, larger where farther. The other formats are gray, from black at the smallest value in the video to white at the largest, so white is farthest. |
 
 ### Outputs
 

@@ -8,9 +8,7 @@
       {
         "upload": "sha256:f897877f7fdf026d60328c0546ce1ab2612804eb87c3fa76b61d845bf024af76"
       }
-    ]
-  },
-  "params": {
+    ],
     "seed": 123,
     "alpha": true
   }

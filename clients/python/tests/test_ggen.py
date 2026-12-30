@@ -20,8 +20,8 @@ from ggen import _binary
 from ggen._session import JobState, Session
 from tests import support
 
-IMAGE: Any = {"prompt": "A white ceramic teapot.", "width": 256, "height": 256}
-RAIN: Any = {"prompt": "Rain."}
+IMAGE: ggen.Krea2ImageGenerateInputs = {"prompt": "A white ceramic teapot.", "width": 256, "height": 256}
+RAIN: ggen.StableAudioAudioGenerateInputs = {"prompt": "Rain."}
 
 
 @pytest.fixture
@@ -47,8 +47,8 @@ def test_outputs_can_be_read_streamed_and_saved_and_unsaved_ones_go_at_close(
 ) -> None:
     out = dirs["out"]
     g = ggen.open(**options)
-    first = g.run("krea2/image.generate", inputs=IMAGE, params={"seed": 1}, id="kept")
-    second = g.run("krea2/image.generate", inputs=IMAGE, params={"seed": 2})
+    first = g.run("krea2/image.generate", inputs={**IMAGE, "seed": 1}, id="kept")
+    second = g.run("krea2/image.generate", inputs={**IMAGE, "seed": 2})
     data = first.image.read()
     assert len(data) == first.image.size
     with first.image.open() as f:
@@ -58,19 +58,19 @@ def test_outputs_can_be_read_streamed_and_saved_and_unsaved_ones_go_at_close(
     assert first.image.file == saved
     with open(saved, "rb") as f:
         assert f.read() == data
-    again = g.run("krea2/image.generate", inputs=IMAGE, params={"seed": 1}, id="kept")
+    again = g.run("krea2/image.generate", inputs={**IMAGE, "seed": 1}, id="kept")
     assert again.image.file == saved
     assert again.image.read() == data
     moved = os.path.join(out, "moved.png")
     again.image.save(moved)
     assert first.image.file == moved
-    other = g.run("krea2/image.generate", inputs=IMAGE, params={"seed": 3})
+    other = g.run("krea2/image.generate", inputs={**IMAGE, "seed": 3})
     overwritten = os.path.join(out, "overwritten.png")
     other.image.save(overwritten)
     first.image.save(overwritten)
     with pytest.raises(OSError, match="overwritten"):
         _ = other.image.file
-    third = g.run("krea2/image.generate", inputs=IMAGE, params={"seed": 4})
+    third = g.run("krea2/image.generate", inputs={**IMAGE, "seed": 4})
     linked = os.path.join(out, "linked")
     os.symlink(out, linked)
     third.image.save(os.path.join(linked, "overwritten.png"))
@@ -98,7 +98,7 @@ def test_a_job_and_its_unsaved_outputs_go_after_output_ttl(options: dict[str, An
 
 def test_jobs_run_concurrently_and_report_status_and_progress(g: ggen.GGen) -> None:
     seen: list[ggen.Progress] = []
-    image = g.submit("krea2/image.generate", inputs=IMAGE, params={"steps": 40}, on_progress=seen.append)
+    image = g.submit("krea2/image.generate", inputs={**IMAGE, "steps": 40}, on_progress=seen.append)
     speech = g.submit(
         "qwen3_tts/audio.speech",
         inputs={"prompt": "Hello.", "references": [{"audio": os.path.join(support.MEDIA, "voice.wav")}]},
@@ -111,7 +111,7 @@ def test_jobs_run_concurrently_and_report_status_and_progress(g: ggen.GGen) -> N
 
 def test_generate_from_threads(g: ggen.GGen) -> None:
     with concurrent.futures.ThreadPoolExecutor(3) as pool:
-        results = list(pool.map(lambda i: g.run("krea2/image.generate", inputs=IMAGE, params={"seed": i}), range(3)))
+        results = list(pool.map(lambda i: g.run("krea2/image.generate", inputs={**IMAGE, "seed": i}), range(3)))
     assert [r.image.width for r in results] == [256] * 3
 
 
@@ -122,7 +122,7 @@ def test_a_cancelled_job_raises_cancelled_error(g: ggen.GGen) -> None:
         if p.fraction is not None:
             job.cancel()
 
-    job = g.submit("stable_audio/audio.generate", inputs=RAIN, params={"steps": 1000}, on_progress=on_progress)
+    job = g.submit("stable_audio/audio.generate", inputs={**RAIN, "steps": 1000}, on_progress=on_progress)
     with pytest.raises(concurrent.futures.CancelledError):
         job.result()
     job.cancel()
@@ -131,7 +131,7 @@ def test_a_cancelled_job_raises_cancelled_error(g: ggen.GGen) -> None:
 
 @pytest.mark.skipif(sys.platform == "win32", reason="SIGUSR1")
 def test_a_job_cancelled_from_a_signal_handler(g: ggen.GGen) -> None:
-    job = g.submit("stable_audio/audio.generate", inputs=RAIN, params={"steps": 1000})
+    job = g.submit("stable_audio/audio.generate", inputs={**RAIN, "steps": 1000})
     previous = signal.signal(signal.SIGUSR1, lambda *_: job.cancel())
     try:
         os.kill(os.getpid(), signal.SIGUSR1)
@@ -157,15 +157,14 @@ def test_an_interrupt_while_running_cancels_the_job(g: ggen.GGen) -> None:
     with pytest.raises(KeyboardInterrupt):
         g.run(
             "stable_audio/audio.generate",
-            inputs=RAIN,
-            params={"steps": 1000},
+            inputs={**RAIN, "steps": 1000},
             id="interrupted",
             on_progress=on_progress,
         )
     deadline = time.monotonic() + 10
     while True:
         try:
-            g.run("stable_audio/audio.generate", inputs=RAIN, params={"steps": 1000}, id="interrupted")
+            g.run("stable_audio/audio.generate", inputs={**RAIN, "steps": 1000}, id="interrupted")
         except ggen.GGenError as e:
             assert e.code == "JOB_CONFLICT" and time.monotonic() < deadline
             time.sleep(0.05)
@@ -174,7 +173,7 @@ def test_an_interrupt_while_running_cancels_the_job(g: ggen.GGen) -> None:
 
 
 def test_result_times_out(g: ggen.GGen) -> None:
-    job = g.submit("stable_audio/audio.generate", inputs=RAIN, params={"steps": 1000})
+    job = g.submit("stable_audio/audio.generate", inputs={**RAIN, "steps": 1000})
     with pytest.raises(TimeoutError):
         job.result(timeout=0.01)
     job.cancel()
@@ -182,7 +181,7 @@ def test_result_times_out(g: ggen.GGen) -> None:
 
 def test_close_cancels_running_jobs(options: dict[str, Any]) -> None:
     g = ggen.open(**options)
-    job = g.submit("stable_audio/audio.generate", inputs=RAIN, params={"steps": 1000})
+    job = g.submit("stable_audio/audio.generate", inputs={**RAIN, "steps": 1000})
     time.sleep(0.1)
     g.close()
     with pytest.raises(concurrent.futures.CancelledError):
@@ -192,7 +191,7 @@ def test_close_cancels_running_jobs(options: dict[str, Any]) -> None:
 
 
 def test_a_process_that_died_fails_jobs_with_process_exited_and_its_stderr(g: ggen.GGen) -> None:
-    job = g.submit("stable_audio/audio.generate", inputs=RAIN, params={"steps": 1000})
+    job = g.submit("stable_audio/audio.generate", inputs={**RAIN, "steps": 1000})
     time.sleep(0.1)
     os.kill(g.pid, signal.SIGKILL if hasattr(signal, "SIGKILL") else signal.SIGTERM)
     with pytest.raises(ggen.GGenError) as running:
@@ -205,7 +204,7 @@ def test_a_process_that_died_fails_jobs_with_process_exited_and_its_stderr(g: gg
 
 
 def test_a_job_id_resubmitted_while_running_is_a_conflict(g: ggen.GGen) -> None:
-    first = g.submit("krea2/image.generate", inputs=IMAGE, params={"steps": 10}, id="same")
+    first = g.submit("krea2/image.generate", inputs={**IMAGE, "steps": 10}, id="same")
     with pytest.raises(ggen.GGenError) as raised:
         g.submit("krea2/image.generate", inputs=IMAGE, id="same")
     assert raised.value.code == "JOB_CONFLICT"
@@ -222,23 +221,23 @@ def test_a_job_id_that_is_not_a_utf8_str_is_refused_before_sending(g: ggen.GGen)
 def test_a_result_is_the_class_of_its_kind_and_formats(g: ggen.GGen) -> None:
     assert type(g.run("krea2/image.generate", inputs=IMAGE)) is ggen.Krea2ImageGenerateResult
     video: ggen.Ltx2VideoGenerateInputs = {"prompt": "Steam.", "width": 64, "height": 64}
-    frames = g.run("ltx2/video.generate", inputs=video, params={"length": 9}, formats={"images": "png"})
+    frames = g.run("ltx2/video.generate", inputs={**video, "length": 9}, formats={"images": "png"})
     assert type(frames) is ggen.Ltx2VideoGenerateFramesResult
     assert sorted(frames) == ["frames"]
     assert len(frames.frames) == 9
-    frame = g.run("ltx2/video.generate", inputs=video, params={"length": 9}, formats={"image": "png", "frame": 3})
+    frame = g.run("ltx2/video.generate", inputs={**video, "length": 9}, formats={"image": "png", "frame": 3})
     assert type(frame) is ggen.Ltx2VideoGenerateFrameResult
     assert sorted(frame) == ["image"]
     assert frame.image.media_type == "image/png"
-    audio = g.run("ltx2/video.generate", inputs=video, params={"length": 9}, formats={"audio": "wav"})
+    audio = g.run("ltx2/video.generate", inputs={**video, "length": 9}, formats={"audio": "wav"})
     assert type(audio) is ggen.Ltx2VideoGenerateAudioResult
     assert sorted(audio) == ["audio"]
     assert audio.audio.media_type == "audio/wav"
-    omitted = g.run("ltx2/video.generate", inputs=video, params={"length": 9})
+    omitted = g.run("ltx2/video.generate", inputs={**video, "length": 9})
     assert type(omitted) is ggen.Ltx2VideoGenerateResult
     assert sorted(omitted) == ["video"]
     chosen: ggen.VideoFormats | ggen.VideoFramesFormats = {"video": "webm"}
-    either = g.run("ltx2/video.generate", inputs=video, params={"length": 9}, formats=chosen)
+    either = g.run("ltx2/video.generate", inputs={**video, "length": 9}, formats=chosen)
     assert isinstance(either, ggen.Ltx2VideoGenerateResult)
     assert either.video.count == 9
 
@@ -271,7 +270,7 @@ def test_a_progress_callback_that_raises_fails_only_its_own_job(g: ggen.GGen) ->
         if p.fraction is not None:
             raise Raised("callback")
 
-    job = g.submit("stable_audio/audio.generate", inputs=RAIN, params={"steps": 1000}, on_progress=on_progress)
+    job = g.submit("stable_audio/audio.generate", inputs={**RAIN, "steps": 1000}, on_progress=on_progress)
     with pytest.raises(Raised):
         job.result()
 
@@ -312,8 +311,7 @@ def test_media_inputs_take_paths_and_frames(g: ggen.GGen) -> None:
     assert result.request["inputs"]["references"][0]["audio"]["upload"].startswith("sha256:")
     frames = g.run(
         "ltx2/video.generate",
-        inputs={"prompt": "Steam.", "width": 64, "height": 64},
-        params={"length": 9},
+        inputs={"prompt": "Steam.", "width": 64, "height": 64, "length": 9},
         formats={"images": "png"},
     )
     upscaled = g.run(
@@ -551,9 +549,9 @@ def test_a_number_the_session_cannot_read_is_refused_before_sending(g: ggen.GGen
     deep: Any = []
     for _ in range(120):
         deep = [deep]
-    for params in ({"cfgScale": float("nan")}, {"seed": 10**400}, {"seed": deep}):
+    for invalid in ({"cfgScale": float("nan")}, {"seed": 10**400}, {"seed": deep}):
         with pytest.raises(ggen.GGenError) as raised:
-            g.run("krea2/image.generate", inputs=IMAGE, params=params)  # type: ignore[call-overload]
+            g.run("krea2/image.generate", inputs={**IMAGE, **invalid})  # type: ignore[call-overload]
         assert raised.value.code == "INPUT_INVALID"
     assert g.run("krea2/image.generate", inputs=IMAGE).image
 
@@ -608,7 +606,7 @@ def test_a_session_from_before_a_fork_is_refused_in_the_child_and_still_closes_i
 @FORK
 @pytest.mark.filterwarnings("ignore::DeprecationWarning")
 def test_a_job_from_before_a_fork_fails_in_the_child(g: ggen.GGen) -> None:
-    job = g.submit("stable_audio/audio.generate", inputs=RAIN, params={"steps": 1000})
+    job = g.submit("stable_audio/audio.generate", inputs={**RAIN, "steps": 1000})
 
     def child() -> str:
         try:

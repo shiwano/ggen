@@ -129,7 +129,6 @@
       }
     ]
   },
-  "params": {},
   "formats": {
     "raster": "f32"
   }

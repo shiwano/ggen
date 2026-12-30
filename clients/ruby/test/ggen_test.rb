@@ -26,8 +26,8 @@ class GGenTest < Minitest::Test
 
   def test_outputs_can_be_read_streamed_and_saved_and_unsaved_ones_go_at_close
     ggen = start
-    first = ggen.run("krea2/image.generate", inputs: IMAGE, params: { seed: 1 }, id: "kept")
-    second = ggen.run("krea2/image.generate", inputs: IMAGE, params: { seed: 2 })
+    first = ggen.run("krea2/image.generate", inputs: { **IMAGE, seed: 1 }, id: "kept")
+    second = ggen.run("krea2/image.generate", inputs: { **IMAGE, seed: 2 })
     bytes = first[:image].read
     assert_equal first[:image].size, bytes.bytesize
     assert_equal Encoding::BINARY, bytes.encoding
@@ -36,18 +36,18 @@ class GGenTest < Minitest::Test
     assert_equal saved, first[:image].save(saved)
     assert_equal saved, first[:image].file
     assert_equal bytes, File.binread(saved)
-    again = ggen.run("krea2/image.generate", inputs: IMAGE, params: { seed: 1 }, id: "kept")
+    again = ggen.run("krea2/image.generate", inputs: { **IMAGE, seed: 1 }, id: "kept")
     assert_equal saved, again[:image].file
     assert_equal bytes, again[:image].read
     moved = File.join(@out, "moved.png")
     again[:image].save(moved)
     assert_equal moved, first[:image].file
-    other = ggen.run("krea2/image.generate", inputs: IMAGE, params: { seed: 3 })
+    other = ggen.run("krea2/image.generate", inputs: { **IMAGE, seed: 3 })
     overwritten = File.join(@out, "overwritten.png")
     other[:image].save(overwritten)
     first[:image].save(overwritten)
     assert_raises(IOError) { other[:image].file }
-    third = ggen.run("krea2/image.generate", inputs: IMAGE, params: { seed: 4 })
+    third = ggen.run("krea2/image.generate", inputs: { **IMAGE, seed: 4 })
     linked = File.join(@out, "linked")
     File.symlink(@out, linked)
     third[:image].save(File.join(linked, "overwritten.png"))
@@ -75,7 +75,7 @@ class GGenTest < Minitest::Test
   def test_jobs_run_concurrently_and_report_status_and_progress
     start do |ggen|
       seen = []
-      image = ggen.submit("krea2/image.generate", inputs: IMAGE, params: { steps: 40 }) { |p| seen << p }
+      image = ggen.submit("krea2/image.generate", inputs: { **IMAGE, steps: 40 }) { |p| seen << p }
       voice = File.join(Support::MEDIA, "voice.wav")
       speech = ggen.submit("qwen3_tts/audio.speech", inputs: { prompt: "Hello.", references: [{ audio: voice }] })
       assert_equal 256, image.result[:image].width
@@ -88,7 +88,7 @@ class GGenTest < Minitest::Test
   def test_run_from_threads
     start do |ggen|
       threads = Array.new(3) do |i|
-        Thread.new { ggen.run("krea2/image.generate", inputs: IMAGE, params: { seed: i }) }
+        Thread.new { ggen.run("krea2/image.generate", inputs: { **IMAGE, seed: i }) }
       end
       results = threads.map(&:value)
       assert_equal([256] * 3, results.map { |r| r[:image].width })
@@ -98,7 +98,7 @@ class GGenTest < Minitest::Test
   def test_a_cancelled_job_raises_cancelled
     start do |ggen|
       job = nil
-      job = ggen.submit("stable_audio/audio.generate", inputs: RAIN, params: { steps: 1000 }) do |p|
+      job = ggen.submit("stable_audio/audio.generate", inputs: { **RAIN, steps: 1000 }) do |p|
         job&.cancel if p.fraction
       end
       assert_equal "CANCELLED", assert_raises(GGen::Error) { job.result }.code
@@ -109,7 +109,7 @@ class GGenTest < Minitest::Test
 
   def test_a_job_cancelled_from_a_signal_handler
     start do |ggen|
-      job = ggen.submit("stable_audio/audio.generate", inputs: RAIN, params: { steps: 1000 })
+      job = ggen.submit("stable_audio/audio.generate", inputs: { **RAIN, steps: 1000 })
       previous = Signal.trap("USR1") { job.cancel }
       begin
         Process.kill("USR1", Process.pid)
@@ -123,7 +123,7 @@ class GGenTest < Minitest::Test
   def test_a_timeout_while_running_cancels_the_job
     start do |ggen|
       run_job = lambda do
-        ggen.run("stable_audio/audio.generate", inputs: RAIN, params: { steps: 1000 }, id: "interrupted")
+        ggen.run("stable_audio/audio.generate", inputs: { **RAIN, steps: 1000 }, id: "interrupted")
       end
       assert_raises(Timeout::Error) { Timeout.timeout(0.5) { run_job.call } }
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
@@ -154,7 +154,7 @@ class GGenTest < Minitest::Test
 
   def test_close_cancels_running_jobs
     ggen = start
-    job = ggen.submit("stable_audio/audio.generate", inputs: RAIN, params: { steps: 1000 })
+    job = ggen.submit("stable_audio/audio.generate", inputs: { **RAIN, steps: 1000 })
     sleep 0.1
     ggen.close
     assert_equal "CANCELLED", assert_raises(GGen::Error) { job.result }.code
@@ -164,7 +164,7 @@ class GGenTest < Minitest::Test
 
   def test_a_process_that_died_fails_jobs_with_process_exited_and_its_stderr
     start do |ggen|
-      job = ggen.submit("stable_audio/audio.generate", inputs: RAIN, params: { steps: 1000 })
+      job = ggen.submit("stable_audio/audio.generate", inputs: { **RAIN, steps: 1000 })
       sleep 0.1
       Process.kill("KILL", ggen.pid)
       running = assert_raises(GGen::Error) { job.result }
@@ -178,7 +178,7 @@ class GGenTest < Minitest::Test
 
   def test_a_job_id_resubmitted_while_running_is_a_conflict
     start do |ggen|
-      first = ggen.submit("krea2/image.generate", inputs: IMAGE, params: { steps: 10 }, id: "same")
+      first = ggen.submit("krea2/image.generate", inputs: { **IMAGE, steps: 10 }, id: "same")
       error = assert_raises(GGen::Error) { ggen.submit("krea2/image.generate", inputs: IMAGE, id: "same") }
       assert_equal "JOB_CONFLICT", error.code
       assert first.result[:image]
@@ -210,24 +210,23 @@ class GGenTest < Minitest::Test
   def test_a_result_is_the_class_of_its_kind_and_formats
     start do |ggen|
       assert_instance_of GGen::Kinds::Krea2ImageGenerate, ggen.run("krea2/image.generate", inputs: IMAGE)
-      video = { prompt: "Steam.", width: 64, height: 64 }
-      params = { length: 9 }
-      frames = ggen.run("ltx2/video.generate", inputs: video, params: params, formats: { images: "png" })
+      video = { prompt: "Steam.", width: 64, height: 64, length: 9 }
+      frames = ggen.run("ltx2/video.generate", inputs: video, formats: { images: "png" })
       assert_instance_of GGen::Kinds::Ltx2VideoGenerateFrames, frames
       assert_equal %i[frames], frames.map(&:first)
-      beside = ggen.run("ltx2/video.generate", inputs: video, params: params, formats: { frames: [0, -1] })
+      beside = ggen.run("ltx2/video.generate", inputs: video, formats: { frames: [0, -1] })
       assert_instance_of GGen::Kinds::Ltx2VideoGenerateVideoFrames, beside
       assert_equal 2, beside[:frames].items.size
       assert_equal 9, beside[:video].count
-      frame = ggen.run("ltx2/video.generate", inputs: video, params: params, formats: { image: "png", frame: 3 })
+      frame = ggen.run("ltx2/video.generate", inputs: video, formats: { image: "png", frame: 3 })
       assert_instance_of GGen::Kinds::Ltx2VideoGenerateFrame, frame
       assert_equal "image/png", frame[:image].media_type
       assert_nil frame[:frames]
-      audio = ggen.run("ltx2/video.generate", inputs: video, params: params, formats: { audio: "wav" })
+      audio = ggen.run("ltx2/video.generate", inputs: video, formats: { audio: "wav" })
       assert_instance_of GGen::Kinds::Ltx2VideoGenerateAudio, audio
       assert_equal "audio/wav", audio[:audio].media_type
       assert_nil audio[:video]
-      omitted = ggen.run("ltx2/video.generate", inputs: video, params: params)
+      omitted = ggen.run("ltx2/video.generate", inputs: video)
       assert_instance_of GGen::Kinds::Ltx2VideoGenerate, omitted
       assert omitted[:video]
     end
@@ -278,7 +277,7 @@ class GGenTest < Minitest::Test
   def test_a_progress_block_that_raises_fails_only_its_own_job
     start do |ggen|
       raised = Class.new(StandardError)
-      job = ggen.submit("stable_audio/audio.generate", inputs: RAIN, params: { steps: 1000 }) do |p|
+      job = ggen.submit("stable_audio/audio.generate", inputs: { **RAIN, steps: 1000 }) do |p|
         raise raised, "block" if p.fraction
       end
       assert_raises(raised) { job.result }
@@ -558,7 +557,7 @@ class GGenTest < Minitest::Test
   def test_a_job_from_before_a_fork_fails_in_the_child
     skip_without_fork
     start do |ggen|
-      job = ggen.submit("stable_audio/audio.generate", inputs: RAIN, params: { steps: 1000 })
+      job = ggen.submit("stable_audio/audio.generate", inputs: { **RAIN, steps: 1000 })
       reader, writer = IO.pipe
       child = fork do
         reader.close

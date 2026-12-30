@@ -178,7 +178,7 @@ fn jobs_and_uploads_over_http() {
     let invalid = get("jobs/a?since=x");
     assert_eq!(invalid.status(), 422);
     assert_response("Error", &json(invalid));
-    body["params"]["seed"] = json!(0);
+    body["inputs"]["seed"] = json!(0);
     assert_eq!(submit(&body), 409);
     let mut large = body.clone();
     large["inputs"]["prompt"] = json!("a".repeat(4096));
@@ -490,7 +490,7 @@ fn a_job_or_an_upload_keeps_an_idle_server_running() {
     assert!(status.contains(" 200 "), "{status}");
 
     let request = json!({"kind": "krea2/image.generate",
-        "inputs": {"prompt": "a teapot", "width": 256, "height": 256}, "params": {"steps": 125}});
+        "inputs": {"prompt": "a teapot", "width": 256, "height": 256, "steps": 125}});
     let response = local_agent()
         .put(format!("{base}/jobs/slow"))
         .header("Content-Type", "application/json")

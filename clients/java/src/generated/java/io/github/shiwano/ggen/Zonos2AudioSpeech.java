@@ -7,7 +7,6 @@ import java.util.List;
 /** A request of {@code zonos2/audio.speech}. */
 public final class Zonos2AudioSpeech extends GGenRequest<Zonos2AudioSpeech.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenAudioFormats formats;
   private Components components;
 
@@ -22,17 +21,6 @@ public final class Zonos2AudioSpeech extends GGenRequest<Zonos2AudioSpeech.Resul
   /** Sets the inputs. */
   public Zonos2AudioSpeech inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public Zonos2AudioSpeech params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -70,13 +58,69 @@ public final class Zonos2AudioSpeech extends GGenRequest<Zonos2AudioSpeech.Resul
         Json.convert(result.request(), Zonos2AudioSpeech.class));
   }
 
-  /** The inputs of {@code zonos2/audio.speech}. */
+  /** The inputs of {@code zonos2/audio.speech}; null takes the default. */
   public static final class Inputs {
+    private Boolean accurateMode;
+    private Boolean cleanSpeakerBackground;
+    private Integer maxTokens;
+    private Double minP;
     private String prompt;
     private List<GGenVoiceReference> references;
+    private Integer repetitionCodebooks;
+    private Double repetitionPenalty;
+    private Integer repetitionWindow;
+    private Long seed;
+    private Integer speakingRateBucket;
+    private Double temperature;
+    private Integer topK;
+    private Double topP;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code accurateMode}, or null. */
+    public Boolean accurateMode() {
+      return accurateMode;
+    }
+
+    /** Sets {@code accurateMode}. */
+    public Inputs accurateMode(boolean accurateMode) {
+      this.accurateMode = accurateMode;
+      return this;
+    }
+
+    /** The value of {@code cleanSpeakerBackground}, or null. */
+    public Boolean cleanSpeakerBackground() {
+      return cleanSpeakerBackground;
+    }
+
+    /** Sets {@code cleanSpeakerBackground}. */
+    public Inputs cleanSpeakerBackground(boolean cleanSpeakerBackground) {
+      this.cleanSpeakerBackground = cleanSpeakerBackground;
+      return this;
+    }
+
+    /** The value of {@code maxTokens}, or null. */
+    public Integer maxTokens() {
+      return maxTokens;
+    }
+
+    /** Sets {@code maxTokens}. */
+    public Inputs maxTokens(int maxTokens) {
+      this.maxTokens = maxTokens;
+      return this;
+    }
+
+    /** The value of {@code minP}, or null. */
+    public Double minP() {
+      return minP;
+    }
+
+    /** Sets {@code minP}. */
+    public Inputs minP(double minP) {
+      this.minP = minP;
+      return this;
+    }
 
     /** The value of {@code prompt}, or null. */
     public String prompt() {
@@ -105,69 +149,6 @@ public final class Zonos2AudioSpeech extends GGenRequest<Zonos2AudioSpeech.Resul
       this.references = List.of(references);
       return this;
     }
-  }
-
-  /** The params of {@code zonos2/audio.speech}; null takes the default. */
-  public static final class Params {
-    private Boolean accurateMode;
-    private Boolean cleanSpeakerBackground;
-    private Integer maxTokens;
-    private Double minP;
-    private Integer repetitionCodebooks;
-    private Double repetitionPenalty;
-    private Integer repetitionWindow;
-    private Long seed;
-    private Integer speakingRateBucket;
-    private Double temperature;
-    private Integer topK;
-    private Double topP;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code accurateMode}, or null. */
-    public Boolean accurateMode() {
-      return accurateMode;
-    }
-
-    /** Sets {@code accurateMode}. */
-    public Params accurateMode(boolean accurateMode) {
-      this.accurateMode = accurateMode;
-      return this;
-    }
-
-    /** The value of {@code cleanSpeakerBackground}, or null. */
-    public Boolean cleanSpeakerBackground() {
-      return cleanSpeakerBackground;
-    }
-
-    /** Sets {@code cleanSpeakerBackground}. */
-    public Params cleanSpeakerBackground(boolean cleanSpeakerBackground) {
-      this.cleanSpeakerBackground = cleanSpeakerBackground;
-      return this;
-    }
-
-    /** The value of {@code maxTokens}, or null. */
-    public Integer maxTokens() {
-      return maxTokens;
-    }
-
-    /** Sets {@code maxTokens}. */
-    public Params maxTokens(int maxTokens) {
-      this.maxTokens = maxTokens;
-      return this;
-    }
-
-    /** The value of {@code minP}, or null. */
-    public Double minP() {
-      return minP;
-    }
-
-    /** Sets {@code minP}. */
-    public Params minP(double minP) {
-      this.minP = minP;
-      return this;
-    }
 
     /** The value of {@code repetitionCodebooks}, or null. */
     public Integer repetitionCodebooks() {
@@ -175,7 +156,7 @@ public final class Zonos2AudioSpeech extends GGenRequest<Zonos2AudioSpeech.Resul
     }
 
     /** Sets {@code repetitionCodebooks}. */
-    public Params repetitionCodebooks(int repetitionCodebooks) {
+    public Inputs repetitionCodebooks(int repetitionCodebooks) {
       this.repetitionCodebooks = repetitionCodebooks;
       return this;
     }
@@ -186,7 +167,7 @@ public final class Zonos2AudioSpeech extends GGenRequest<Zonos2AudioSpeech.Resul
     }
 
     /** Sets {@code repetitionPenalty}. */
-    public Params repetitionPenalty(double repetitionPenalty) {
+    public Inputs repetitionPenalty(double repetitionPenalty) {
       this.repetitionPenalty = repetitionPenalty;
       return this;
     }
@@ -197,7 +178,7 @@ public final class Zonos2AudioSpeech extends GGenRequest<Zonos2AudioSpeech.Resul
     }
 
     /** Sets {@code repetitionWindow}. */
-    public Params repetitionWindow(int repetitionWindow) {
+    public Inputs repetitionWindow(int repetitionWindow) {
       this.repetitionWindow = repetitionWindow;
       return this;
     }
@@ -208,7 +189,7 @@ public final class Zonos2AudioSpeech extends GGenRequest<Zonos2AudioSpeech.Resul
     }
 
     /** Sets {@code seed}. */
-    public Params seed(long seed) {
+    public Inputs seed(long seed) {
       this.seed = seed;
       return this;
     }
@@ -219,7 +200,7 @@ public final class Zonos2AudioSpeech extends GGenRequest<Zonos2AudioSpeech.Resul
     }
 
     /** Sets {@code speakingRateBucket}. */
-    public Params speakingRateBucket(int speakingRateBucket) {
+    public Inputs speakingRateBucket(int speakingRateBucket) {
       this.speakingRateBucket = speakingRateBucket;
       return this;
     }
@@ -230,7 +211,7 @@ public final class Zonos2AudioSpeech extends GGenRequest<Zonos2AudioSpeech.Resul
     }
 
     /** Sets {@code temperature}. */
-    public Params temperature(double temperature) {
+    public Inputs temperature(double temperature) {
       this.temperature = temperature;
       return this;
     }
@@ -241,7 +222,7 @@ public final class Zonos2AudioSpeech extends GGenRequest<Zonos2AudioSpeech.Resul
     }
 
     /** Sets {@code topK}. */
-    public Params topK(int topK) {
+    public Inputs topK(int topK) {
       this.topK = topK;
       return this;
     }
@@ -252,7 +233,7 @@ public final class Zonos2AudioSpeech extends GGenRequest<Zonos2AudioSpeech.Resul
     }
 
     /** Sets {@code topP}. */
-    public Params topP(double topP) {
+    public Inputs topP(double topP) {
       this.topP = topP;
       return this;
     }

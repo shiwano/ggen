@@ -509,19 +509,17 @@ pub fn validate_with(
     let family = operation["family"].as_str().unwrap();
     let mut body = integral_numbers(body.clone());
     let fields = body.as_object_mut().unwrap();
-    if let Some(key) = fields.keys().find(|key| {
-        !matches!(
-            key.as_str(),
-            "kind" | "components" | "inputs" | "params" | "formats"
-        )
-    }) {
+    if let Some(key) = fields
+        .keys()
+        .find(|key| !matches!(key.as_str(), "kind" | "components" | "inputs" | "formats"))
+    {
         return Err(invalid(key));
     }
     fields.entry("components").or_insert_with(|| json!({}));
     let formats = output_formats(operation, fields.remove("formats"))?;
     let body = &body;
     let mut normalized = body.clone();
-    for group in ["components", "inputs", "params"] {
+    for group in ["components", "inputs"] {
         let fields = body[group].as_object().ok_or_else(|| invalid(group))?;
         let schema = operation[group].as_object().unwrap();
         for key in fields.keys() {
@@ -554,7 +552,7 @@ pub fn validate_with(
                     };
                     continue;
                 }
-                if group == "params" && key == "seed" {
+                if group == "inputs" && key == "seed" {
                     let range =
                         definition["min"].as_u64().unwrap()..=definition["max"].as_u64().unwrap();
                     normalized[group][key] = json!(fastrand::u64(range));
@@ -697,17 +695,15 @@ pub fn validate_with(
             }
         }
     }
-    for (group, keys) in operation["requireOneOf"].as_object().into_iter().flatten() {
-        let keys: Vec<&str> = keys
-            .as_array()
-            .unwrap()
+    if let Some(keys) = operation["requireOneOf"].as_array() {
+        let keys: Vec<&str> = keys.iter().filter_map(Value::as_str).collect();
+        if !keys
             .iter()
-            .filter_map(Value::as_str)
-            .collect();
-        if !keys.iter().any(|key| normalized[group].get(*key).is_some()) {
+            .any(|key| normalized["inputs"].get(*key).is_some())
+        {
             return Err(error(
                 Code::InputInvalid,
-                &format!("{group}.{}", keys[0]),
+                &format!("inputs.{}", keys[0]),
                 &format!("takes at least one of {}", keys.join(", ")),
             ));
         }

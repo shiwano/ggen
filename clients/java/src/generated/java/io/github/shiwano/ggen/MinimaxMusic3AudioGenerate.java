@@ -6,7 +6,6 @@ package io.github.shiwano.ggen;
 public final class MinimaxMusic3AudioGenerate
     extends GGenRequest<MinimaxMusic3AudioGenerate.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenAudioFormats formats;
   private Components components;
 
@@ -21,17 +20,6 @@ public final class MinimaxMusic3AudioGenerate
   /** Sets the inputs. */
   public MinimaxMusic3AudioGenerate inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public MinimaxMusic3AudioGenerate params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -69,13 +57,41 @@ public final class MinimaxMusic3AudioGenerate
         Json.convert(result.request(), MinimaxMusic3AudioGenerate.class));
   }
 
-  /** The inputs of {@code minimax_music3/audio.generate}. */
+  /** The inputs of {@code minimax_music3/audio.generate}; null takes the default. */
   public static final class Inputs {
+    private Double arCfgScale;
+    private Double cfgScale;
     private String lyrics;
+    private Double maxDuration;
     private String prompt;
+    private Long seed;
+    private Integer steps;
+    private Integer topK;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code arCfgScale}, or null. */
+    public Double arCfgScale() {
+      return arCfgScale;
+    }
+
+    /** Sets {@code arCfgScale}. */
+    public Inputs arCfgScale(double arCfgScale) {
+      this.arCfgScale = arCfgScale;
+      return this;
+    }
+
+    /** The value of {@code cfgScale}, or null. */
+    public Double cfgScale() {
+      return cfgScale;
+    }
+
+    /** Sets {@code cfgScale}. */
+    public Inputs cfgScale(double cfgScale) {
+      this.cfgScale = cfgScale;
+      return this;
+    }
 
     /** The value of {@code lyrics}, or null. */
     public String lyrics() {
@@ -85,6 +101,17 @@ public final class MinimaxMusic3AudioGenerate
     /** Sets {@code lyrics}. */
     public Inputs lyrics(String lyrics) {
       this.lyrics = lyrics;
+      return this;
+    }
+
+    /** The value of {@code maxDuration}, or null. */
+    public Double maxDuration() {
+      return maxDuration;
+    }
+
+    /** Sets {@code maxDuration}. */
+    public Inputs maxDuration(double maxDuration) {
+      this.maxDuration = maxDuration;
       return this;
     }
 
@@ -98,52 +125,6 @@ public final class MinimaxMusic3AudioGenerate
       this.prompt = prompt;
       return this;
     }
-  }
-
-  /** The params of {@code minimax_music3/audio.generate}; null takes the default. */
-  public static final class Params {
-    private Double arCfgScale;
-    private Double cfgScale;
-    private Double maxDuration;
-    private Long seed;
-    private Integer steps;
-    private Integer topK;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code arCfgScale}, or null. */
-    public Double arCfgScale() {
-      return arCfgScale;
-    }
-
-    /** Sets {@code arCfgScale}. */
-    public Params arCfgScale(double arCfgScale) {
-      this.arCfgScale = arCfgScale;
-      return this;
-    }
-
-    /** The value of {@code cfgScale}, or null. */
-    public Double cfgScale() {
-      return cfgScale;
-    }
-
-    /** Sets {@code cfgScale}. */
-    public Params cfgScale(double cfgScale) {
-      this.cfgScale = cfgScale;
-      return this;
-    }
-
-    /** The value of {@code maxDuration}, or null. */
-    public Double maxDuration() {
-      return maxDuration;
-    }
-
-    /** Sets {@code maxDuration}. */
-    public Params maxDuration(double maxDuration) {
-      this.maxDuration = maxDuration;
-      return this;
-    }
 
     /** The value of {@code seed}, or null. */
     public Long seed() {
@@ -151,7 +132,7 @@ public final class MinimaxMusic3AudioGenerate
     }
 
     /** Sets {@code seed}. */
-    public Params seed(long seed) {
+    public Inputs seed(long seed) {
       this.seed = seed;
       return this;
     }
@@ -162,7 +143,7 @@ public final class MinimaxMusic3AudioGenerate
     }
 
     /** Sets {@code steps}. */
-    public Params steps(int steps) {
+    public Inputs steps(int steps) {
       this.steps = steps;
       return this;
     }
@@ -173,7 +154,7 @@ public final class MinimaxMusic3AudioGenerate
     }
 
     /** Sets {@code topK}. */
-    public Params topK(int topK) {
+    public Inputs topK(int topK) {
       this.topK = topK;
       return this;
     }

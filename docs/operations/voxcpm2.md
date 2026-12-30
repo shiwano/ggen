@@ -38,20 +38,15 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.10.0 (cuda), 2026-12
 
 ### Inputs
 
-| Name         | Type          | Required | Default | Constraints | Description                                                 |
-| ------------ | ------------- | -------- | ------- | ----------- | ----------------------------------------------------------- |
-| `instruct`   | `string`      |          |         |             | Natural-language description of the voice.                  |
-| `prompt`     | `string`      | yes      |         | not blank   |                                                             |
-| `references` | `reference[]` |          | `[]`    | ≤ 1 items   | The voice. With `text`, the speech continues the recording. |
-
-### Params
-
-| Name        | Type      | Required | Default | Constraints  | Description |
-| ----------- | --------- | -------- | ------- | ------------ | ----------- |
-| `cfgScale`  | `number`  |          | `2`     | ≥ 0          |             |
-| `maxTokens` | `integer` |          | `4096`  | 2–8192       |             |
-| `seed`      | `integer` |          |         | 0–4294967295 |             |
-| `steps`     | `integer` |          | `10`    | 1–1000       |             |
+| Name         | Type          | Required | Default | Constraints  | Description                                                                                                                     |
+| ------------ | ------------- | -------- | ------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `cfgScale`   | `number`      |          | `2`     | ≥ 0          |                                                                                                                                 |
+| `instruct`   | `string`      |          |         |              | Natural-language description of the voice. Omitted, the voice comes from the references, or is the model's choice without them. |
+| `maxTokens`  | `integer`     |          | `4096`  | 2–8192       |                                                                                                                                 |
+| `prompt`     | `string`      | yes      |         | not blank    |                                                                                                                                 |
+| `references` | `reference[]` |          | `[]`    | ≤ 1 items    | The voice. With `text`, the speech continues the recording.                                                                     |
+| `seed`       | `integer`     |          |         | 0–4294967295 |                                                                                                                                 |
+| `steps`      | `integer`     |          | `10`    | 1–1000       |                                                                                                                                 |
 
 ### Outputs
 

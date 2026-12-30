@@ -7,7 +7,6 @@ import java.util.List;
 /** A request of {@code zonos3/audio.speech}. */
 public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenAudioFormats formats;
   private Components components;
 
@@ -22,17 +21,6 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
   /** Sets the inputs. */
   public Zonos3AudioSpeech inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public Zonos3AudioSpeech params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -70,13 +58,93 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
         Json.convert(result.request(), Zonos3AudioSpeech.class));
   }
 
-  /** The inputs of {@code zonos3/audio.speech}. */
+  /** The inputs of {@code zonos3/audio.speech}; null takes the default. */
   public static final class Inputs {
+    private Double cfgScale;
+    private Double fmax;
+    private String language;
+    private Double loudness;
+    private Integer maxTokens;
+    private Double minP;
     private String prompt;
     private List<GGenVoiceReference> references;
+    private Integer repetitionCodebooks;
+    private Double repetitionPenalty;
+    private Integer repetitionWindow;
+    private Long seed;
+    private Double speakingRate;
+    private Double temperature;
+    private Integer topK;
+    private Double topP;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code cfgScale}, or null. */
+    public Double cfgScale() {
+      return cfgScale;
+    }
+
+    /** Sets {@code cfgScale}. */
+    public Inputs cfgScale(double cfgScale) {
+      this.cfgScale = cfgScale;
+      return this;
+    }
+
+    /** The value of {@code fmax}, or null. */
+    public Double fmax() {
+      return fmax;
+    }
+
+    /** Sets {@code fmax}. */
+    public Inputs fmax(double fmax) {
+      this.fmax = fmax;
+      return this;
+    }
+
+    /** The value of {@code language}, or null. */
+    public String language() {
+      return language;
+    }
+
+    /** Sets {@code language}. */
+    public Inputs language(String language) {
+      this.language = language;
+      return this;
+    }
+
+    /** The value of {@code loudness}, or null. */
+    public Double loudness() {
+      return loudness;
+    }
+
+    /** Sets {@code loudness}. */
+    public Inputs loudness(double loudness) {
+      this.loudness = loudness;
+      return this;
+    }
+
+    /** The value of {@code maxTokens}, or null. */
+    public Integer maxTokens() {
+      return maxTokens;
+    }
+
+    /** Sets {@code maxTokens}. */
+    public Inputs maxTokens(int maxTokens) {
+      this.maxTokens = maxTokens;
+      return this;
+    }
+
+    /** The value of {@code minP}, or null. */
+    public Double minP() {
+      return minP;
+    }
+
+    /** Sets {@code minP}. */
+    public Inputs minP(double minP) {
+      this.minP = minP;
+      return this;
+    }
 
     /** The value of {@code prompt}, or null. */
     public String prompt() {
@@ -105,93 +173,6 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
       this.references = List.of(references);
       return this;
     }
-  }
-
-  /** The params of {@code zonos3/audio.speech}; null takes the default. */
-  public static final class Params {
-    private Double cfgScale;
-    private Double fmax;
-    private String language;
-    private Double loudness;
-    private Integer maxTokens;
-    private Double minP;
-    private Integer repetitionCodebooks;
-    private Double repetitionPenalty;
-    private Integer repetitionWindow;
-    private Long seed;
-    private Double speakingRate;
-    private Double temperature;
-    private Integer topK;
-    private Double topP;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code cfgScale}, or null. */
-    public Double cfgScale() {
-      return cfgScale;
-    }
-
-    /** Sets {@code cfgScale}. */
-    public Params cfgScale(double cfgScale) {
-      this.cfgScale = cfgScale;
-      return this;
-    }
-
-    /** The value of {@code fmax}, or null. */
-    public Double fmax() {
-      return fmax;
-    }
-
-    /** Sets {@code fmax}. */
-    public Params fmax(double fmax) {
-      this.fmax = fmax;
-      return this;
-    }
-
-    /** The value of {@code language}, or null. */
-    public String language() {
-      return language;
-    }
-
-    /** Sets {@code language}. */
-    public Params language(String language) {
-      this.language = language;
-      return this;
-    }
-
-    /** The value of {@code loudness}, or null. */
-    public Double loudness() {
-      return loudness;
-    }
-
-    /** Sets {@code loudness}. */
-    public Params loudness(double loudness) {
-      this.loudness = loudness;
-      return this;
-    }
-
-    /** The value of {@code maxTokens}, or null. */
-    public Integer maxTokens() {
-      return maxTokens;
-    }
-
-    /** Sets {@code maxTokens}. */
-    public Params maxTokens(int maxTokens) {
-      this.maxTokens = maxTokens;
-      return this;
-    }
-
-    /** The value of {@code minP}, or null. */
-    public Double minP() {
-      return minP;
-    }
-
-    /** Sets {@code minP}. */
-    public Params minP(double minP) {
-      this.minP = minP;
-      return this;
-    }
 
     /** The value of {@code repetitionCodebooks}, or null. */
     public Integer repetitionCodebooks() {
@@ -199,7 +180,7 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
     }
 
     /** Sets {@code repetitionCodebooks}. */
-    public Params repetitionCodebooks(int repetitionCodebooks) {
+    public Inputs repetitionCodebooks(int repetitionCodebooks) {
       this.repetitionCodebooks = repetitionCodebooks;
       return this;
     }
@@ -210,7 +191,7 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
     }
 
     /** Sets {@code repetitionPenalty}. */
-    public Params repetitionPenalty(double repetitionPenalty) {
+    public Inputs repetitionPenalty(double repetitionPenalty) {
       this.repetitionPenalty = repetitionPenalty;
       return this;
     }
@@ -221,7 +202,7 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
     }
 
     /** Sets {@code repetitionWindow}. */
-    public Params repetitionWindow(int repetitionWindow) {
+    public Inputs repetitionWindow(int repetitionWindow) {
       this.repetitionWindow = repetitionWindow;
       return this;
     }
@@ -232,7 +213,7 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
     }
 
     /** Sets {@code seed}. */
-    public Params seed(long seed) {
+    public Inputs seed(long seed) {
       this.seed = seed;
       return this;
     }
@@ -243,7 +224,7 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
     }
 
     /** Sets {@code speakingRate}. */
-    public Params speakingRate(double speakingRate) {
+    public Inputs speakingRate(double speakingRate) {
       this.speakingRate = speakingRate;
       return this;
     }
@@ -254,7 +235,7 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
     }
 
     /** Sets {@code temperature}. */
-    public Params temperature(double temperature) {
+    public Inputs temperature(double temperature) {
       this.temperature = temperature;
       return this;
     }
@@ -265,7 +246,7 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
     }
 
     /** Sets {@code topK}. */
-    public Params topK(int topK) {
+    public Inputs topK(int topK) {
       this.topK = topK;
       return this;
     }
@@ -276,7 +257,7 @@ public final class Zonos3AudioSpeech extends GGenRequest<Zonos3AudioSpeech.Resul
     }
 
     /** Sets {@code topP}. */
-    public Params topP(double topP) {
+    public Inputs topP(double topP) {
       this.topP = topP;
       return this;
     }

@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code cohere_asr2/audio.transcribe}. */
 public final class CohereAsr2AudioTranscribe extends GGenRequest<CohereAsr2AudioTranscribe.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -22,17 +21,6 @@ public final class CohereAsr2AudioTranscribe extends GGenRequest<CohereAsr2Audio
   /** Sets the inputs. */
   public CohereAsr2AudioTranscribe inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public CohereAsr2AudioTranscribe params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -59,9 +47,14 @@ public final class CohereAsr2AudioTranscribe extends GGenRequest<CohereAsr2Audio
         Json.convert(result.request(), CohereAsr2AudioTranscribe.class));
   }
 
-  /** The inputs of {@code cohere_asr2/audio.transcribe}. */
+  /** The inputs of {@code cohere_asr2/audio.transcribe}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> audios;
+    private String language;
+    private Integer maxTokens;
+    private Integer numBeams;
+    private Boolean timestamps;
+    private String transcriptMode;
 
     /** No values. */
     public Inputs() {}
@@ -88,18 +81,6 @@ public final class CohereAsr2AudioTranscribe extends GGenRequest<CohereAsr2Audio
       this.audios = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code cohere_asr2/audio.transcribe}; null takes the default. */
-  public static final class Params {
-    private String language;
-    private Integer maxTokens;
-    private Integer numBeams;
-    private Boolean timestamps;
-    private String transcriptMode;
-
-    /** No values. */
-    public Params() {}
 
     /** The value of {@code language}, or null. */
     public String language() {
@@ -107,7 +88,7 @@ public final class CohereAsr2AudioTranscribe extends GGenRequest<CohereAsr2Audio
     }
 
     /** Sets {@code language}. */
-    public Params language(String language) {
+    public Inputs language(String language) {
       this.language = language;
       return this;
     }
@@ -118,7 +99,7 @@ public final class CohereAsr2AudioTranscribe extends GGenRequest<CohereAsr2Audio
     }
 
     /** Sets {@code maxTokens}. */
-    public Params maxTokens(int maxTokens) {
+    public Inputs maxTokens(int maxTokens) {
       this.maxTokens = maxTokens;
       return this;
     }
@@ -129,7 +110,7 @@ public final class CohereAsr2AudioTranscribe extends GGenRequest<CohereAsr2Audio
     }
 
     /** Sets {@code numBeams}. */
-    public Params numBeams(int numBeams) {
+    public Inputs numBeams(int numBeams) {
       this.numBeams = numBeams;
       return this;
     }
@@ -140,7 +121,7 @@ public final class CohereAsr2AudioTranscribe extends GGenRequest<CohereAsr2Audio
     }
 
     /** Sets {@code timestamps}. */
-    public Params timestamps(boolean timestamps) {
+    public Inputs timestamps(boolean timestamps) {
       this.timestamps = timestamps;
       return this;
     }
@@ -151,7 +132,7 @@ public final class CohereAsr2AudioTranscribe extends GGenRequest<CohereAsr2Audio
     }
 
     /** Sets {@code transcriptMode}. */
-    public Params transcriptMode(String transcriptMode) {
+    public Inputs transcriptMode(String transcriptMode) {
       this.transcriptMode = transcriptMode;
       return this;
     }

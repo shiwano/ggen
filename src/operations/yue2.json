@@ -85,9 +85,7 @@
     "lyrics": {
       "type": "string",
       "required": true
-    }
-  },
-  "params": {
+    },
     "seed": {
       "type": "integer",
       "required": false,

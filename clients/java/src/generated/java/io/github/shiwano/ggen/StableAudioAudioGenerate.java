@@ -5,7 +5,6 @@ package io.github.shiwano.ggen;
 /** A request of {@code stable_audio/audio.generate}. */
 public final class StableAudioAudioGenerate extends GGenRequest<StableAudioAudioGenerate.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenAudioFormats formats;
   private Components components;
 
@@ -20,17 +19,6 @@ public final class StableAudioAudioGenerate extends GGenRequest<StableAudioAudio
   /** Sets the inputs. */
   public StableAudioAudioGenerate inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public StableAudioAudioGenerate params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -68,13 +56,52 @@ public final class StableAudioAudioGenerate extends GGenRequest<StableAudioAudio
         Json.convert(result.request(), StableAudioAudioGenerate.class));
   }
 
-  /** The inputs of {@code stable_audio/audio.generate}. */
+  /** The inputs of {@code stable_audio/audio.generate}; null takes the default. */
   public static final class Inputs {
+    private Double apgScale;
+    private Double cfgScale;
+    private Double duration;
     private String negativePrompt;
     private String prompt;
+    private String sampler;
+    private Long seed;
+    private Integer steps;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code apgScale}, or null. */
+    public Double apgScale() {
+      return apgScale;
+    }
+
+    /** Sets {@code apgScale}. */
+    public Inputs apgScale(double apgScale) {
+      this.apgScale = apgScale;
+      return this;
+    }
+
+    /** The value of {@code cfgScale}, or null. */
+    public Double cfgScale() {
+      return cfgScale;
+    }
+
+    /** Sets {@code cfgScale}. */
+    public Inputs cfgScale(double cfgScale) {
+      this.cfgScale = cfgScale;
+      return this;
+    }
+
+    /** The value of {@code duration}, or null. */
+    public Double duration() {
+      return duration;
+    }
+
+    /** Sets {@code duration}. */
+    public Inputs duration(double duration) {
+      this.duration = duration;
+      return this;
+    }
 
     /** The value of {@code negativePrompt}, or null. */
     public String negativePrompt() {
@@ -97,52 +124,6 @@ public final class StableAudioAudioGenerate extends GGenRequest<StableAudioAudio
       this.prompt = prompt;
       return this;
     }
-  }
-
-  /** The params of {@code stable_audio/audio.generate}; null takes the default. */
-  public static final class Params {
-    private Double apgScale;
-    private Double cfgScale;
-    private Double duration;
-    private String sampler;
-    private Long seed;
-    private Integer steps;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code apgScale}, or null. */
-    public Double apgScale() {
-      return apgScale;
-    }
-
-    /** Sets {@code apgScale}. */
-    public Params apgScale(double apgScale) {
-      this.apgScale = apgScale;
-      return this;
-    }
-
-    /** The value of {@code cfgScale}, or null. */
-    public Double cfgScale() {
-      return cfgScale;
-    }
-
-    /** Sets {@code cfgScale}. */
-    public Params cfgScale(double cfgScale) {
-      this.cfgScale = cfgScale;
-      return this;
-    }
-
-    /** The value of {@code duration}, or null. */
-    public Double duration() {
-      return duration;
-    }
-
-    /** Sets {@code duration}. */
-    public Params duration(double duration) {
-      this.duration = duration;
-      return this;
-    }
 
     /** The value of {@code sampler}, or null. */
     public String sampler() {
@@ -150,7 +131,7 @@ public final class StableAudioAudioGenerate extends GGenRequest<StableAudioAudio
     }
 
     /** Sets {@code sampler}. */
-    public Params sampler(String sampler) {
+    public Inputs sampler(String sampler) {
       this.sampler = sampler;
       return this;
     }
@@ -161,7 +142,7 @@ public final class StableAudioAudioGenerate extends GGenRequest<StableAudioAudio
     }
 
     /** Sets {@code seed}. */
-    public Params seed(long seed) {
+    public Inputs seed(long seed) {
       this.seed = seed;
       return this;
     }
@@ -172,7 +153,7 @@ public final class StableAudioAudioGenerate extends GGenRequest<StableAudioAudio
     }
 
     /** Sets {@code steps}. */
-    public Params steps(int steps) {
+    public Inputs steps(int steps) {
       this.steps = steps;
       return this;
     }

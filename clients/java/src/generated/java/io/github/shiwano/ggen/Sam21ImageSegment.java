@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code sam2_1/image.segment}. */
 public final class Sam21ImageSegment extends GGenRequest<Sam21ImageSegment.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenImageFormats formats;
   private Components components;
 
@@ -23,17 +22,6 @@ public final class Sam21ImageSegment extends GGenRequest<Sam21ImageSegment.Resul
   /** Sets the inputs. */
   public Sam21ImageSegment inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public Sam21ImageSegment params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -71,12 +59,25 @@ public final class Sam21ImageSegment extends GGenRequest<Sam21ImageSegment.Resul
         Json.convert(result.request(), Sam21ImageSegment.class));
   }
 
-  /** The inputs of {@code sam2_1/image.segment}. */
+  /** The inputs of {@code sam2_1/image.segment}; null takes the default. */
   public static final class Inputs {
+    private GGenBox box;
     private List<GGenMedia> images;
+    private List<GGenPoint> points;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code box}, or null. */
+    public GGenBox box() {
+      return box;
+    }
+
+    /** Sets {@code box}. */
+    public Inputs box(GGenBox box) {
+      this.box = box;
+      return this;
+    }
 
     /** The value of {@code images}, or null. */
     public List<GGenMedia> images() {
@@ -100,26 +101,6 @@ public final class Sam21ImageSegment extends GGenRequest<Sam21ImageSegment.Resul
       this.images = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code sam2_1/image.segment}; null takes the default. */
-  public static final class Params {
-    private GGenBox box;
-    private List<GGenPoint> points;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code box}, or null. */
-    public GGenBox box() {
-      return box;
-    }
-
-    /** Sets {@code box}. */
-    public Params box(GGenBox box) {
-      this.box = box;
-      return this;
-    }
 
     /** The value of {@code points}, or null. */
     public List<GGenPoint> points() {
@@ -127,13 +108,13 @@ public final class Sam21ImageSegment extends GGenRequest<Sam21ImageSegment.Resul
     }
 
     /** Sets {@code points}. */
-    public Params points(List<GGenPoint> points) {
+    public Inputs points(List<GGenPoint> points) {
       this.points = points;
       return this;
     }
 
     /** Sets {@code points}. */
-    public Params points(GGenPoint... points) {
+    public Inputs points(GGenPoint... points) {
       this.points = List.of(points);
       return this;
     }

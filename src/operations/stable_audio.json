@@ -28,9 +28,7 @@
       "type": "string",
       "default": "",
       "description": "Must not contain `|`."
-    }
-  },
-  "params": {
+    },
     "duration": {
       "type": "number",
       "default": 150,

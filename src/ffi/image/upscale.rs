@@ -59,7 +59,7 @@ impl Upscaler {
             let path = inputs["images"][0].as_str().unwrap();
             (image_tensor(path)?, c"source", 1)
         };
-        let source = source(&self.loaders, self.program, self.video, &request["params"])?;
+        let source = source(&self.loaders, self.program, self.video, &request["inputs"])?;
         let binding = input.dgl_input(name);
         let mut events = Events::new(
             notify,
@@ -72,7 +72,7 @@ impl Upscaler {
                         sd_tensor_dim(input.0.as_ptr(), 2),
                     )
                 };
-                let scale = request["params"]["scale"].as_i64().unwrap();
+                let scale = request["inputs"]["scale"].as_i64().unwrap();
                 Counting::Passes {
                     total: tiles(width, height, scale),
                     done: 0,
@@ -140,14 +140,14 @@ fn tiles(width: i64, height: i64, scale: i64) -> i64 {
     span(width) * span(height)
 }
 
-fn source(loaders: &str, program: &str, video: bool, params: &Value) -> Result<CString, Error> {
+fn source(loaders: &str, program: &str, video: bool, inputs: &Value) -> Result<CString, Error> {
     let variables = if video {
         format!(
             "seed = {}\nwindow_size = {}",
-            params["seed"], params["windowSize"]
+            inputs["seed"], inputs["windowSize"]
         )
     } else {
-        let scale = params["scale"].as_i64().unwrap();
+        let scale = inputs["scale"].as_i64().unwrap();
         let timestep = if scale == 4 { 0.244 } else { 0.15 };
         format!("scale = {scale}\ntimestep = {timestep}")
     };
@@ -162,12 +162,12 @@ impl crate::session::Session for Upscaler {
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
         if let Some(scale) = self.scale
-            && request["params"]["scale"].as_i64() != Some(scale)
+            && request["inputs"]["scale"].as_i64() != Some(scale)
         {
             return Err(Error::rejected_after_load(format!(
                 "must be {scale} to match the weights"
             ))
-            .at("params.scale"));
+            .at("inputs.scale"));
         }
         if !notify("encode", 0, 0) {
             return Err(Error::cancelled());
@@ -188,7 +188,7 @@ fn tiles_cover_the_padded_image() {
 fn programs_pass_the_engine_check() {
     let loaders = "fn dit_model() { return load_dit(\"dit.safetensors\") }\n\
                    fn vae_model() { return load_vae(\"vae.safetensors\") }";
-    for (program, video, params) in [
+    for (program, video, inputs) in [
         (
             include_str!("relay_vsr.dgl"),
             true,
@@ -201,7 +201,7 @@ fn programs_pass_the_engine_check() {
         ),
     ] {
         for source in [
-            source(loaders, program, video, &params).unwrap(),
+            source(loaders, program, video, &inputs).unwrap(),
             preload(loaders, video).unwrap(),
         ] {
             let status = unsafe { sd_dgl_check(source.as_ptr(), true) };

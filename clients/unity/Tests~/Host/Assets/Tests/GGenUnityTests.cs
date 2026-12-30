@@ -36,14 +36,12 @@ namespace GGen
 
         private static Ltx2VideoGenerate Video() => new()
         {
-            Inputs = new() { Prompt = "Rain.", Width = 64, Height = 32 },
-            Params = new() { Length = 9, Fps = 24 },
+            Inputs = new() { Prompt = "Rain.", Width = 64, Height = 32, Length = 9, Fps = 24 },
         };
 
         private static StableAudioAudioGenerate Audio() => new()
         {
-            Inputs = new() { Prompt = "Rain." },
-            Params = new() { Duration = 0.5 },
+            Inputs = new() { Prompt = "Rain.", Duration = 0.5 },
         };
 
         private async Task<GGenSession> Open() => _session = await GGenUnity.OpenAsync(FakeOptions());
@@ -228,10 +226,10 @@ namespace GGen
         {
             var session = await Open();
             var video = Video();
-            video.Params.Length = 4;
+            video.Inputs.Length = 4;
             var e = await Throws<GGenException>(() => session.RunAsync(video));
             Assert.AreEqual(GGenErrorCode.InputInvalid, e.Code);
-            Assert.AreEqual("params.length", e.Field);
+            Assert.AreEqual("inputs.length", e.Field);
         }
 
         [Test]
@@ -250,7 +248,7 @@ namespace GGen
         {
             var session = await Open();
             var image = Image();
-            image.Params.Steps = 1000;
+            image.Inputs.Steps = 1000;
             using var cancel = new CancellationTokenSource();
             var running = session.RunAsync(image, cancellationToken: cancel.Token);
             cancel.Cancel();

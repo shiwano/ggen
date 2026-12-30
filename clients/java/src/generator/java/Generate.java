@@ -590,14 +590,13 @@ public final class Generate {
     b.append("/** A request of {@code ").append(kind).append("}. */\n");
     b.append("public final class ").append(name).append(" extends GGenRequest<").append(name);
     b.append(".Result> {\n");
-    b.append("  private Inputs inputs = new Inputs();\n  private Params params = new Params();\n");
+    b.append("  private Inputs inputs = new Inputs();\n");
     if (formats != null) {
       b.append("  private ").append(formats).append(" formats;\n");
     }
     b.append("  private Components components;\n\n");
     b.append("  /** An empty request. */\n  public ").append(name).append("() {}\n");
     accessors(b, name, "inputs", "Inputs", "the inputs", "");
-    accessors(b, name, "params", "Params", "the params", "");
     if (formats != null) {
       accessors(b, name, "formats", formats, "the output formats", ", or null for the default");
     }
@@ -619,13 +618,12 @@ public final class Generate {
     }
     b.append("        Json.convert(result.request(), ").append(name).append(".class));\n  }\n");
 
-    fields(b, kind, "Inputs", "The inputs of {@code " + kind + "}.", props.get("inputs"));
     fields(
         b,
         kind,
-        "Params",
-        "The params of {@code " + kind + "}; null takes the default.",
-        props.get("params"));
+        "Inputs",
+        "The inputs of {@code " + kind + "}; null takes the default.",
+        props.get("inputs"));
 
     b.append("\n  /** The components of {@code ")
         .append(kind)

@@ -23,9 +23,7 @@
       "minItems": 1,
       "maxItems": 1,
       "description": "The lines are returned in grayscale, white on black."
-    }
-  },
-  "params": {
+    },
     "inputSize": {
       "type": "integer",
       "default": 1280,

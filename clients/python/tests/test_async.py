@@ -15,8 +15,8 @@ import ggen
 from ggen import _binary, _resolver
 from tests import support
 
-IMAGE: Any = {"prompt": "A white ceramic teapot.", "width": 256, "height": 256}
-RAIN: Any = {"prompt": "Rain."}
+IMAGE: ggen.Krea2ImageGenerateInputs = {"prompt": "A white ceramic teapot.", "width": 256, "height": 256}
+RAIN: ggen.StableAudioAudioGenerateInputs = {"prompt": "Rain."}
 
 
 @pytest.fixture
@@ -80,7 +80,7 @@ def test_jobs_run_concurrently_and_callbacks_run_on_the_loop(options: dict[str, 
 
         async with ggen.open_async(**options) as g:
             image, speech = await asyncio.gather(
-                g.run("krea2/image.generate", inputs=IMAGE, params={"steps": 40}, on_progress=on_progress),
+                g.run("krea2/image.generate", inputs={**IMAGE, "steps": 40}, on_progress=on_progress),
                 g.run(
                     "qwen3_tts/audio.speech",
                     inputs={"prompt": "Hello.", "references": [{"audio": os.path.join(support.MEDIA, "voice.wav")}]},
@@ -106,8 +106,7 @@ def test_a_cancelled_task_cancels_its_job(options: dict[str, Any]) -> None:
             task = asyncio.create_task(
                 g.run(
                     "stable_audio/audio.generate",
-                    inputs=RAIN,
-                    params={"steps": 1000},
+                    inputs={**RAIN, "steps": 1000},
                     id="cancelled",
                     on_progress=on_progress,
                 )
@@ -119,7 +118,7 @@ def test_a_cancelled_task_cancels_its_job(options: dict[str, Any]) -> None:
             deadline = time.monotonic() + 10
             while True:
                 try:
-                    await g.run("stable_audio/audio.generate", inputs=RAIN, params={"steps": 1000}, id="cancelled")
+                    await g.run("stable_audio/audio.generate", inputs={**RAIN, "steps": 1000}, id="cancelled")
                 except ggen.GGenError as e:
                     assert e.code == "JOB_CONFLICT" and time.monotonic() < deadline
                     await asyncio.sleep(0.05)
@@ -135,7 +134,7 @@ def test_a_timeout_cancels_the_job(options: dict[str, Any]) -> None:
         async with ggen.open_async(**options) as g:
             with pytest.raises(TimeoutError):
                 async with asyncio.timeout(0.2):
-                    await g.run("stable_audio/audio.generate", inputs=RAIN, params={"steps": 1000})
+                    await g.run("stable_audio/audio.generate", inputs={**RAIN, "steps": 1000})
             assert (await g.run("krea2/image.generate", inputs=IMAGE)).image
 
     asyncio.run(main())
@@ -144,7 +143,7 @@ def test_a_timeout_cancels_the_job(options: dict[str, Any]) -> None:
 def test_close_cancels_running_jobs(options: dict[str, Any]) -> None:
     async def main() -> None:
         g = await ggen.open_async(**options)
-        task = asyncio.create_task(g.run("stable_audio/audio.generate", inputs=RAIN, params={"steps": 1000}))
+        task = asyncio.create_task(g.run("stable_audio/audio.generate", inputs={**RAIN, "steps": 1000}))
         await asyncio.sleep(0.1)
         await g.close()
         with pytest.raises(asyncio.CancelledError):
@@ -166,7 +165,7 @@ def test_a_callback_that_raises_fails_only_its_own_job(options: dict[str, Any]) 
     async def main() -> None:
         async with ggen.open_async(**options) as g:
             with pytest.raises(Raised):
-                await g.run("stable_audio/audio.generate", inputs=RAIN, params={"steps": 1000}, on_progress=on_progress)
+                await g.run("stable_audio/audio.generate", inputs={**RAIN, "steps": 1000}, on_progress=on_progress)
             assert (await g.run("krea2/image.generate", inputs=IMAGE)).image
 
     asyncio.run(main())

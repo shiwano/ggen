@@ -24,9 +24,7 @@
       "minItems": 1,
       "maxItems": 1,
       "description": "One shot, of up to 1227133513 pixels in all its frames: about 590 at 1920x1080. `raster` holds the distance of every frame in meters along the camera's axis, larger where farther. The other formats are gray, from black at the smallest value in the video to white at the largest, so white is farthest."
-    }
-  },
-  "params": {
+    },
     "inputSize": {
       "type": "integer",
       "default": 518,

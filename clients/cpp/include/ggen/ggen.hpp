@@ -458,13 +458,12 @@ class Result {
   json request_;
 };
 
-// The keys of `inputs`, `params`, `formats` and `components` are those of the request JSON. A
+// The keys of `inputs`, `formats` and `components` are those of the request JSON. A
 // media input is a file path. `on_progress` and `on_log` run on the thread that reads the session;
 // one that throws cancels its job, which then fails with that exception. A stop request on
 // `stop_token` cancels the job. `id` is the job ID, a random UUID when empty.
 struct RunOptions {
   json inputs = json::object();
-  json params = json::object();
   json formats = nullptr;
   json components = nullptr;
   std::string id{};

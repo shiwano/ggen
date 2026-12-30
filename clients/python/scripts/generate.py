@@ -213,7 +213,7 @@ def overloads(kind: str, name: str, variants: list[tuple[str, str]]) -> dict[str
     out: dict[str, list[str]] = {"run": [], "submit": [], "async_run": []}
     for formats, result in variants:
         args = (
-            f"self, kind: Literal[{json.dumps(kind)}], *, inputs: {name}Inputs, params: {name}Params | None = None, "
+            f"self, kind: Literal[{json.dumps(kind)}], *, inputs: {name}Inputs, "
             f"{formats}components: {name}Components | None = None, {JOB_OPTIONS}"
         )
         out["run"].append(f"    @overload\n    def run({args}) -> {result}: ...\n")
@@ -223,15 +223,12 @@ def overloads(kind: str, name: str, variants: list[tuple[str, str]]) -> dict[str
 
 
 IMPLEMENTATION_ARGS = (
-    "self, kind: str, *, inputs: Mapping[str, Any], params: Mapping[str, Any] | None = None, "
+    "self, kind: str, *, inputs: Mapping[str, Any], "
     "formats: Mapping[str, Any] | None = None, components: Mapping[str, Any] | None = None, " + JOB_OPTIONS
 )
 FETCH_ARGS = "self, kind: str, *, components: Mapping[str, Any] | None = None, verify: bool = False, " + JOB_OPTIONS
 FETCH_FORWARD = "kind, components=components, verify=verify, id=id, on_progress=on_progress, on_log=on_log"
-FORWARD = (
-    "kind, inputs=inputs, params=params, formats=formats, components=components, id=id, "
-    "on_progress=on_progress, on_log=on_log"
-)
+FORWARD = "kind, inputs=inputs, formats=formats, components=components, id=id, on_progress=on_progress, on_log=on_log"
 
 
 def main() -> None:
@@ -259,13 +256,12 @@ def main() -> None:
         media.append(
             f"    {json.dumps(kind)}: ({''.join(json.dumps(k) + ', ' for k in schema['x-media-inputs']).rstrip(' ')}),"
         )
-        types.append(typed_dict(f"{name}Inputs", f"The inputs of {json.dumps(kind)}.", props["inputs"], total=True))
         types.append(
             typed_dict(
-                f"{name}Params",
-                f"The params of {json.dumps(kind)}; an absent key takes the default.",
-                props["params"],
-                total=False,
+                f"{name}Inputs",
+                f"The inputs of {json.dumps(kind)}; an absent key takes the default.",
+                props["inputs"],
+                total=True,
             )
         )
         types.append(components_dict(f"{name}Components", kind, props["components"]))
@@ -548,7 +544,7 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
 class SyncKinds:
 {chr(10).join(methods["run"])}
     def run({IMPLEMENTATION_ARGS}) -> Any:
-        """Runs a job and waits for it. `inputs`, `params`, `formats` and `components` take the keys of
+        """Runs a job and waits for it. `inputs`, `formats` and `components` take the keys of
         the request JSON; a media input is a file path. `on_progress` receives each `Progress` and
         `on_log` each `LogRecord`, on the thread that reads the session. `id` is the job ID, a random
         UUID by default. An interrupt while waiting cancels the job."""

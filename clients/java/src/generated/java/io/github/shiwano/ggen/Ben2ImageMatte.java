@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code ben2/image.matte}. */
 public final class Ben2ImageMatte extends GGenRequest<Ben2ImageMatte.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenImageFormats formats;
   private Components components;
 
@@ -23,17 +22,6 @@ public final class Ben2ImageMatte extends GGenRequest<Ben2ImageMatte.Result> {
   /** Sets the inputs. */
   public Ben2ImageMatte inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public Ben2ImageMatte params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -72,9 +60,11 @@ public final class Ben2ImageMatte extends GGenRequest<Ben2ImageMatte.Result> {
         Json.convert(result.request(), Ben2ImageMatte.class));
   }
 
-  /** The inputs of {@code ben2/image.matte}. */
+  /** The inputs of {@code ben2/image.matte}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> images;
+    private Integer inputSize;
+    private Boolean refineForeground;
 
     /** No values. */
     public Inputs() {}
@@ -101,15 +91,6 @@ public final class Ben2ImageMatte extends GGenRequest<Ben2ImageMatte.Result> {
       this.images = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code ben2/image.matte}; null takes the default. */
-  public static final class Params {
-    private Integer inputSize;
-    private Boolean refineForeground;
-
-    /** No values. */
-    public Params() {}
 
     /** The value of {@code inputSize}, or null. */
     public Integer inputSize() {
@@ -117,7 +98,7 @@ public final class Ben2ImageMatte extends GGenRequest<Ben2ImageMatte.Result> {
     }
 
     /** Sets {@code inputSize}. */
-    public Params inputSize(int inputSize) {
+    public Inputs inputSize(int inputSize) {
       this.inputSize = inputSize;
       return this;
     }
@@ -128,7 +109,7 @@ public final class Ben2ImageMatte extends GGenRequest<Ben2ImageMatte.Result> {
     }
 
     /** Sets {@code refineForeground}. */
-    public Params refineForeground(boolean refineForeground) {
+    public Inputs refineForeground(boolean refineForeground) {
       this.refineForeground = refineForeground;
       return this;
     }

@@ -141,7 +141,7 @@ impl Session {
 
     fn run(&mut self, id: &str, steps: u32) {
         let request = json!({"type": "submit", "id": id, "request": {"kind": "krea2/image.generate",
-            "inputs": {"prompt": "a teapot", "width": 256, "height": 256}, "params": {"steps": steps}}});
+            "inputs": {"prompt": "a teapot", "width": 256, "height": 256, "steps": steps}}});
         let stdin = self.stdin.as_mut().unwrap();
         writeln!(stdin, "{request}").unwrap();
         stdin.flush().unwrap();
@@ -697,7 +697,7 @@ fn a_session_given_ggen_api_key_starts_its_pod_with_it_and_lists_its_url() {
     let mut stdout = BufReader::new(child.stdout.take().unwrap()).lines();
     let mut stdin = child.stdin.take().unwrap();
     let request = json!({"type": "submit", "id": "relayed", "request": {"kind": "krea2/image.generate",
-        "inputs": {"prompt": "a teapot", "width": 256, "height": 256}, "params": {"steps": 1}}});
+        "inputs": {"prompt": "a teapot", "width": 256, "height": 256, "steps": 1}}});
     writeln!(stdin, "{request}").unwrap();
     loop {
         let message: Value = serde_json::from_str(&stdout.next().unwrap().unwrap()).unwrap();

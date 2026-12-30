@@ -5,7 +5,6 @@ package io.github.shiwano.ggen;
 /** A request of {@code ace_step/audio.generate}. */
 public final class AceStepAudioGenerate extends GGenRequest<AceStepAudioGenerate.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenAudioFormats formats;
   private Components components;
 
@@ -20,17 +19,6 @@ public final class AceStepAudioGenerate extends GGenRequest<AceStepAudioGenerate
   /** Sets the inputs. */
   public AceStepAudioGenerate inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public AceStepAudioGenerate params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -68,14 +56,140 @@ public final class AceStepAudioGenerate extends GGenRequest<AceStepAudioGenerate
         Json.convert(result.request(), AceStepAudioGenerate.class));
   }
 
-  /** The inputs of {@code ace_step/audio.generate}. */
+  /** The inputs of {@code ace_step/audio.generate}; null takes the default. */
   public static final class Inputs {
+    private Integer bpm;
+    private Double cfgScale;
+    private Long duration;
+    private String keyscale;
+    private String language;
+    private Double lmCfgScale;
+    private Double lmRepetitionPenalty;
+    private Double lmTemperature;
+    private Integer lmTopK;
+    private Double lmTopP;
     private String lyrics;
     private String negativePrompt;
     private String prompt;
+    private String sampler;
+    private Long seed;
+    private Double shift;
+    private Integer steps;
+    private Boolean thinking;
+    private String timesignature;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code bpm}, or null. */
+    public Integer bpm() {
+      return bpm;
+    }
+
+    /** Sets {@code bpm}. */
+    public Inputs bpm(int bpm) {
+      this.bpm = bpm;
+      return this;
+    }
+
+    /** The value of {@code cfgScale}, or null. */
+    public Double cfgScale() {
+      return cfgScale;
+    }
+
+    /** Sets {@code cfgScale}. */
+    public Inputs cfgScale(double cfgScale) {
+      this.cfgScale = cfgScale;
+      return this;
+    }
+
+    /** The value of {@code duration}, or null. */
+    public Long duration() {
+      return duration;
+    }
+
+    /** Sets {@code duration}. */
+    public Inputs duration(long duration) {
+      this.duration = duration;
+      return this;
+    }
+
+    /** The value of {@code keyscale}, or null. */
+    public String keyscale() {
+      return keyscale;
+    }
+
+    /** Sets {@code keyscale}. */
+    public Inputs keyscale(String keyscale) {
+      this.keyscale = keyscale;
+      return this;
+    }
+
+    /** The value of {@code language}, or null. */
+    public String language() {
+      return language;
+    }
+
+    /** Sets {@code language}. */
+    public Inputs language(String language) {
+      this.language = language;
+      return this;
+    }
+
+    /** The value of {@code lmCfgScale}, or null. */
+    public Double lmCfgScale() {
+      return lmCfgScale;
+    }
+
+    /** Sets {@code lmCfgScale}. */
+    public Inputs lmCfgScale(double lmCfgScale) {
+      this.lmCfgScale = lmCfgScale;
+      return this;
+    }
+
+    /** The value of {@code lmRepetitionPenalty}, or null. */
+    public Double lmRepetitionPenalty() {
+      return lmRepetitionPenalty;
+    }
+
+    /** Sets {@code lmRepetitionPenalty}. */
+    public Inputs lmRepetitionPenalty(double lmRepetitionPenalty) {
+      this.lmRepetitionPenalty = lmRepetitionPenalty;
+      return this;
+    }
+
+    /** The value of {@code lmTemperature}, or null. */
+    public Double lmTemperature() {
+      return lmTemperature;
+    }
+
+    /** Sets {@code lmTemperature}. */
+    public Inputs lmTemperature(double lmTemperature) {
+      this.lmTemperature = lmTemperature;
+      return this;
+    }
+
+    /** The value of {@code lmTopK}, or null. */
+    public Integer lmTopK() {
+      return lmTopK;
+    }
+
+    /** Sets {@code lmTopK}. */
+    public Inputs lmTopK(int lmTopK) {
+      this.lmTopK = lmTopK;
+      return this;
+    }
+
+    /** The value of {@code lmTopP}, or null. */
+    public Double lmTopP() {
+      return lmTopP;
+    }
+
+    /** Sets {@code lmTopP}. */
+    public Inputs lmTopP(double lmTopP) {
+      this.lmTopP = lmTopP;
+      return this;
+    }
 
     /** The value of {@code lyrics}, or null. */
     public String lyrics() {
@@ -109,139 +223,6 @@ public final class AceStepAudioGenerate extends GGenRequest<AceStepAudioGenerate
       this.prompt = prompt;
       return this;
     }
-  }
-
-  /** The params of {@code ace_step/audio.generate}; null takes the default. */
-  public static final class Params {
-    private Integer bpm;
-    private Double cfgScale;
-    private Long duration;
-    private String keyscale;
-    private String language;
-    private Double lmCfgScale;
-    private Double lmRepetitionPenalty;
-    private Double lmTemperature;
-    private Integer lmTopK;
-    private Double lmTopP;
-    private String sampler;
-    private Long seed;
-    private Double shift;
-    private Integer steps;
-    private Boolean thinking;
-    private String timesignature;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code bpm}, or null. */
-    public Integer bpm() {
-      return bpm;
-    }
-
-    /** Sets {@code bpm}. */
-    public Params bpm(int bpm) {
-      this.bpm = bpm;
-      return this;
-    }
-
-    /** The value of {@code cfgScale}, or null. */
-    public Double cfgScale() {
-      return cfgScale;
-    }
-
-    /** Sets {@code cfgScale}. */
-    public Params cfgScale(double cfgScale) {
-      this.cfgScale = cfgScale;
-      return this;
-    }
-
-    /** The value of {@code duration}, or null. */
-    public Long duration() {
-      return duration;
-    }
-
-    /** Sets {@code duration}. */
-    public Params duration(long duration) {
-      this.duration = duration;
-      return this;
-    }
-
-    /** The value of {@code keyscale}, or null. */
-    public String keyscale() {
-      return keyscale;
-    }
-
-    /** Sets {@code keyscale}. */
-    public Params keyscale(String keyscale) {
-      this.keyscale = keyscale;
-      return this;
-    }
-
-    /** The value of {@code language}, or null. */
-    public String language() {
-      return language;
-    }
-
-    /** Sets {@code language}. */
-    public Params language(String language) {
-      this.language = language;
-      return this;
-    }
-
-    /** The value of {@code lmCfgScale}, or null. */
-    public Double lmCfgScale() {
-      return lmCfgScale;
-    }
-
-    /** Sets {@code lmCfgScale}. */
-    public Params lmCfgScale(double lmCfgScale) {
-      this.lmCfgScale = lmCfgScale;
-      return this;
-    }
-
-    /** The value of {@code lmRepetitionPenalty}, or null. */
-    public Double lmRepetitionPenalty() {
-      return lmRepetitionPenalty;
-    }
-
-    /** Sets {@code lmRepetitionPenalty}. */
-    public Params lmRepetitionPenalty(double lmRepetitionPenalty) {
-      this.lmRepetitionPenalty = lmRepetitionPenalty;
-      return this;
-    }
-
-    /** The value of {@code lmTemperature}, or null. */
-    public Double lmTemperature() {
-      return lmTemperature;
-    }
-
-    /** Sets {@code lmTemperature}. */
-    public Params lmTemperature(double lmTemperature) {
-      this.lmTemperature = lmTemperature;
-      return this;
-    }
-
-    /** The value of {@code lmTopK}, or null. */
-    public Integer lmTopK() {
-      return lmTopK;
-    }
-
-    /** Sets {@code lmTopK}. */
-    public Params lmTopK(int lmTopK) {
-      this.lmTopK = lmTopK;
-      return this;
-    }
-
-    /** The value of {@code lmTopP}, or null. */
-    public Double lmTopP() {
-      return lmTopP;
-    }
-
-    /** Sets {@code lmTopP}. */
-    public Params lmTopP(double lmTopP) {
-      this.lmTopP = lmTopP;
-      return this;
-    }
 
     /** The value of {@code sampler}, or null. */
     public String sampler() {
@@ -249,7 +230,7 @@ public final class AceStepAudioGenerate extends GGenRequest<AceStepAudioGenerate
     }
 
     /** Sets {@code sampler}. */
-    public Params sampler(String sampler) {
+    public Inputs sampler(String sampler) {
       this.sampler = sampler;
       return this;
     }
@@ -260,7 +241,7 @@ public final class AceStepAudioGenerate extends GGenRequest<AceStepAudioGenerate
     }
 
     /** Sets {@code seed}. */
-    public Params seed(long seed) {
+    public Inputs seed(long seed) {
       this.seed = seed;
       return this;
     }
@@ -271,7 +252,7 @@ public final class AceStepAudioGenerate extends GGenRequest<AceStepAudioGenerate
     }
 
     /** Sets {@code shift}. */
-    public Params shift(double shift) {
+    public Inputs shift(double shift) {
       this.shift = shift;
       return this;
     }
@@ -282,7 +263,7 @@ public final class AceStepAudioGenerate extends GGenRequest<AceStepAudioGenerate
     }
 
     /** Sets {@code steps}. */
-    public Params steps(int steps) {
+    public Inputs steps(int steps) {
       this.steps = steps;
       return this;
     }
@@ -293,7 +274,7 @@ public final class AceStepAudioGenerate extends GGenRequest<AceStepAudioGenerate
     }
 
     /** Sets {@code thinking}. */
-    public Params thinking(boolean thinking) {
+    public Inputs thinking(boolean thinking) {
       this.thinking = thinking;
       return this;
     }
@@ -304,7 +285,7 @@ public final class AceStepAudioGenerate extends GGenRequest<AceStepAudioGenerate
     }
 
     /** Sets {@code timesignature}. */
-    public Params timesignature(String timesignature) {
+    public Inputs timesignature(String timesignature) {
       this.timesignature = timesignature;
       return this;
     }

@@ -11,9 +11,7 @@
       {
         "upload": "sha256:28fbd6ecd6cf78a081d170171c6131356f3d916495c03874215755ce596b573d"
       }
-    ]
-  },
-  "params": {
+    ],
     "seed": 123,
     "steps": 2,
     "length": 22,

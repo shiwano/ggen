@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code moge2/image.geometry}. */
 public final class Moge2ImageGeometry extends GGenRequest<Moge2ImageGeometry.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -22,17 +21,6 @@ public final class Moge2ImageGeometry extends GGenRequest<Moge2ImageGeometry.Res
   /** Sets the inputs. */
   public Moge2ImageGeometry inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public Moge2ImageGeometry params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -63,9 +51,10 @@ public final class Moge2ImageGeometry extends GGenRequest<Moge2ImageGeometry.Res
         Json.convert(result.request(), Moge2ImageGeometry.class));
   }
 
-  /** The inputs of {@code moge2/image.geometry}. */
+  /** The inputs of {@code moge2/image.geometry}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> images;
+    private Integer tokens;
 
     /** No values. */
     public Inputs() {}
@@ -92,14 +81,6 @@ public final class Moge2ImageGeometry extends GGenRequest<Moge2ImageGeometry.Res
       this.images = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code moge2/image.geometry}; null takes the default. */
-  public static final class Params {
-    private Integer tokens;
-
-    /** No values. */
-    public Params() {}
 
     /** The value of {@code tokens}, or null. */
     public Integer tokens() {
@@ -107,7 +88,7 @@ public final class Moge2ImageGeometry extends GGenRequest<Moge2ImageGeometry.Res
     }
 
     /** Sets {@code tokens}. */
-    public Params tokens(int tokens) {
+    public Inputs tokens(int tokens) {
       this.tokens = tokens;
       return this;
     }

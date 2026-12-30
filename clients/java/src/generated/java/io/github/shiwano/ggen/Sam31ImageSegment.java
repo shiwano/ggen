@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code sam3_1/image.segment}. */
 public final class Sam31ImageSegment extends GGenRequest<Sam31ImageSegment.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -22,17 +21,6 @@ public final class Sam31ImageSegment extends GGenRequest<Sam31ImageSegment.Resul
   /** Sets the inputs. */
   public Sam31ImageSegment inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public Sam31ImageSegment params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -60,10 +48,11 @@ public final class Sam31ImageSegment extends GGenRequest<Sam31ImageSegment.Resul
         Json.convert(result.request(), Sam31ImageSegment.class));
   }
 
-  /** The inputs of {@code sam3_1/image.segment}. */
+  /** The inputs of {@code sam3_1/image.segment}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> images;
     private String prompt;
+    private Double scoreThreshold;
 
     /** No values. */
     public Inputs() {}
@@ -101,14 +90,6 @@ public final class Sam31ImageSegment extends GGenRequest<Sam31ImageSegment.Resul
       this.prompt = prompt;
       return this;
     }
-  }
-
-  /** The params of {@code sam3_1/image.segment}; null takes the default. */
-  public static final class Params {
-    private Double scoreThreshold;
-
-    /** No values. */
-    public Params() {}
 
     /** The value of {@code scoreThreshold}, or null. */
     public Double scoreThreshold() {
@@ -116,7 +97,7 @@ public final class Sam31ImageSegment extends GGenRequest<Sam31ImageSegment.Resul
     }
 
     /** Sets {@code scoreThreshold}. */
-    public Params scoreThreshold(double scoreThreshold) {
+    public Inputs scoreThreshold(double scoreThreshold) {
       this.scoreThreshold = scoreThreshold;
       return this;
     }

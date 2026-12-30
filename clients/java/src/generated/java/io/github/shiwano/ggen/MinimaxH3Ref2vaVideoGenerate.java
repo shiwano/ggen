@@ -9,7 +9,6 @@ import java.util.stream.Stream;
 public final class MinimaxH3Ref2vaVideoGenerate
     extends GGenRequest<MinimaxH3Ref2vaVideoGenerate.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenVideoFormats formats;
   private Components components;
 
@@ -24,17 +23,6 @@ public final class MinimaxH3Ref2vaVideoGenerate
   /** Sets the inputs. */
   public MinimaxH3Ref2vaVideoGenerate inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public MinimaxH3Ref2vaVideoGenerate params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -75,14 +63,25 @@ public final class MinimaxH3Ref2vaVideoGenerate
         Json.convert(result.request(), MinimaxH3Ref2vaVideoGenerate.class));
   }
 
-  /** The inputs of {@code minimax_h3:ref2va/video.generate}. */
+  /** The inputs of {@code minimax_h3:ref2va/video.generate}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> audios;
+    private Double cfgScale;
+    private Double duration;
+    private Double eta;
+    private Integer fps;
     private List<GGenGuideMedia> guideAudios;
     private List<GGenGuideMedia> guideImages;
     private Integer height;
     private List<GGenMedia> images;
+    private Integer length;
     private String prompt;
+    private String refImageSize;
+    private String sampler;
+    private String scheduler;
+    private Long seed;
+    private Double shift;
+    private Integer steps;
     private List<GGenVideoInput> videos;
     private Integer width;
 
@@ -109,6 +108,50 @@ public final class MinimaxH3Ref2vaVideoGenerate
     /** Sets {@code audios} to the files at {@code paths}. */
     public Inputs audios(String... paths) {
       this.audios = Stream.of(paths).map(GGenInputs::media).toList();
+      return this;
+    }
+
+    /** The value of {@code cfgScale}, or null. */
+    public Double cfgScale() {
+      return cfgScale;
+    }
+
+    /** Sets {@code cfgScale}. */
+    public Inputs cfgScale(double cfgScale) {
+      this.cfgScale = cfgScale;
+      return this;
+    }
+
+    /** The value of {@code duration}, or null. */
+    public Double duration() {
+      return duration;
+    }
+
+    /** Sets {@code duration}. */
+    public Inputs duration(double duration) {
+      this.duration = duration;
+      return this;
+    }
+
+    /** The value of {@code eta}, or null. */
+    public Double eta() {
+      return eta;
+    }
+
+    /** Sets {@code eta}. */
+    public Inputs eta(double eta) {
+      this.eta = eta;
+      return this;
+    }
+
+    /** The value of {@code fps}, or null. */
+    public Integer fps() {
+      return fps;
+    }
+
+    /** Sets {@code fps}. */
+    public Inputs fps(int fps) {
+      this.fps = fps;
       return this;
     }
 
@@ -180,6 +223,17 @@ public final class MinimaxH3Ref2vaVideoGenerate
       return this;
     }
 
+    /** The value of {@code length}, or null. */
+    public Integer length() {
+      return length;
+    }
+
+    /** Sets {@code length}. */
+    public Inputs length(int length) {
+      this.length = length;
+      return this;
+    }
+
     /** The value of {@code prompt}, or null. */
     public String prompt() {
       return prompt;
@@ -188,6 +242,72 @@ public final class MinimaxH3Ref2vaVideoGenerate
     /** Sets {@code prompt}. */
     public Inputs prompt(String prompt) {
       this.prompt = prompt;
+      return this;
+    }
+
+    /** The value of {@code refImageSize}, or null. */
+    public String refImageSize() {
+      return refImageSize;
+    }
+
+    /** Sets {@code refImageSize}. */
+    public Inputs refImageSize(String refImageSize) {
+      this.refImageSize = refImageSize;
+      return this;
+    }
+
+    /** The value of {@code sampler}, or null. */
+    public String sampler() {
+      return sampler;
+    }
+
+    /** Sets {@code sampler}. */
+    public Inputs sampler(String sampler) {
+      this.sampler = sampler;
+      return this;
+    }
+
+    /** The value of {@code scheduler}, or null. */
+    public String scheduler() {
+      return scheduler;
+    }
+
+    /** Sets {@code scheduler}. */
+    public Inputs scheduler(String scheduler) {
+      this.scheduler = scheduler;
+      return this;
+    }
+
+    /** The value of {@code seed}, or null. */
+    public Long seed() {
+      return seed;
+    }
+
+    /** Sets {@code seed}. */
+    public Inputs seed(long seed) {
+      this.seed = seed;
+      return this;
+    }
+
+    /** The value of {@code shift}, or null. */
+    public Double shift() {
+      return shift;
+    }
+
+    /** Sets {@code shift}. */
+    public Inputs shift(double shift) {
+      this.shift = shift;
+      return this;
+    }
+
+    /** The value of {@code steps}, or null. */
+    public Integer steps() {
+      return steps;
+    }
+
+    /** Sets {@code steps}. */
+    public Inputs steps(int steps) {
+      this.steps = steps;
       return this;
     }
 
@@ -216,145 +336,6 @@ public final class MinimaxH3Ref2vaVideoGenerate
     /** Sets {@code width}. */
     public Inputs width(int width) {
       this.width = width;
-      return this;
-    }
-  }
-
-  /** The params of {@code minimax_h3:ref2va/video.generate}; null takes the default. */
-  public static final class Params {
-    private Double cfgScale;
-    private Double duration;
-    private Double eta;
-    private Integer fps;
-    private Integer length;
-    private String refImageSize;
-    private String sampler;
-    private String scheduler;
-    private Long seed;
-    private Double shift;
-    private Integer steps;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code cfgScale}, or null. */
-    public Double cfgScale() {
-      return cfgScale;
-    }
-
-    /** Sets {@code cfgScale}. */
-    public Params cfgScale(double cfgScale) {
-      this.cfgScale = cfgScale;
-      return this;
-    }
-
-    /** The value of {@code duration}, or null. */
-    public Double duration() {
-      return duration;
-    }
-
-    /** Sets {@code duration}. */
-    public Params duration(double duration) {
-      this.duration = duration;
-      return this;
-    }
-
-    /** The value of {@code eta}, or null. */
-    public Double eta() {
-      return eta;
-    }
-
-    /** Sets {@code eta}. */
-    public Params eta(double eta) {
-      this.eta = eta;
-      return this;
-    }
-
-    /** The value of {@code fps}, or null. */
-    public Integer fps() {
-      return fps;
-    }
-
-    /** Sets {@code fps}. */
-    public Params fps(int fps) {
-      this.fps = fps;
-      return this;
-    }
-
-    /** The value of {@code length}, or null. */
-    public Integer length() {
-      return length;
-    }
-
-    /** Sets {@code length}. */
-    public Params length(int length) {
-      this.length = length;
-      return this;
-    }
-
-    /** The value of {@code refImageSize}, or null. */
-    public String refImageSize() {
-      return refImageSize;
-    }
-
-    /** Sets {@code refImageSize}. */
-    public Params refImageSize(String refImageSize) {
-      this.refImageSize = refImageSize;
-      return this;
-    }
-
-    /** The value of {@code sampler}, or null. */
-    public String sampler() {
-      return sampler;
-    }
-
-    /** Sets {@code sampler}. */
-    public Params sampler(String sampler) {
-      this.sampler = sampler;
-      return this;
-    }
-
-    /** The value of {@code scheduler}, or null. */
-    public String scheduler() {
-      return scheduler;
-    }
-
-    /** Sets {@code scheduler}. */
-    public Params scheduler(String scheduler) {
-      this.scheduler = scheduler;
-      return this;
-    }
-
-    /** The value of {@code seed}, or null. */
-    public Long seed() {
-      return seed;
-    }
-
-    /** Sets {@code seed}. */
-    public Params seed(long seed) {
-      this.seed = seed;
-      return this;
-    }
-
-    /** The value of {@code shift}, or null. */
-    public Double shift() {
-      return shift;
-    }
-
-    /** Sets {@code shift}. */
-    public Params shift(double shift) {
-      this.shift = shift;
-      return this;
-    }
-
-    /** The value of {@code steps}, or null. */
-    public Integer steps() {
-      return steps;
-    }
-
-    /** Sets {@code steps}. */
-    public Params steps(int steps) {
-      this.steps = steps;
       return this;
     }
   }

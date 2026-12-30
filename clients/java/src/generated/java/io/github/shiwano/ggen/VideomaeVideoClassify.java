@@ -7,7 +7,6 @@ import java.util.List;
 /** A request of {@code videomae/video.classify}. */
 public final class VideomaeVideoClassify extends GGenRequest<VideomaeVideoClassify.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -21,17 +20,6 @@ public final class VideomaeVideoClassify extends GGenRequest<VideomaeVideoClassi
   /** Sets the inputs. */
   public VideomaeVideoClassify inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public VideomaeVideoClassify params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -58,7 +46,7 @@ public final class VideomaeVideoClassify extends GGenRequest<VideomaeVideoClassi
         Json.convert(result.request(), VideomaeVideoClassify.class));
   }
 
-  /** The inputs of {@code videomae/video.classify}. */
+  /** The inputs of {@code videomae/video.classify}; null takes the default. */
   public static final class Inputs {
     private List<GGenVideoInput> videos;
 
@@ -81,13 +69,6 @@ public final class VideomaeVideoClassify extends GGenRequest<VideomaeVideoClassi
       this.videos = List.of(videos);
       return this;
     }
-  }
-
-  /** The params of {@code videomae/video.classify}; null takes the default. */
-  public static final class Params {
-
-    /** No values. */
-    public Params() {}
   }
 
   /** The components of {@code videomae/video.classify}; null takes the default. */

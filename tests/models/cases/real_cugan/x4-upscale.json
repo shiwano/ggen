@@ -7,7 +7,6 @@
       }
     ]
   },
-  "params": {},
   "components": {
     "model": {
       "file": "huggingface.co/shiwano/real-cugan-gguf/real-cugan-x4-conservative-f32.gguf",

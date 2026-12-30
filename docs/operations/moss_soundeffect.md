@@ -34,20 +34,15 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name             | Type     | Required | Default | Constraints | Description |
-| ---------------- | -------- | -------- | ------- | ----------- | ----------- |
-| `negativePrompt` | `string` |          | `""`    |             |             |
-| `prompt`         | `string` | yes      |         | not blank   |             |
-
-### Params
-
-| Name       | Type      | Required | Default | Constraints  | Description |
-| ---------- | --------- | -------- | ------- | ------------ | ----------- |
-| `cfgScale` | `number`  |          | `4`     |              |             |
-| `duration` | `number`  |          | `10`    | 0.1–30       |             |
-| `seed`     | `integer` |          |         | 0–4294967295 |             |
-| `shift`    | `number`  |          | `5`     | 0.01–100     |             |
-| `steps`    | `integer` |          | `100`   | 1–1000       |             |
+| Name             | Type      | Required | Default | Constraints  | Description |
+| ---------------- | --------- | -------- | ------- | ------------ | ----------- |
+| `cfgScale`       | `number`  |          | `4`     |              |             |
+| `duration`       | `number`  |          | `10`    | 0.1–30       |             |
+| `negativePrompt` | `string`  |          | `""`    |              |             |
+| `prompt`         | `string`  | yes      |         | not blank    |             |
+| `seed`           | `integer` |          |         | 0–4294967295 |             |
+| `shift`          | `number`  |          | `5`     | 0.01–100     |             |
+| `steps`          | `integer` |          | `100`   | 1–1000       |             |
 
 ### Outputs
 

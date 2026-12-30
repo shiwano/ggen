@@ -282,8 +282,6 @@ static class Generator
             {
                 public {{name}}Inputs Inputs { get; set; } = new();
 
-                public {{name}}Params Params { get; set; } = new();
-
             """);
         b.Append('\n');
         if (formats != null)
@@ -299,8 +297,6 @@ static class Generator
                     w.WriteString("kind", "{{kind}}");
                     w.WritePropertyName("inputs");
                     Inputs.Write(w);
-                    w.WritePropertyName("params");
-                    Params.Write(w);
 
             """);
         if (formats != null)
@@ -326,7 +322,6 @@ static class Generator
                 internal static {{name}} Read(JsonElement e) => new()
                 {
                     Inputs = {{name}}Inputs.Read(Json.Get(e, "inputs")),
-                    Params = {{name}}Params.Read(Json.Get(e, "params")),
 
             """);
         if (formats != null)
@@ -346,8 +341,7 @@ static class Generator
         }
         b.Append("        Read(result.RequestElement));\n}\n");
 
-        WriteFields(b, $"{name}Inputs", $"The inputs of <c>{kind}</c>.", props.GetProperty("inputs"));
-        WriteFields(b, $"{name}Params", $"The params of <c>{kind}</c>; <c>null</c> takes the default.", props.GetProperty("params"));
+        WriteFields(b, $"{name}Inputs", $"The inputs of <c>{kind}</c>; <c>null</c> takes the default.", props.GetProperty("inputs"));
         WriteComponents(b, kind, name, props.GetProperty("components"));
 
         var summary = variants.Count > 0

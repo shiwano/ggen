@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code voice_isolator/audio.enhance}. */
 public final class VoiceIsolatorAudioEnhance extends GGenRequest<VoiceIsolatorAudioEnhance.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenAudioFormats formats;
   private Components components;
 
@@ -23,17 +22,6 @@ public final class VoiceIsolatorAudioEnhance extends GGenRequest<VoiceIsolatorAu
   /** Sets the inputs. */
   public VoiceIsolatorAudioEnhance inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public VoiceIsolatorAudioEnhance params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -71,7 +59,7 @@ public final class VoiceIsolatorAudioEnhance extends GGenRequest<VoiceIsolatorAu
         Json.convert(result.request(), VoiceIsolatorAudioEnhance.class));
   }
 
-  /** The inputs of {@code voice_isolator/audio.enhance}. */
+  /** The inputs of {@code voice_isolator/audio.enhance}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> audios;
 
@@ -100,13 +88,6 @@ public final class VoiceIsolatorAudioEnhance extends GGenRequest<VoiceIsolatorAu
       this.audios = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code voice_isolator/audio.enhance}; null takes the default. */
-  public static final class Params {
-
-    /** No values. */
-    public Params() {}
   }
 
   /** The components of {@code voice_isolator/audio.enhance}; null takes the default. */

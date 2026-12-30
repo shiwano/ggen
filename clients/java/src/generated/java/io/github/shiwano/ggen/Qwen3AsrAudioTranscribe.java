@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code qwen3_asr/audio.transcribe}. */
 public final class Qwen3AsrAudioTranscribe extends GGenRequest<Qwen3AsrAudioTranscribe.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -22,17 +21,6 @@ public final class Qwen3AsrAudioTranscribe extends GGenRequest<Qwen3AsrAudioTran
   /** Sets the inputs. */
   public Qwen3AsrAudioTranscribe inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public Qwen3AsrAudioTranscribe params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -59,9 +47,12 @@ public final class Qwen3AsrAudioTranscribe extends GGenRequest<Qwen3AsrAudioTran
         Json.convert(result.request(), Qwen3AsrAudioTranscribe.class));
   }
 
-  /** The inputs of {@code qwen3_asr/audio.transcribe}. */
+  /** The inputs of {@code qwen3_asr/audio.transcribe}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> audios;
+    private String language;
+    private Integer maxTokens;
+    private Boolean timestamps;
 
     /** No values. */
     public Inputs() {}
@@ -88,16 +79,6 @@ public final class Qwen3AsrAudioTranscribe extends GGenRequest<Qwen3AsrAudioTran
       this.audios = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code qwen3_asr/audio.transcribe}; null takes the default. */
-  public static final class Params {
-    private String language;
-    private Integer maxTokens;
-    private Boolean timestamps;
-
-    /** No values. */
-    public Params() {}
 
     /** The value of {@code language}, or null. */
     public String language() {
@@ -105,7 +86,7 @@ public final class Qwen3AsrAudioTranscribe extends GGenRequest<Qwen3AsrAudioTran
     }
 
     /** Sets {@code language}. */
-    public Params language(String language) {
+    public Inputs language(String language) {
       this.language = language;
       return this;
     }
@@ -116,7 +97,7 @@ public final class Qwen3AsrAudioTranscribe extends GGenRequest<Qwen3AsrAudioTran
     }
 
     /** Sets {@code maxTokens}. */
-    public Params maxTokens(int maxTokens) {
+    public Inputs maxTokens(int maxTokens) {
       this.maxTokens = maxTokens;
       return this;
     }
@@ -127,7 +108,7 @@ public final class Qwen3AsrAudioTranscribe extends GGenRequest<Qwen3AsrAudioTran
     }
 
     /** Sets {@code timestamps}. */
-    public Params timestamps(boolean timestamps) {
+    public Inputs timestamps(boolean timestamps) {
       this.timestamps = timestamps;
       return this;
     }

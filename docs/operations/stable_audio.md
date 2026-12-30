@@ -34,21 +34,16 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name             | Type     | Required | Default | Constraints | Description            |
-| ---------------- | -------- | -------- | ------- | ----------- | ---------------------- |
-| `negativePrompt` | `string` |          | `""`    |             | Must not contain `\|`. |
-| `prompt`         | `string` | yes      |         | not blank   | Must not contain `\|`. |
-
-### Params
-
-| Name       | Type      | Required | Default      | Constraints             | Description                       |
-| ---------- | --------- | -------- | ------------ | ----------------------- | --------------------------------- |
-| `apgScale` | `number`  |          | `1`          | 0–100                   | Has no effect at a cfgScale of 1. |
-| `cfgScale` | `number`  |          | `1`          |                         |                                   |
-| `duration` | `number`  |          | `150`        | ≥ 0.01                  |                                   |
-| `sampler`  | `string`  |          | `"pingpong"` | `"pingpong"`, `"euler"` |                                   |
-| `seed`     | `integer` |          |              | 0–9007199254740991      |                                   |
-| `steps`    | `integer` |          | `8`          | 1–1000                  |                                   |
+| Name             | Type      | Required | Default      | Constraints             | Description                       |
+| ---------------- | --------- | -------- | ------------ | ----------------------- | --------------------------------- |
+| `apgScale`       | `number`  |          | `1`          | 0–100                   | Has no effect at a cfgScale of 1. |
+| `cfgScale`       | `number`  |          | `1`          |                         |                                   |
+| `duration`       | `number`  |          | `150`        | ≥ 0.01                  |                                   |
+| `negativePrompt` | `string`  |          | `""`         |                         | Must not contain `\|`.            |
+| `prompt`         | `string`  | yes      |              | not blank               | Must not contain `\|`.            |
+| `sampler`        | `string`  |          | `"pingpong"` | `"pingpong"`, `"euler"` |                                   |
+| `seed`           | `integer` |          |              | 0–9007199254740991      |                                   |
+| `steps`          | `integer` |          | `8`          | 1–1000                  |                                   |
 
 ### Outputs
 

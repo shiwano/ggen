@@ -442,7 +442,7 @@ fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value
         b,
         "\n/// A request of `{kind}`.\n\
          #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]\n\
-         pub struct {name} {{\npub inputs: {name}Inputs,\n#[serde(default)]\npub params: {name}Params,"
+         pub struct {name} {{\npub inputs: {name}Inputs,"
     )
     .unwrap();
     if let Some(formats) = formats {
@@ -462,15 +462,8 @@ fn write_kind(b: &mut String, schemas: &Value, kind: &str, name: &str, s: &Value
         b,
         schemas,
         &format!("{name}Inputs"),
-        &format!("The inputs of `{kind}`."),
+        &format!("The inputs of `{kind}`; `None` takes the default."),
         &props["inputs"],
-    );
-    write_fields(
-        b,
-        schemas,
-        &format!("{name}Params"),
-        &format!("The params of `{kind}`; `None` takes the default."),
-        &props["params"],
     );
 
     writeln!(

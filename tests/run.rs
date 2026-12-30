@@ -70,8 +70,8 @@ fn run_writes_the_one_output_to_the_named_file() {
         done["outputs"][0]["file"],
         json!(std::path::absolute(&file).unwrap())
     );
-    assert_eq!(done["request"]["params"]["seed"], 3);
-    assert_eq!(done["request"]["params"]["cfgScale"], 2.0);
+    assert_eq!(done["request"]["inputs"]["seed"], 3);
+    assert_eq!(done["request"]["inputs"]["cfgScale"], 2.0);
     assert!(std::fs::read(&file).unwrap().starts_with(b"\x89PNG"));
     assert_eq!(files(&dir.path().join("out")), ["teapot.png"]);
 
@@ -151,11 +151,12 @@ fn run_writes_several_outputs_under_the_output_directory() {
 #[test]
 fn run_takes_a_request_whose_inputs_and_params_the_flags_override() {
     let (dir, models) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-    let request = r#"{"inputs": {"prompt": "x", "width": 512, "height": 256}, "params": {"seed": 5, "steps": 3}}"#;
+    let request =
+        r#"{"inputs": {"prompt": "x", "width": 512, "height": 256, "seed": 5, "steps": 3}}"#;
     let args = ["krea2/image.generate", "--request", "-", "--steps", "4"];
     let done = succeeded(run(dir.path(), models.path(), &args, request));
-    assert_eq!(done["request"]["params"]["seed"], 5);
-    assert_eq!(done["request"]["params"]["steps"], 4);
+    assert_eq!(done["request"]["inputs"]["seed"], 5);
+    assert_eq!(done["request"]["inputs"]["steps"], 4);
     assert_eq!(files(dir.path()), ["image.png"]);
     let done = succeeded(run(dir.path(), models.path(), &args, request));
     let file = std::path::absolute(dir.path().join("image-1.png")).unwrap();
@@ -216,7 +217,7 @@ fn run_takes_a_list_of_integers_as_repeated_or_comma_separated_flags() {
         "4",
     ];
     let done = succeeded(run(dir.path(), models.path(), &args, &request));
-    assert_eq!(done["request"]["params"]["cuts"], json!([1, 2, 4]));
+    assert_eq!(done["request"]["inputs"]["cuts"], json!([1, 2, 4]));
 }
 
 #[test]

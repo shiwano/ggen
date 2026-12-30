@@ -20,15 +20,13 @@ import (
 
 func image(seed int64) Krea2ImageGenerate {
 	return Krea2ImageGenerate{
-		Inputs: Krea2ImageGenerateInputs{Prompt: "A white ceramic teapot.", Width: 256, Height: 256},
-		Params: Krea2ImageGenerateParams{Seed: new(seed)},
+		Inputs: Krea2ImageGenerateInputs{Prompt: "A white ceramic teapot.", Width: 256, Height: 256, Seed: new(seed)},
 	}
 }
 
 func rain() StableAudioAudioGenerate {
 	return StableAudioAudioGenerate{
-		Inputs: StableAudioAudioGenerateInputs{Prompt: "Rain."},
-		Params: StableAudioAudioGenerateParams{Steps: new(1000)},
+		Inputs: StableAudioAudioGenerateInputs{Prompt: "Rain.", Steps: new(1000)},
 	}
 }
 
@@ -170,7 +168,7 @@ func TestJobsRunConcurrentlyAndReportStatusAndProgress(t *testing.T) {
 		})
 	})
 	req := image(1)
-	req.Params.Steps = new(40)
+	req.Inputs.Steps = new(40)
 	res, err := g.Run(ctx, req, WithProgress(func(p Progress) { seen = append(seen, p) }))
 	wg.Wait()
 	if err != nil || speechErr != nil {
@@ -282,7 +280,7 @@ func TestAJobIDResubmittedWhileRunningIsAConflict(t *testing.T) {
 	g := openFake(t)
 	ctx := context.Background()
 	req := image(1)
-	req.Params.Steps = new(10)
+	req.Inputs.Steps = new(10)
 	started := make(chan struct{})
 	done := make(chan error, 1)
 	go func() {
@@ -315,8 +313,7 @@ func TestAResultIsTheTypeOfItsKindAndFormats(t *testing.T) {
 	g := openFake(t)
 	ctx := context.Background()
 	video := Ltx2VideoGenerate{
-		Inputs: Ltx2VideoGenerateInputs{Prompt: "Steam.", Width: 64, Height: 64},
-		Params: Ltx2VideoGenerateParams{Length: new(9)},
+		Inputs: Ltx2VideoGenerateInputs{Prompt: "Steam.", Width: 64, Height: 64, Length: new(9)},
 	}
 	webm, err := g.Run(ctx, video)
 	if err != nil {
@@ -333,7 +330,7 @@ func TestAResultIsTheTypeOfItsKindAndFormats(t *testing.T) {
 	if frames.Video != nil || len(frames.Frames.Items) != 9 || frames.Image != nil || frames.Audio != nil {
 		t.Fatalf("frames: %+v", frames)
 	}
-	if frames.Request.Formats.Images != "png" || frames.Request.Params.Seed == nil || *frames.Request.Params.Steps <= 0 {
+	if frames.Request.Formats.Images != "png" || frames.Request.Inputs.Seed == nil || *frames.Request.Inputs.Steps <= 0 {
 		t.Fatalf("request: %+v", frames.Request)
 	}
 	video.Formats = VideoFormats{Image: "png", Frame: new(3)}

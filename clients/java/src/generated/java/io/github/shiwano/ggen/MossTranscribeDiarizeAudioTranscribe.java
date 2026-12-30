@@ -9,7 +9,6 @@ import java.util.stream.Stream;
 public final class MossTranscribeDiarizeAudioTranscribe
     extends GGenRequest<MossTranscribeDiarizeAudioTranscribe.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -23,17 +22,6 @@ public final class MossTranscribeDiarizeAudioTranscribe
   /** Sets the inputs. */
   public MossTranscribeDiarizeAudioTranscribe inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public MossTranscribeDiarizeAudioTranscribe params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -60,9 +48,10 @@ public final class MossTranscribeDiarizeAudioTranscribe
         Json.convert(result.request(), MossTranscribeDiarizeAudioTranscribe.class));
   }
 
-  /** The inputs of {@code moss_transcribe_diarize/audio.transcribe}. */
+  /** The inputs of {@code moss_transcribe_diarize/audio.transcribe}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> audios;
+    private Integer maxTokens;
 
     /** No values. */
     public Inputs() {}
@@ -89,14 +78,6 @@ public final class MossTranscribeDiarizeAudioTranscribe
       this.audios = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code moss_transcribe_diarize/audio.transcribe}; null takes the default. */
-  public static final class Params {
-    private Integer maxTokens;
-
-    /** No values. */
-    public Params() {}
 
     /** The value of {@code maxTokens}, or null. */
     public Integer maxTokens() {
@@ -104,7 +85,7 @@ public final class MossTranscribeDiarizeAudioTranscribe
     }
 
     /** Sets {@code maxTokens}. */
-    public Params maxTokens(int maxTokens) {
+    public Inputs maxTokens(int maxTokens) {
       this.maxTokens = maxTokens;
       return this;
     }

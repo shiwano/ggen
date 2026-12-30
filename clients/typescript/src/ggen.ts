@@ -90,7 +90,6 @@ export interface GGenJobOptions {
 
 export interface GGenRunOptions<K extends GGenKind, F> extends GGenJobOptions {
   inputs: GGenInputs<GGenRequest<K>["inputs"]>;
-  params?: GGenRequest<K>["params"];
   components?: GGenRequest<K>["components"];
   formats?: F;
 }
@@ -408,7 +407,6 @@ export class GGen implements AsyncDisposable {
     const request: Record<string, unknown> = {
       kind,
       inputs: toMediaRefs(kind, options.inputs as Record<string, unknown>),
-      params: options.params ?? {},
     };
     if (options.components !== undefined) request.components = options.components;
     if (options.formats !== undefined) request.formats = options.formats;

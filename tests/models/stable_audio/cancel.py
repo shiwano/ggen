@@ -25,7 +25,7 @@ def main():
     report = {}
     with server(args.server, args.backend, args.model_dir) as client:
         report["before"] = run(client, "initial", spec)
-        long = dict(spec, params=dict(spec["params"], duration=5, steps=100))
+        long = dict(spec, inputs=dict(spec["inputs"], duration=5, steps=100))
         client.start_running("interrupt", long)
         time.sleep(0.5)
         start = time.monotonic()

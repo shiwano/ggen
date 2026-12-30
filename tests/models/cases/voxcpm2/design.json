@@ -2,9 +2,7 @@
   "kind": "voxcpm2/audio.speech",
   "inputs": {
     "prompt": "Good morning.",
-    "instruct": "A young woman, gentle and clear voice"
-  },
-  "params": {
+    "instruct": "A young woman, gentle and clear voice",
     "seed": 123
   }
 }

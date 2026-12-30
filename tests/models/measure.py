@@ -287,19 +287,19 @@ def uploads(value):
 def variation(request, operation, index):
     """The request of a later run, with a prompt that the session has not encoded yet."""
     request = copy.deepcopy(request)
-    if not index or "seed" not in operation["params"]:
+    if not index or "seed" not in operation["inputs"]:
         return request
-    params = request.setdefault("params", {})
-    params["seed"] = params.get("seed", 0) + index
-    prompt = request["inputs"].get("prompt")
+    inputs = request["inputs"]
+    inputs["seed"] = inputs.get("seed", 0) + index
+    prompt = inputs.get("prompt")
     if prompt and operation["operation"].startswith(("image.", "video.")):
         note = f" Variation {index}."
         if prompt.startswith("{"):
             caption = json.loads(prompt)
             caption["high_level_description"] += note
-            request["inputs"]["prompt"] = json.dumps(caption)
+            inputs["prompt"] = json.dumps(caption)
         else:
-            request["inputs"]["prompt"] = prompt + note
+            inputs["prompt"] = prompt + note
     return request
 
 

@@ -38,7 +38,6 @@ interface Case {
   verify?: boolean;
   components?: Record<string, unknown>;
   inputs?: Record<string, unknown>;
-  params?: Record<string, unknown>;
   formats?: Record<string, unknown>;
   cancel?: "onProgress";
   id?: string;
@@ -162,7 +161,6 @@ for (const c of cases) {
         })
       : runCase(c, {
           inputs: resolveMedia(c.inputs) as never,
-          params: c.params as never,
           formats: c.formats as never,
           id: c.id,
           onProgress,

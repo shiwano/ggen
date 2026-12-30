@@ -446,7 +446,6 @@ fn family_page(
         measurements(&mut out, &measured[kind]);
         components(&mut out, &operation["components"]);
         fields(&mut out, "Inputs", &operation["inputs"]);
-        fields(&mut out, "Params", &operation["params"]);
         outputs(&mut out, &schemas[ggen::openapi::request_name(operation)]);
     }
     out

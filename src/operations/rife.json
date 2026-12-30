@@ -23,9 +23,7 @@
       "minItems": 1,
       "maxItems": 1,
       "description": "The frame rate, at most 120, is doubled."
-    }
-  },
-  "params": {
+    },
     "cuts": {
       "type": "integer[]",
       "default": [],

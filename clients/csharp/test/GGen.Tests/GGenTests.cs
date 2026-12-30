@@ -13,14 +13,12 @@ public class GGenTests
 
     private static Krea2ImageGenerate Image(long seed) => new()
     {
-        Inputs = new() { Prompt = "A white ceramic teapot.", Width = 256, Height = 256 },
-        Params = new() { Seed = seed },
+        Inputs = new() { Prompt = "A white ceramic teapot.", Width = 256, Height = 256, Seed = seed },
     };
 
     private static StableAudioAudioGenerate Rain() => new()
     {
-        Inputs = new() { Prompt = "Rain." },
-        Params = new() { Steps = 1000 },
+        Inputs = new() { Prompt = "Rain.", Steps = 1000 },
     };
 
     private static Qwen3TtsAudioSpeech Speech() => new()
@@ -97,7 +95,7 @@ public class GGenTests
         await using var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
         var seen = new List<GGenProgress>();
         var request = Image(1);
-        request.Params.Steps = 40;
+        request.Inputs.Steps = 40;
         var image = ggen.RunAsync(request, new Reporter<GGenProgress>(p =>
         {
             lock (seen)
@@ -197,7 +195,7 @@ public class GGenTests
         using var dirs = new Dirs();
         await using var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
         var request = Image(1);
-        request.Params.Steps = 10;
+        request.Inputs.Steps = 10;
         var started = new TaskCompletionSource();
         var running = ggen.RunAsync(request, new GGenJobOptions { Id = "same", Progress = new Reporter<GGenProgress>(_ => started.TrySetResult()) }, Token);
         await started.Task;
@@ -212,8 +210,7 @@ public class GGenTests
         await using var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
         var video = new Ltx2VideoGenerate
         {
-            Inputs = new() { Prompt = "Steam.", Width = 64, Height = 64 },
-            Params = new() { Length = 9 },
+            Inputs = new() { Prompt = "Steam.", Width = 64, Height = 64, Length = 9 },
         };
         var webm = await ggen.RunAsync(video, cancellationToken: Token);
         Assert.NotNull(webm.Video);
@@ -227,8 +224,8 @@ public class GGenTests
         Assert.Null(frames.Audio);
         Assert.Equal(9, frames.Frames!.Items.Count);
         Assert.Equal(GGenImageFormat.Png, frames.Request.Formats.Images);
-        Assert.NotNull(frames.Request.Params.Seed);
-        Assert.True(frames.Request.Params.Steps > 0);
+        Assert.NotNull(frames.Request.Inputs.Seed);
+        Assert.True(frames.Request.Inputs.Steps > 0);
         video.Formats = new() { Image = GGenImageFormat.Png, Frame = 3 };
         var frame = await ggen.RunAsync(video, cancellationToken: Token);
         Assert.Null(frame.Frames);

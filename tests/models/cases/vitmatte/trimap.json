@@ -10,9 +10,7 @@
       {
         "upload": "sha256:c343fd9b41393a8682157204f52dd4fbae5d3a5fd4500cf7ded55b9ea1fbe0ec"
       }
-    ]
-  },
-  "params": {
+    ],
     "inputSize": 1024
   }
 }

@@ -385,11 +385,6 @@ FGGenCancellation UGGenSession::Run(const FGGenRequest& Request, TFunction<void(
 		{
 			Options.inputs = ggen::json::object();
 		}
-		Options.params = ParseObject(Request.Params, "params");
-		if (Options.params.is_null())
-		{
-			Options.params = ggen::json::object();
-		}
 		Options.formats = ParseObject(Request.Formats, "formats");
 		Options.components = ParseObject(Request.Components, "components");
 		Options.id = ToUtf8(Request.Id);

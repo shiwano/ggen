@@ -107,7 +107,7 @@ Without a GPU, ggen can run on one rented from a cloud provider. The GPU is rent
 | `audio.enhance`     | [`voice_isolator`](docs/operations/voice_isolator.md#voice_isolatoraudioenhance), [`sidon`](docs/operations/sidon.md#sidonaudioenhance)                                                                                                                                                                                                                                                                                                                                                                                 |
 | `audio.beats`       | [`beat_this`](docs/operations/beat_this.md#beat_thisaudiobeats)                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
-Each family's page lists its inputs, parameters, default weights and their licenses. It also shows a sample request with its output for each operation.
+Each family's page lists its inputs, default weights and their licenses. It also shows a sample request with its output for each operation.
 
 ## Run
 
@@ -196,6 +196,7 @@ let teapot = ggen
             prompt: "A white ceramic teapot.".into(),
             width: 1280,
             height: 720,
+            ..Default::default()
         },
         ..Default::default()
     })
@@ -297,7 +298,7 @@ ggen run krea2/image.generate \
   --prompt "A white ceramic teapot." --width 1280 --height 720 -o teapot.png
 ```
 
-`ggen run <kind> --help` lists the kind's inputs and params as flags.
+`ggen run <kind> --help` lists the kind's inputs as flags.
 
 ## Output formats
 
@@ -344,14 +345,13 @@ await using ggen = await GGen.open({
 const controller = new AbortController();
 
 const { image, request } = await ggen.run("krea2/image.generate", {
-  inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720 },
-  params: { seed: 1234567, steps: 8 },
+  inputs: { prompt: "A white ceramic teapot.", width: 1280, height: 720, seed: 1234567, steps: 8 },
   onProgress: ({ status, fraction }) =>
     console.log(status, fraction === null ? "…" : `${Math.floor(fraction * 100)}%`),
   onLog: ({ level, message }) => level !== "debug" && console.error(level, message),
   signal: controller.signal,
 });
-console.log(request.params.seed);
+console.log(request.inputs.seed);
 ```
 
 ## Files

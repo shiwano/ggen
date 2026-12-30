@@ -7,7 +7,6 @@ import java.util.List;
 /** A request of {@code sam2_1/video.segment}. */
 public final class Sam21VideoSegment extends GGenRequest<Sam21VideoSegment.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenVideoFormats formats;
   private Components components;
 
@@ -22,17 +21,6 @@ public final class Sam21VideoSegment extends GGenRequest<Sam21VideoSegment.Resul
   /** Sets the inputs. */
   public Sam21VideoSegment inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public Sam21VideoSegment params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -72,12 +60,42 @@ public final class Sam21VideoSegment extends GGenRequest<Sam21VideoSegment.Resul
         Json.convert(result.request(), Sam21VideoSegment.class));
   }
 
-  /** The inputs of {@code sam2_1/video.segment}. */
+  /** The inputs of {@code sam2_1/video.segment}; null takes the default. */
   public static final class Inputs {
+    private GGenBox box;
+    private List<GGenPoint> points;
     private List<GGenVideoInput> videos;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code box}, or null. */
+    public GGenBox box() {
+      return box;
+    }
+
+    /** Sets {@code box}. */
+    public Inputs box(GGenBox box) {
+      this.box = box;
+      return this;
+    }
+
+    /** The value of {@code points}, or null. */
+    public List<GGenPoint> points() {
+      return points;
+    }
+
+    /** Sets {@code points}. */
+    public Inputs points(List<GGenPoint> points) {
+      this.points = points;
+      return this;
+    }
+
+    /** Sets {@code points}. */
+    public Inputs points(GGenPoint... points) {
+      this.points = List.of(points);
+      return this;
+    }
 
     /** The value of {@code videos}, or null. */
     public List<GGenVideoInput> videos() {
@@ -93,43 +111,6 @@ public final class Sam21VideoSegment extends GGenRequest<Sam21VideoSegment.Resul
     /** Sets {@code videos}. */
     public Inputs videos(GGenVideoInput... videos) {
       this.videos = List.of(videos);
-      return this;
-    }
-  }
-
-  /** The params of {@code sam2_1/video.segment}; null takes the default. */
-  public static final class Params {
-    private GGenBox box;
-    private List<GGenPoint> points;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code box}, or null. */
-    public GGenBox box() {
-      return box;
-    }
-
-    /** Sets {@code box}. */
-    public Params box(GGenBox box) {
-      this.box = box;
-      return this;
-    }
-
-    /** The value of {@code points}, or null. */
-    public List<GGenPoint> points() {
-      return points;
-    }
-
-    /** Sets {@code points}. */
-    public Params points(List<GGenPoint> points) {
-      this.points = points;
-      return this;
-    }
-
-    /** Sets {@code points}. */
-    public Params points(GGenPoint... points) {
-      this.points = List.of(points);
       return this;
     }
   }

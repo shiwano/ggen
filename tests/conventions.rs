@@ -84,7 +84,7 @@ fn registry_keys_are_camel_case() {
         .as_array()
         .unwrap()
     {
-        for group in ["components", "inputs", "params"] {
+        for group in ["components", "inputs"] {
             for key in operation[group].as_object().unwrap().keys() {
                 let mut chars = key.chars();
                 assert!(
@@ -99,18 +99,18 @@ fn registry_keys_are_camel_case() {
 }
 
 #[test]
-fn optional_params_without_a_default_describe_the_omission() {
+fn optional_inputs_without_a_default_describe_the_omission() {
     for operation in ggen::operations::operations()["operations"]
         .as_array()
         .unwrap()
     {
-        for (key, param) in operation["params"].as_object().unwrap() {
-            if key != "seed" && param["required"] == false && param.get("default").is_none() {
+        for (key, input) in operation["inputs"].as_object().unwrap() {
+            if key != "seed" && input["required"] == false && input.get("default").is_none() {
                 assert!(
-                    param["description"]
+                    input["description"]
                         .as_str()
                         .is_some_and(|d| d.starts_with("Omitted") || d.contains(". Omitted")),
-                    "{}: params.{key} has no default; give one or describe what omitting it does",
+                    "{}: inputs.{key} has no default; give one or describe what omitting it does",
                     operation["kind"]
                 );
             }
@@ -159,20 +159,23 @@ fn ffi_reads_only_fields_its_operations_declare() {
         let served: Vec<_> = operations.iter().filter(|o| serves(o)).collect();
         assert!(!served.is_empty(), "src/ffi/{name} serves no operation");
         let source = fs::read_to_string(&path).unwrap();
-        for group in ["params", "inputs"] {
-            for (at, key) in fields_read(&source, group) {
-                let line = source[..at].lines().count();
-                if !served.iter().any(|o| o[group].get(&key).is_some()) {
-                    violations.push(format!(
-                        "src/ffi/{name}:{line}: {group}.{key} is in no schema this file serves"
-                    ));
-                }
-                let statement = &source[at..at + source[at..].find(';').unwrap_or(0)];
-                if group == "params" && statement.contains(".unwrap_or") {
-                    violations.push(format!(
-                        "src/ffi/{name}:{line}: param default in ffi; put it in the schema's default"
-                    ));
-                }
+        for (at, key) in fields_read(&source, "inputs") {
+            let line = source[..at].lines().count();
+            if !served.iter().any(|o| o["inputs"].get(&key).is_some()) {
+                violations.push(format!(
+                    "src/ffi/{name}:{line}: inputs.{key} is in no schema this file serves"
+                ));
+            }
+            let statement = &source[at..at + source[at..].find(';').unwrap_or(0)];
+            // The text of a voice's items is optional.
+            let omittable = served.iter().map(|o| &o["inputs"][&key]).any(|input| {
+                (input.get("default").is_some() || input["required"] == false)
+                    && !matches!(input["type"].as_str(), Some("reference[]" | "take[]"))
+            });
+            if omittable && statement.contains(".unwrap_or") {
+                violations.push(format!(
+                    "src/ffi/{name}:{line}: input default in ffi; put it in the schema's default"
+                ));
             }
         }
     }

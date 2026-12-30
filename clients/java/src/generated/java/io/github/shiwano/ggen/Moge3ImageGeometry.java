@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code moge3/image.geometry}. */
 public final class Moge3ImageGeometry extends GGenRequest<Moge3ImageGeometry.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -22,17 +21,6 @@ public final class Moge3ImageGeometry extends GGenRequest<Moge3ImageGeometry.Res
   /** Sets the inputs. */
   public Moge3ImageGeometry inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public Moge3ImageGeometry params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -63,9 +51,11 @@ public final class Moge3ImageGeometry extends GGenRequest<Moge3ImageGeometry.Res
         Json.convert(result.request(), Moge3ImageGeometry.class));
   }
 
-  /** The inputs of {@code moge3/image.geometry}. */
+  /** The inputs of {@code moge3/image.geometry}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> images;
+    private Integer refineSteps;
+    private Integer tokens;
 
     /** No values. */
     public Inputs() {}
@@ -92,15 +82,6 @@ public final class Moge3ImageGeometry extends GGenRequest<Moge3ImageGeometry.Res
       this.images = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code moge3/image.geometry}; null takes the default. */
-  public static final class Params {
-    private Integer refineSteps;
-    private Integer tokens;
-
-    /** No values. */
-    public Params() {}
 
     /** The value of {@code refineSteps}, or null. */
     public Integer refineSteps() {
@@ -108,7 +89,7 @@ public final class Moge3ImageGeometry extends GGenRequest<Moge3ImageGeometry.Res
     }
 
     /** Sets {@code refineSteps}. */
-    public Params refineSteps(int refineSteps) {
+    public Inputs refineSteps(int refineSteps) {
       this.refineSteps = refineSteps;
       return this;
     }
@@ -119,7 +100,7 @@ public final class Moge3ImageGeometry extends GGenRequest<Moge3ImageGeometry.Res
     }
 
     /** Sets {@code tokens}. */
-    public Params tokens(int tokens) {
+    public Inputs tokens(int tokens) {
       this.tokens = tokens;
       return this;
     }

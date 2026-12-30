@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code yunet/image.detect}. */
 public final class YunetImageDetect extends GGenRequest<YunetImageDetect.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -22,17 +21,6 @@ public final class YunetImageDetect extends GGenRequest<YunetImageDetect.Result>
   /** Sets the inputs. */
   public YunetImageDetect inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public YunetImageDetect params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -59,9 +47,10 @@ public final class YunetImageDetect extends GGenRequest<YunetImageDetect.Result>
         Json.convert(result.request(), YunetImageDetect.class));
   }
 
-  /** The inputs of {@code yunet/image.detect}. */
+  /** The inputs of {@code yunet/image.detect}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> images;
+    private Double scoreThreshold;
 
     /** No values. */
     public Inputs() {}
@@ -88,14 +77,6 @@ public final class YunetImageDetect extends GGenRequest<YunetImageDetect.Result>
       this.images = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code yunet/image.detect}; null takes the default. */
-  public static final class Params {
-    private Double scoreThreshold;
-
-    /** No values. */
-    public Params() {}
 
     /** The value of {@code scoreThreshold}, or null. */
     public Double scoreThreshold() {
@@ -103,7 +84,7 @@ public final class YunetImageDetect extends GGenRequest<YunetImageDetect.Result>
     }
 
     /** Sets {@code scoreThreshold}. */
-    public Params scoreThreshold(double scoreThreshold) {
+    public Inputs scoreThreshold(double scoreThreshold) {
       this.scoreThreshold = scoreThreshold;
       return this;
     }

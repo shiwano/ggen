@@ -2,9 +2,7 @@
   "kind": "ace_step/audio.generate",
   "inputs": {
     "prompt": "slow piano, instrumental",
-    "lyrics": "[instrumental]"
-  },
-  "params": {
+    "lyrics": "[instrumental]",
     "duration": 5,
     "steps": 2,
     "seed": 123

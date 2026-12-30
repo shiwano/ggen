@@ -62,9 +62,7 @@
     "negativePrompt": {
       "type": "string",
       "default": ""
-    }
-  },
-  "params": {
+    },
     "seed": {
       "type": "integer",
       "required": false,

@@ -7,7 +7,6 @@ import java.util.List;
 /** A request of {@code fish_drama3/audio.speech}. */
 public final class FishDrama3AudioSpeech extends GGenRequest<FishDrama3AudioSpeech.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenAudioFormats formats;
   private Components components;
 
@@ -22,17 +21,6 @@ public final class FishDrama3AudioSpeech extends GGenRequest<FishDrama3AudioSpee
   /** Sets the inputs. */
   public FishDrama3AudioSpeech inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public FishDrama3AudioSpeech params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -70,14 +58,31 @@ public final class FishDrama3AudioSpeech extends GGenRequest<FishDrama3AudioSpee
         Json.convert(result.request(), FishDrama3AudioSpeech.class));
   }
 
-  /** The inputs of {@code fish_drama3/audio.speech}. */
+  /** The inputs of {@code fish_drama3/audio.speech}; null takes the default. */
   public static final class Inputs {
+    private Integer maxFrames;
     private List<GGenTake> previousTakes;
     private String prompt;
     private List<GGenVoiceReference> references;
+    private Long seed;
+    private Boolean shortenLongPauses;
+    private Double temperature;
+    private Integer topK;
+    private Double topP;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code maxFrames}, or null. */
+    public Integer maxFrames() {
+      return maxFrames;
+    }
+
+    /** Sets {@code maxFrames}. */
+    public Inputs maxFrames(int maxFrames) {
+      this.maxFrames = maxFrames;
+      return this;
+    }
 
     /** The value of {@code previousTakes}, or null. */
     public List<GGenTake> previousTakes() {
@@ -123,30 +128,6 @@ public final class FishDrama3AudioSpeech extends GGenRequest<FishDrama3AudioSpee
       this.references = List.of(references);
       return this;
     }
-  }
-
-  /** The params of {@code fish_drama3/audio.speech}; null takes the default. */
-  public static final class Params {
-    private Integer maxFrames;
-    private Long seed;
-    private Boolean shortenLongPauses;
-    private Double temperature;
-    private Integer topK;
-    private Double topP;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code maxFrames}, or null. */
-    public Integer maxFrames() {
-      return maxFrames;
-    }
-
-    /** Sets {@code maxFrames}. */
-    public Params maxFrames(int maxFrames) {
-      this.maxFrames = maxFrames;
-      return this;
-    }
 
     /** The value of {@code seed}, or null. */
     public Long seed() {
@@ -154,7 +135,7 @@ public final class FishDrama3AudioSpeech extends GGenRequest<FishDrama3AudioSpee
     }
 
     /** Sets {@code seed}. */
-    public Params seed(long seed) {
+    public Inputs seed(long seed) {
       this.seed = seed;
       return this;
     }
@@ -165,7 +146,7 @@ public final class FishDrama3AudioSpeech extends GGenRequest<FishDrama3AudioSpee
     }
 
     /** Sets {@code shortenLongPauses}. */
-    public Params shortenLongPauses(boolean shortenLongPauses) {
+    public Inputs shortenLongPauses(boolean shortenLongPauses) {
       this.shortenLongPauses = shortenLongPauses;
       return this;
     }
@@ -176,7 +157,7 @@ public final class FishDrama3AudioSpeech extends GGenRequest<FishDrama3AudioSpee
     }
 
     /** Sets {@code temperature}. */
-    public Params temperature(double temperature) {
+    public Inputs temperature(double temperature) {
       this.temperature = temperature;
       return this;
     }
@@ -187,7 +168,7 @@ public final class FishDrama3AudioSpeech extends GGenRequest<FishDrama3AudioSpee
     }
 
     /** Sets {@code topK}. */
-    public Params topK(int topK) {
+    public Inputs topK(int topK) {
       this.topK = topK;
       return this;
     }
@@ -198,7 +179,7 @@ public final class FishDrama3AudioSpeech extends GGenRequest<FishDrama3AudioSpee
     }
 
     /** Sets {@code topP}. */
-    public Params topP(double topP) {
+    public Inputs topP(double topP) {
       this.topP = topP;
       return this;
     }

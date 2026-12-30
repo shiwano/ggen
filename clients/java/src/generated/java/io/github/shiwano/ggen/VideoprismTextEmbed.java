@@ -5,7 +5,6 @@ package io.github.shiwano.ggen;
 /** A request of {@code videoprism/text.embed}. */
 public final class VideoprismTextEmbed extends GGenRequest<VideoprismTextEmbed.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -19,17 +18,6 @@ public final class VideoprismTextEmbed extends GGenRequest<VideoprismTextEmbed.R
   /** Sets the inputs. */
   public VideoprismTextEmbed inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public VideoprismTextEmbed params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -56,7 +44,7 @@ public final class VideoprismTextEmbed extends GGenRequest<VideoprismTextEmbed.R
         Json.convert(result.request(), VideoprismTextEmbed.class));
   }
 
-  /** The inputs of {@code videoprism/text.embed}. */
+  /** The inputs of {@code videoprism/text.embed}; null takes the default. */
   public static final class Inputs {
     private String prompt;
 
@@ -73,13 +61,6 @@ public final class VideoprismTextEmbed extends GGenRequest<VideoprismTextEmbed.R
       this.prompt = prompt;
       return this;
     }
-  }
-
-  /** The params of {@code videoprism/text.embed}; null takes the default. */
-  public static final class Params {
-
-    /** No values. */
-    public Params() {}
   }
 
   /** The components of {@code videoprism/text.embed}; null takes the default. */

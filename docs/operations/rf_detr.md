@@ -40,15 +40,10 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description                                  |
-| -------- | --------- | -------- | ------- | ----------- | -------------------------------------------- |
-| `images` | `image[]` | yes      |         | 1 items     | Objects of the 80 COCO classes are detected. |
-
-### Params
-
-| Name             | Type     | Required | Default | Constraints | Description                                       |
-| ---------------- | -------- | -------- | ------- | ----------- | ------------------------------------------------- |
-| `scoreThreshold` | `number` |          | `0.5`   | 0–1         | Only detections with a higher score are returned. |
+| Name             | Type      | Required | Default | Constraints | Description                                       |
+| ---------------- | --------- | -------- | ------- | ----------- | ------------------------------------------------- |
+| `images`         | `image[]` | yes      |         | 1 items     | Objects of the 80 COCO classes are detected.      |
+| `scoreThreshold` | `number`  |          | `0.5`   | 0–1         | Only detections with a higher score are returned. |
 
 ### Outputs
 
@@ -94,17 +89,12 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description                                  |
-| -------- | --------- | -------- | ------- | ----------- | -------------------------------------------- |
-| `videos` | `video[]` | yes      |         | 1 items     | Objects of the 80 COCO classes are followed. |
-
-### Params
-
 | Name             | Type        | Required | Default | Constraints  | Description                                                                                                                                                                         |
 | ---------------- | ----------- | -------- | ------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `cuts`           | `integer[]` |          | `[]`    | ≥ 1          | The 0-based frames that start a new shot. No object is followed across one.                                                                                                         |
 | `maxLostFrames`  | `integer`   |          | `30`    | 0–2147483647 | An object not found for more frames than this gets a new `id` when it returns.                                                                                                      |
 | `scoreThreshold` | `number`    |          | `0.5`   | 0.1–0.9      | An object starts to be followed at a detection with a score at least 0.1 higher. In any but the first frame of a shot, it is returned from the next frame on, if found there again. |
+| `videos`         | `video[]`   | yes      |         | 1 items      | Objects of the 80 COCO classes are followed.                                                                                                                                        |
 
 ### Outputs
 

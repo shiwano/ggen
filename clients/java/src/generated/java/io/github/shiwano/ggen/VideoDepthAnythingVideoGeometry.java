@@ -8,7 +8,6 @@ import java.util.List;
 public final class VideoDepthAnythingVideoGeometry
     extends GGenRequest<VideoDepthAnythingVideoGeometry.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenVideoFormats formats;
   private Components components;
 
@@ -23,17 +22,6 @@ public final class VideoDepthAnythingVideoGeometry
   /** Sets the inputs. */
   public VideoDepthAnythingVideoGeometry inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public VideoDepthAnythingVideoGeometry params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -74,12 +62,24 @@ public final class VideoDepthAnythingVideoGeometry
         Json.convert(result.request(), VideoDepthAnythingVideoGeometry.class));
   }
 
-  /** The inputs of {@code video_depth_anything/video.geometry}. */
+  /** The inputs of {@code video_depth_anything/video.geometry}; null takes the default. */
   public static final class Inputs {
+    private Integer inputSize;
     private List<GGenVideoInput> videos;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code inputSize}, or null. */
+    public Integer inputSize() {
+      return inputSize;
+    }
+
+    /** Sets {@code inputSize}. */
+    public Inputs inputSize(int inputSize) {
+      this.inputSize = inputSize;
+      return this;
+    }
 
     /** The value of {@code videos}, or null. */
     public List<GGenVideoInput> videos() {
@@ -95,25 +95,6 @@ public final class VideoDepthAnythingVideoGeometry
     /** Sets {@code videos}. */
     public Inputs videos(GGenVideoInput... videos) {
       this.videos = List.of(videos);
-      return this;
-    }
-  }
-
-  /** The params of {@code video_depth_anything/video.geometry}; null takes the default. */
-  public static final class Params {
-    private Integer inputSize;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code inputSize}, or null. */
-    public Integer inputSize() {
-      return inputSize;
-    }
-
-    /** Sets {@code inputSize}. */
-    public Params inputSize(int inputSize) {
-      this.inputSize = inputSize;
       return this;
     }
   }

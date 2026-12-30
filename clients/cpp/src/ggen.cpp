@@ -684,9 +684,7 @@ Result GGen::run(std::string_view kind, RunOptions options) {
 }
 
 Job GGen::submit(std::string_view kind, RunOptions options) {
-  json request{{"kind", kind},
-               {"inputs", media_refs(kind, options.inputs)},
-               {"params", options.params.is_null() ? json::object() : options.params}};
+  json request{{"kind", kind}, {"inputs", media_refs(kind, options.inputs)}};
   if (!options.components.is_null()) request["components"] = options.components;
   if (!options.formats.is_null()) request["formats"] = options.formats;
   return submit_request(std::move(request), std::move(options.id), std::move(options.on_progress),

@@ -36,17 +36,12 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description                                                                                                                                                                                         |
-| -------- | --------- | -------- | ------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `images` | `image[]` | yes      |         | 1 items     |                                                                                                                                                                                                     |
-| `masks`  | `image[]` | yes      |         | 1 items     | A grayscale trimap at the size of `images`: 0 for background, 128 for unknown and 255 for foreground. Only unknown pixels receive predicted alpha. With `trimapRadius`, a binary mask of 0 and 255. |
-
-### Params
-
-| Name           | Type      | Required | Default | Constraints               | Description                                                                                                                                                                                |
-| -------------- | --------- | -------- | ------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `inputSize`    | `integer` |          | `1024`  | 512–1024; multiple of 512 | The edge of the square the image is resized to for the model.                                                                                                                              |
-| `trimapRadius` | `integer` |          |         | 1–16384                   | Turns the binary mask into a trimap: a pixel whose square neighborhood of this radius is all 255 is foreground, all 0 is background, and mixed is unknown. Omitted, `masks` is the trimap. |
+| Name           | Type      | Required | Default | Constraints               | Description                                                                                                                                                                                         |
+| -------------- | --------- | -------- | ------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `images`       | `image[]` | yes      |         | 1 items                   |                                                                                                                                                                                                     |
+| `inputSize`    | `integer` |          | `1024`  | 512–1024; multiple of 512 | The edge of the square the image is resized to for the model.                                                                                                                                       |
+| `masks`        | `image[]` | yes      |         | 1 items                   | A grayscale trimap at the size of `images`: 0 for background, 128 for unknown and 255 for foreground. Only unknown pixels receive predicted alpha. With `trimapRadius`, a binary mask of 0 and 255. |
+| `trimapRadius` | `integer` |          |         | 1–16384                   | Turns the binary mask into a trimap: a pixel whose square neighborhood of this radius is all 255 is foreground, all 0 is background, and mixed is unknown. Omitted, `masks` is the trimap.          |
 
 ### Outputs
 

@@ -41,9 +41,7 @@
       "minItems": 1,
       "maxItems": 1,
       "description": "The pixels to fill, in as many frames of the same size as `videos`, such as the output of `sam3_1/video.segment` or `sam2_1/video.segment`: nonzero in any color channel in `frames`, brighter than half in a WebM. Its `fps` and `audio` are ignored."
-    }
-  },
-  "params": {
+    },
     "trackIds": {
       "type": "integer[]",
       "default": [],

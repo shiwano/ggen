@@ -67,7 +67,7 @@ impl VideoUpscaler {
     }
 
     fn run(&mut self, request: &Value, notify: &mut Progress) -> Result<Vec<Artifact>, Error> {
-        let params = &request["params"];
+        let inputs = &request["inputs"];
         let video = &request["inputs"]["videos"][0];
         let frames: Vec<_> = video["frames"]
             .as_array()
@@ -81,12 +81,12 @@ impl VideoUpscaler {
         let (target_width, target_height) = crate::operations::rules::seedvr2_output_size(
             source_width,
             source_height,
-            params["resolution"].as_u64().unwrap() as u32,
+            inputs["resolution"].as_u64().unwrap() as u32,
         )
         .ok_or_else(|| Error::internal("invalid upscale dimensions"))?;
 
-        let chunk = params["temporalChunkSize"].as_i64().unwrap();
-        let seed = params["seed"].as_i64().unwrap();
+        let chunk = inputs["temporalChunkSize"].as_i64().unwrap();
+        let seed = inputs["seed"].as_i64().unwrap();
         let binding = input.dgl_input(c"frames");
         let mut tile_size = SEEDVR2_TILE_SIZE;
         let result = loop {

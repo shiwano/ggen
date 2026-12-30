@@ -25,7 +25,6 @@
       "description": "The first 61 frames count: every 4th is read, 16 in all, and of each the center square, resized to 224x224. A shorter video repeats its last read frame."
     }
   },
-  "params": {},
   "outputs": {
     "classes": {
       "type": "classes"

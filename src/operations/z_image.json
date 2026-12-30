@@ -57,9 +57,7 @@
       "min": 256,
       "max": 4096,
       "multipleOf": 16
-    }
-  },
-  "params": {
+    },
     "seed": {
       "type": "integer",
       "required": false,

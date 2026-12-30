@@ -5,9 +5,7 @@
       {
         "upload": "sha256:3e6c1510469c6f3f94abbcff5be101e1cd2a79b3b0c6dfa585fbe6b536655719"
       }
-    ]
-  },
-  "params": {
+    ],
     "window": 3
   }
 }

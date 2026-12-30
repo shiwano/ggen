@@ -147,33 +147,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "lyrics": {
-                "default": "",
-                "type": "string"
-              },
-              "negativePrompt": {
-                "default": "",
-                "description": "Used while planning, with params.thinking and an lmCfgScale above 1.",
-                "type": "string"
-              },
-              "prompt": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "prompt"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "ace_step/audio.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "bpm": {
                 "default": 95,
                 "maximum": 600,
@@ -231,6 +204,18 @@
                 "minimum": 0.01,
                 "type": "number"
               },
+              "lyrics": {
+                "default": "",
+                "type": "string"
+              },
+              "negativePrompt": {
+                "default": "",
+                "description": "Used while planning, with thinking and an lmCfgScale above 1.",
+                "type": "string"
+              },
+              "prompt": {
+                "type": "string"
+              },
               "sampler": {
                 "default": "euler",
                 "enum": [
@@ -267,14 +252,21 @@
                 "type": "string"
               }
             },
-            "required": [],
+            "required": [
+              "prompt"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "ace_step/audio.generate"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [],
@@ -336,6 +328,18 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
+              "cfgScale": {
+                "default": 1,
+                "maximum": 1000,
+                "minimum": 0,
+                "type": "number"
+              },
+              "eta": {
+                "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
               "height": {
                 "maximum": 4096,
                 "minimum": 256,
@@ -348,41 +352,6 @@
               },
               "prompt": {
                 "type": "string"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 256,
-                "multipleOf": 16,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "anima/image.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "cfgScale": {
-                "default": 1,
-                "maximum": 1000,
-                "minimum": 0,
-                "type": "number"
-              },
-              "eta": {
-                "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
-                "maximum": 1,
-                "minimum": 0,
-                "type": "number"
               },
               "sampler": {
                 "default": "euler",
@@ -446,16 +415,31 @@
                 "maximum": 10000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "width": {
+                "maximum": 4096,
+                "minimum": 256,
+                "multipleOf": 16,
+                "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "height",
+              "prompt",
+              "width"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "anima/image.generate"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [],
@@ -509,22 +493,7 @@
                 "maxItems": 1,
                 "minItems": 1,
                 "type": "array"
-              }
-            },
-            "required": [
-              "images"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "anyline/image.lineart"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
+              },
               "inputSize": {
                 "default": 1280,
                 "description": "The shorter edge of the output. The image is resized to it, up or down, keeping its aspect ratio; the longer edge must not exceed 16384 pixels.",
@@ -554,14 +523,21 @@
                 "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "images"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "anyline/image.lineart"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -676,18 +652,11 @@
               "beat_this/audio.beats"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -804,22 +773,7 @@
                 "maxItems": 1,
                 "minItems": 1,
                 "type": "array"
-              }
-            },
-            "required": [
-              "images"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "ben2/image.matte"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
+              },
               "inputSize": {
                 "default": 1024,
                 "description": "The edge of the square the image is resized to for the model.",
@@ -834,14 +788,21 @@
                 "type": "boolean"
               }
             },
-            "required": [],
+            "required": [
+              "images"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "ben2/image.matte"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -900,6 +861,14 @@
                 "maxItems": 1,
                 "minItems": 1,
                 "type": "array"
+              },
+              "inputSize": {
+                "default": 1024,
+                "description": "The edge of the square the image is resized to for the model.",
+                "maximum": 1024,
+                "minimum": 512,
+                "multipleOf": 512,
+                "type": "integer"
               }
             },
             "required": [
@@ -912,27 +881,11 @@
               "birefnet/image.matte"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "inputSize": {
-                "default": 1024,
-                "description": "The edge of the square the image is resized to for the model.",
-                "maximum": 1024,
-                "minimum": 512,
-                "multipleOf": 512,
-                "type": "integer"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -991,6 +944,14 @@
                 "maxItems": 1,
                 "minItems": 1,
                 "type": "array"
+              },
+              "inputSize": {
+                "default": 1024,
+                "description": "The edge of the square the image is resized to for the model.",
+                "maximum": 1024,
+                "minimum": 512,
+                "multipleOf": 512,
+                "type": "integer"
               }
             },
             "required": [
@@ -1003,27 +964,11 @@
               "birefnet:matting/image.matte"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "inputSize": {
-                "default": 1024,
-                "description": "The edge of the square the image is resized to for the model.",
-                "maximum": 1024,
-                "minimum": 512,
-                "multipleOf": 512,
-                "type": "integer"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -1124,18 +1069,11 @@
               "bs_roformer/audio.separate"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -1414,22 +1352,7 @@
                 "maxItems": 1,
                 "minItems": 1,
                 "type": "array"
-              }
-            },
-            "required": [
-              "audios"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "cohere_asr2/audio.transcribe"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
+              },
               "language": {
                 "description": "Omitted detects the language.",
                 "enum": [
@@ -1479,14 +1402,21 @@
                 "type": "string"
               }
             },
-            "required": [],
+            "required": [
+              "audios"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "cohere_asr2/audio.transcribe"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -1636,18 +1566,11 @@
               "cotracker3/video.track"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -1715,18 +1638,11 @@
               "ddcolor/image.colorize"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -1781,6 +1697,14 @@
                 "maxItems": 1,
                 "minItems": 1,
                 "type": "array"
+              },
+              "inputSize": {
+                "default": 504,
+                "description": "The long side the image is resized to for the model.",
+                "maximum": 896,
+                "minimum": 14,
+                "multipleOf": 14,
+                "type": "integer"
               }
             },
             "required": [
@@ -1793,27 +1717,11 @@
               "depth_anything3/image.geometry"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "inputSize": {
-                "default": 504,
-                "description": "The long side the image is resized to for the model.",
-                "maximum": 896,
-                "minimum": 14,
-                "multipleOf": 14,
-                "type": "integer"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -1873,6 +1781,14 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
+              "inputSize": {
+                "default": 504,
+                "description": "The long side the frames are resized to for the model.",
+                "maximum": 504,
+                "minimum": 14,
+                "multipleOf": 14,
+                "type": "integer"
+              },
               "videos": {
                 "description": "One shot, of up to 452101820 pixels in all its frames: about 218 at 1920x1080. `depth` is the distance along the view of the camera, and `points` holds the X, Y and Z of each pixel, X to the right, Y down and Z forward from the first camera.",
                 "items": {
@@ -1881,6 +1797,13 @@
                 "maxItems": 1,
                 "minItems": 1,
                 "type": "array"
+              },
+              "window": {
+                "default": 4,
+                "description": "The number of frames estimated together, of which the first is the last of the frames before.",
+                "maximum": 4,
+                "minimum": 2,
+                "type": "integer"
               }
             },
             "required": [
@@ -1893,34 +1816,11 @@
               "depth_anything3:video/video.geometry"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "inputSize": {
-                "default": 504,
-                "description": "The long side the frames are resized to for the model.",
-                "maximum": 504,
-                "minimum": 14,
-                "multipleOf": 14,
-                "type": "integer"
-              },
-              "window": {
-                "default": 4,
-                "description": "The number of frames estimated together, of which the first is the last of the frames before.",
-                "maximum": 4,
-                "minimum": 2,
-                "type": "integer"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -2071,18 +1971,11 @@
               "dinov2/image.embed"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -2130,29 +2023,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "images": {
-                "items": {
-                  "$ref": "#/components/schemas/MediaRef"
-                },
-                "maxItems": 1,
-                "minItems": 1,
-                "type": "array"
-              }
-            },
-            "required": [
-              "images"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "dwpose/image.pose"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "boxes": {
                 "description": "The regions [x0, x1) × [y0, y1) of the people, one each. Omitted, the whole image is one person.",
                 "items": {
@@ -2174,6 +2044,14 @@
                 "default": true,
                 "type": "boolean"
               },
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              },
               "scoreThreshold": {
                 "default": 0.3,
                 "description": "Only keypoints with a higher score are drawn. `poses` has all.",
@@ -2182,14 +2060,21 @@
                 "type": "number"
               }
             },
-            "required": [],
+            "required": [
+              "images"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "dwpose/image.pose"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -2297,7 +2182,7 @@
             "$ref": "#/components/schemas/ErrorCode"
           },
           "field": {
-            "description": "Request field that caused the error, such as `params.steps`.",
+            "description": "Request field that caused the error, such as `inputs.steps`.",
             "type": "string"
           },
           "message": {
@@ -2626,6 +2511,13 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
+              "maskGrow": {
+                "default": 8,
+                "description": "Extends the masked area by this many pixels, to cover the edge of an object. The fill blends into up to 4 pixels more, also at 0. A shadow or a carried item farther away needs its own mask.",
+                "maximum": 256,
+                "minimum": 0,
+                "type": "integer"
+              },
               "masks": {
                 "description": "The pixels to fill, in as many frames of the same size as `videos`, such as the output of `sam3_1/video.segment` or `sam2_1/video.segment`: nonzero in any color channel in `frames`, brighter than half in a WebM. Its `fps` and `audio` are ignored.",
                 "items": {
@@ -2633,6 +2525,15 @@
                 },
                 "maxItems": 1,
                 "minItems": 1,
+                "type": "array"
+              },
+              "trackIds": {
+                "default": [],
+                "description": "Fills only the pixels of these values, at most 255: the `id` of each object to remove in the `tracks` of `sam3_1/video.segment`. Needs `masks` as `frames`. Empty fills every masked pixel.",
+                "items": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
                 "type": "array"
               },
               "videos": {
@@ -2656,35 +2557,11 @@
               "fgt/video.inpaint"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "maskGrow": {
-                "default": 8,
-                "description": "Extends the masked area by this many pixels, to cover the edge of an object. The fill blends into up to 4 pixels more, also at 0. A shadow or a carried item farther away needs its own mask.",
-                "maximum": 256,
-                "minimum": 0,
-                "type": "integer"
-              },
-              "trackIds": {
-                "default": [],
-                "description": "Fills only the pixels of these values, at most 255: the `id` of each object to remove in the `tracks` of `sam3_1/video.segment`. Needs `masks` as `frames`. Empty fills every masked pixel.",
-                "items": {
-                  "minimum": 1,
-                  "type": "integer"
-                },
-                "type": "array"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-format-outputs": [
@@ -2795,6 +2672,18 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
+              "cfgScale": {
+                "default": 5,
+                "maximum": 1000,
+                "minimum": 0,
+                "type": "number"
+              },
+              "eta": {
+                "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
               "height": {
                 "maximum": 4096,
                 "minimum": 256,
@@ -2815,42 +2704,6 @@
               },
               "prompt": {
                 "type": "string"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 256,
-                "multipleOf": 16,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "images",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "fibo2/image.edit"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "cfgScale": {
-                "default": 5,
-                "maximum": 1000,
-                "minimum": 0,
-                "type": "number"
-              },
-              "eta": {
-                "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
-                "maximum": 1,
-                "minimum": 0,
-                "type": "number"
               },
               "sampler": {
                 "default": "euler",
@@ -2914,16 +2767,32 @@
                 "maximum": 10000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "width": {
+                "maximum": 4096,
+                "minimum": 256,
+                "multipleOf": 16,
+                "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "height",
+              "images",
+              "prompt",
+              "width"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "fibo2/image.edit"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -2987,6 +2856,18 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
+              "cfgScale": {
+                "default": 5,
+                "maximum": 1000,
+                "minimum": 0,
+                "type": "number"
+              },
+              "eta": {
+                "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
               "height": {
                 "maximum": 4096,
                 "minimum": 256,
@@ -2999,41 +2880,6 @@
               },
               "prompt": {
                 "type": "string"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 256,
-                "multipleOf": 16,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "fibo2/image.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "cfgScale": {
-                "default": 5,
-                "maximum": 1000,
-                "minimum": 0,
-                "type": "number"
-              },
-              "eta": {
-                "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
-                "maximum": 1,
-                "minimum": 0,
-                "type": "number"
               },
               "sampler": {
                 "default": "euler",
@@ -3097,16 +2943,31 @@
                 "maximum": 10000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "width": {
+                "maximum": 4096,
+                "minimum": 256,
+                "multipleOf": 16,
+                "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "height",
+              "prompt",
+              "width"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "fibo2/image.generate"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [],
@@ -3161,6 +3022,13 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
+              "maxFrames": {
+                "default": 0,
+                "description": "Maximum acoustic frames per text chunk; a chunk that reaches it fails the job. 0 sizes the limit from the prompt.",
+                "maximum": 8192,
+                "minimum": 0,
+                "type": "integer"
+              },
               "previousTakes": {
                 "default": [],
                 "description": "Earlier takes the speech continues, oldest first. Each `text` is the take's prompt.",
@@ -3181,28 +3049,6 @@
                 },
                 "maxItems": 16,
                 "type": "array"
-              }
-            },
-            "required": [
-              "prompt"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "fish_drama3/audio.speech"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "maxFrames": {
-                "default": 0,
-                "description": "Maximum acoustic frames per text chunk; a chunk that reaches it fails the job. 0 sizes the limit from the prompt.",
-                "maximum": 8192,
-                "minimum": 0,
-                "type": "integer"
               },
               "seed": {
                 "format": "int64",
@@ -3233,14 +3079,21 @@
                 "type": "number"
               }
             },
-            "required": [],
+            "required": [
+              "prompt"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "fish_drama3/audio.speech"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -3305,6 +3158,18 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
+              "cfgScale": {
+                "default": 1,
+                "maximum": 1000,
+                "minimum": 0,
+                "type": "number"
+              },
+              "eta": {
+                "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
               "height": {
                 "maximum": 4096,
                 "minimum": 256,
@@ -3321,42 +3186,6 @@
               },
               "prompt": {
                 "type": "string"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 256,
-                "multipleOf": 16,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "images",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "flux3/image.edit"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "cfgScale": {
-                "default": 1,
-                "maximum": 1000,
-                "minimum": 0,
-                "type": "number"
-              },
-              "eta": {
-                "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
-                "maximum": 1,
-                "minimum": 0,
-                "type": "number"
               },
               "sampler": {
                 "default": "euler",
@@ -3420,16 +3249,32 @@
                 "maximum": 10000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "width": {
+                "maximum": 4096,
+                "minimum": 256,
+                "multipleOf": 16,
+                "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "height",
+              "images",
+              "prompt",
+              "width"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "flux3/image.edit"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -3493,38 +3338,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "height": {
-                "maximum": 4096,
-                "minimum": 256,
-                "multipleOf": 16,
-                "type": "integer"
-              },
-              "prompt": {
-                "type": "string"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 256,
-                "multipleOf": 16,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "flux3/image.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "cfgScale": {
                 "default": 1,
                 "maximum": 1000,
@@ -3536,6 +3349,15 @@
                 "maximum": 1,
                 "minimum": 0,
                 "type": "number"
+              },
+              "height": {
+                "maximum": 4096,
+                "minimum": 256,
+                "multipleOf": 16,
+                "type": "integer"
+              },
+              "prompt": {
+                "type": "string"
               },
               "sampler": {
                 "default": "euler",
@@ -3599,16 +3421,31 @@
                 "maximum": 10000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "width": {
+                "maximum": 4096,
+                "minimum": 256,
+                "multipleOf": 16,
+                "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "height",
+              "prompt",
+              "width"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "flux3/image.generate"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [],
@@ -3674,18 +3511,11 @@
               "git/image.caption"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -3753,18 +3583,11 @@
               "git:vatex/video.caption"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -3792,7 +3615,7 @@
         ],
         "properties": {
           "frame": {
-            "description": "Must be less than the frame count: `params.length` rounded up to 5 + 17n.",
+            "description": "Must be less than the frame count: `inputs.length` rounded up to 5 + 17n.",
             "minimum": 0,
             "type": "integer"
           },
@@ -3944,18 +3767,11 @@
               "htdemucs/audio.separate"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -4039,39 +3855,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "height": {
-                "maximum": 4096,
-                "minimum": 256,
-                "multipleOf": 16,
-                "type": "integer"
-              },
-              "prompt": {
-                "description": "JSON caption object with `compositional_deconstruction`, as in Ideogram 4's `docs/prompting.md`.",
-                "type": "string"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 256,
-                "multipleOf": 16,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "ideogram4/image.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "cfgScale": {
                 "default": 7,
                 "maximum": 1000,
@@ -4083,6 +3866,16 @@
                 "maximum": 1,
                 "minimum": 0,
                 "type": "number"
+              },
+              "height": {
+                "maximum": 4096,
+                "minimum": 256,
+                "multipleOf": 16,
+                "type": "integer"
+              },
+              "prompt": {
+                "description": "JSON caption object with `compositional_deconstruction`, as in Ideogram 4's `docs/prompting.md`.",
+                "type": "string"
               },
               "sampler": {
                 "default": "euler",
@@ -4146,16 +3939,31 @@
                 "maximum": 10000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "width": {
+                "maximum": 4096,
+                "minimum": 256,
+                "multipleOf": 16,
+                "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "height",
+              "prompt",
+              "width"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "ideogram4/image.generate"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [],
@@ -4377,48 +4185,9 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "instruct": {
-                "description": "Natural-language description of the voice.",
-                "type": "string"
-              },
-              "prompt": {
-                "pattern": "\\S",
-                "type": "string"
-              },
-              "references": {
-                "default": [],
-                "description": "The voice, without `text`.",
-                "items": {
-                  "$ref": "#/components/schemas/VoiceReference"
-                },
-                "maxItems": 1,
-                "not": {
-                  "contains": {
-                    "required": [
-                      "text"
-                    ]
-                  }
-                },
-                "type": "array"
-              }
-            },
-            "required": [
-              "prompt"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "irodori_tts/audio.speech"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "captionCfgScale": {
                 "default": 3,
-                "description": "Guidance of inputs.instruct.",
+                "description": "Guidance of instruct.",
                 "maximum": 100,
                 "minimum": 0,
                 "type": "number"
@@ -4458,6 +4227,30 @@
                 "maximum": 100,
                 "minimum": 0.01,
                 "type": "number"
+              },
+              "instruct": {
+                "description": "Natural-language description of the voice. Omitted, the voice comes from the references, or is the model's choice without them.",
+                "type": "string"
+              },
+              "prompt": {
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "references": {
+                "default": [],
+                "description": "The voice, without `text`.",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceReference"
+                },
+                "maxItems": 1,
+                "not": {
+                  "contains": {
+                    "required": [
+                      "text"
+                    ]
+                  }
+                },
+                "type": "array"
               },
               "scheduler": {
                 "default": "linear",
@@ -4500,14 +4293,21 @@
                 "type": "number"
               }
             },
-            "required": [],
+            "required": [
+              "prompt"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "irodori_tts/audio.speech"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -5181,6 +4981,13 @@
                 "maxItems": 1,
                 "minItems": 1,
                 "type": "array"
+              },
+              "scale": {
+                "default": 2,
+                "maximum": 4,
+                "minimum": 2,
+                "multipleOf": 2,
+                "type": "integer"
               }
             },
             "required": [
@@ -5193,26 +5000,11 @@
               "kandinsky_imagesr/image.upscale"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "scale": {
-                "default": 2,
-                "maximum": 4,
-                "minimum": 2,
-                "multipleOf": 2,
-                "type": "integer"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -5299,38 +5091,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "height": {
-                "maximum": 4096,
-                "minimum": 256,
-                "multipleOf": 16,
-                "type": "integer"
-              },
-              "prompt": {
-                "type": "string"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 256,
-                "multipleOf": 16,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "krea2/image.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "cfgScale": {
                 "default": 1,
                 "maximum": 1000,
@@ -5342,6 +5102,15 @@
                 "maximum": 1,
                 "minimum": 0,
                 "type": "number"
+              },
+              "height": {
+                "maximum": 4096,
+                "minimum": 256,
+                "multipleOf": 16,
+                "type": "integer"
+              },
+              "prompt": {
+                "type": "string"
               },
               "sampler": {
                 "default": "euler",
@@ -5405,16 +5174,31 @@
                 "maximum": 10000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "width": {
+                "maximum": 4096,
+                "minimum": 256,
+                "multipleOf": 16,
+                "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "height",
+              "prompt",
+              "width"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "krea2/image.generate"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [],
@@ -5460,6 +5244,13 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
+              "cropPadding": {
+                "default": 0,
+                "description": "Processes only the bounding box of the masked pixels, extended by this many pixels on each side. 0 processes the whole image. The processed area is scaled down to at most 512 pixels on its longer edge.",
+                "maximum": 16384,
+                "minimum": 0,
+                "type": "integer"
+              },
               "images": {
                 "items": {
                   "$ref": "#/components/schemas/MediaRef"
@@ -5489,26 +5280,11 @@
               "lama/image.inpaint"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "cropPadding": {
-                "default": 0,
-                "description": "Processes only the bounding box of the masked pixels, extended by this many pixels on each side. 0 processes the whole image. The processed area is scaled down to at most 512 pixels on its longer edge.",
-                "maximum": 16384,
-                "minimum": 0,
-                "type": "integer"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -5737,52 +5513,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "height": {
-                "maximum": 4096,
-                "minimum": 32,
-                "multipleOf": 32,
-                "type": "integer"
-              },
-              "images": {
-                "default": [],
-                "description": "The first frame, then optionally the last frame.",
-                "items": {
-                  "$ref": "#/components/schemas/MediaRef"
-                },
-                "maxItems": 2,
-                "minItems": 0,
-                "type": "array"
-              },
-              "negativePrompt": {
-                "default": "",
-                "type": "string"
-              },
-              "prompt": {
-                "type": "string"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 32,
-                "multipleOf": 32,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "ltx2:base/video.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "cfgScale": {
                 "default": 3,
                 "maximum": 1000,
@@ -5806,12 +5536,28 @@
                 "minimum": 1,
                 "type": "integer"
               },
+              "height": {
+                "maximum": 4096,
+                "minimum": 32,
+                "multipleOf": 32,
+                "type": "integer"
+              },
               "imageStrength": {
                 "default": 0.75,
-                "description": "How closely the output keeps the frames in inputs.images.",
+                "description": "How closely the output keeps the frames in images.",
                 "maximum": 1,
                 "minimum": 0,
                 "type": "number"
+              },
+              "images": {
+                "default": [],
+                "description": "The first frame, then optionally the last frame.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 2,
+                "minItems": 0,
+                "type": "array"
               },
               "length": {
                 "default": 121,
@@ -5819,6 +5565,13 @@
                 "maximum": 65529,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "negativePrompt": {
+                "default": "",
+                "type": "string"
+              },
+              "prompt": {
+                "type": "string"
               },
               "sampler": {
                 "default": "euler",
@@ -5882,16 +5635,31 @@
                 "maximum": 10000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "width": {
+                "maximum": 4096,
+                "minimum": 32,
+                "multipleOf": 32,
+                "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "height",
+              "prompt",
+              "width"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "ltx2:base/video.generate"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-format-outputs": [
@@ -6079,52 +5847,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "height": {
-                "maximum": 4096,
-                "minimum": 32,
-                "multipleOf": 32,
-                "type": "integer"
-              },
-              "images": {
-                "default": [],
-                "description": "The first frame, then optionally the last frame.",
-                "items": {
-                  "$ref": "#/components/schemas/MediaRef"
-                },
-                "maxItems": 2,
-                "minItems": 0,
-                "type": "array"
-              },
-              "negativePrompt": {
-                "default": "",
-                "type": "string"
-              },
-              "prompt": {
-                "type": "string"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 32,
-                "multipleOf": 32,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "ltx2/video.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "cfgScale": {
                 "default": 1,
                 "maximum": 1000,
@@ -6148,12 +5870,28 @@
                 "minimum": 1,
                 "type": "integer"
               },
+              "height": {
+                "maximum": 4096,
+                "minimum": 32,
+                "multipleOf": 32,
+                "type": "integer"
+              },
               "imageStrength": {
                 "default": 0.75,
-                "description": "How closely the output keeps the frames in inputs.images.",
+                "description": "How closely the output keeps the frames in images.",
                 "maximum": 1,
                 "minimum": 0,
                 "type": "number"
+              },
+              "images": {
+                "default": [],
+                "description": "The first frame, then optionally the last frame.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 2,
+                "minItems": 0,
+                "type": "array"
               },
               "length": {
                 "default": 121,
@@ -6161,6 +5899,13 @@
                 "maximum": 65529,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "negativePrompt": {
+                "default": "",
+                "type": "string"
+              },
+              "prompt": {
+                "type": "string"
               },
               "sampler": {
                 "default": "euler",
@@ -6204,16 +5949,31 @@
                 "maximum": 8,
                 "minimum": 8,
                 "type": "integer"
+              },
+              "width": {
+                "maximum": 4096,
+                "minimum": 32,
+                "multipleOf": 32,
+                "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "height",
+              "prompt",
+              "width"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "ltx2/video.generate"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-format-outputs": [
@@ -6425,48 +6185,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "height": {
-                "maximum": 4096,
-                "minimum": 32,
-                "multipleOf": 32,
-                "type": "integer"
-              },
-              "images": {
-                "default": [],
-                "description": "The first frame, then optionally the last frame.",
-                "items": {
-                  "$ref": "#/components/schemas/MediaRef"
-                },
-                "maxItems": 2,
-                "minItems": 0,
-                "type": "array"
-              },
-              "prompt": {
-                "type": "string"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 32,
-                "multipleOf": 32,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "minimax_h3:base/video.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "cfgScale": {
                 "default": 1,
                 "maximum": 1000,
@@ -6490,12 +6208,31 @@
                 "minimum": 24,
                 "type": "integer"
               },
+              "height": {
+                "maximum": 4096,
+                "minimum": 32,
+                "multipleOf": 32,
+                "type": "integer"
+              },
+              "images": {
+                "default": [],
+                "description": "The first frame, then optionally the last frame.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 2,
+                "minItems": 0,
+                "type": "array"
+              },
               "length": {
                 "default": 124,
                 "description": "Frame count. Must be 17n + 5.",
                 "maximum": 2147483647,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "prompt": {
+                "type": "string"
               },
               "sampler": {
                 "default": "res_multistep",
@@ -6560,16 +6297,31 @@
                 "maximum": 10000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "width": {
+                "maximum": 4096,
+                "minimum": 32,
+                "multipleOf": 32,
+                "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "height",
+              "prompt",
+              "width"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "minimax_h3:base/video.generate"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-format-outputs": [
@@ -6679,6 +6431,12 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
+              "cfgScale": {
+                "default": 1,
+                "maximum": 1000,
+                "minimum": 0,
+                "type": "number"
+              },
               "height": {
                 "maximum": 4096,
                 "minimum": 256,
@@ -6695,36 +6453,6 @@
               },
               "prompt": {
                 "type": "string"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 256,
-                "multipleOf": 16,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "images",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "minimax_h3_image/image.edit"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "cfgScale": {
-                "default": 1,
-                "maximum": 1000,
-                "minimum": 0,
-                "type": "number"
               },
               "sampler": {
                 "default": "euler",
@@ -6751,16 +6479,32 @@
                 "maximum": 6,
                 "minimum": 6,
                 "type": "integer"
+              },
+              "width": {
+                "maximum": 4096,
+                "minimum": 256,
+                "multipleOf": 16,
+                "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "height",
+              "images",
+              "prompt",
+              "width"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "minimax_h3_image/image.edit"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -6908,6 +6652,29 @@
                 "minItems": 0,
                 "type": "array"
               },
+              "cfgScale": {
+                "default": 1,
+                "maximum": 1000,
+                "minimum": 0,
+                "type": "number"
+              },
+              "duration": {
+                "description": "Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 17n + 5. Omitted uses length.",
+                "minimum": 0.01,
+                "type": "number"
+              },
+              "eta": {
+                "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "fps": {
+                "default": 24,
+                "maximum": 24,
+                "minimum": 24,
+                "type": "integer"
+              },
               "guideAudios": {
                 "default": [],
                 "items": {
@@ -6937,70 +6704,15 @@
                 "minItems": 0,
                 "type": "array"
               },
-              "prompt": {
-                "type": "string"
-              },
-              "videos": {
-                "default": [],
-                "items": {
-                  "$ref": "#/components/schemas/VideoInput"
-                },
-                "maxItems": 3,
-                "minItems": 0,
-                "type": "array"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 32,
-                "multipleOf": 32,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "minimax_h3:ref2va_base/video.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "cfgScale": {
-                "default": 1,
-                "maximum": 1000,
-                "minimum": 0,
-                "type": "number"
-              },
-              "duration": {
-                "description": "Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 17n + 5. Omitted uses length.",
-                "minimum": 0.01,
-                "type": "number"
-              },
-              "eta": {
-                "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
-                "maximum": 1,
-                "minimum": 0,
-                "type": "number"
-              },
-              "fps": {
-                "default": 24,
-                "maximum": 24,
-                "minimum": 24,
-                "type": "integer"
-              },
               "length": {
                 "default": 124,
                 "description": "Frame count. Must be 17n + 5.",
                 "maximum": 2147483647,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "prompt": {
+                "type": "string"
               },
               "refImageSize": {
                 "default": "match",
@@ -7073,16 +6785,40 @@
                 "maximum": 10000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "videos": {
+                "default": [],
+                "items": {
+                  "$ref": "#/components/schemas/VideoInput"
+                },
+                "maxItems": 3,
+                "minItems": 0,
+                "type": "array"
+              },
+              "width": {
+                "maximum": 4096,
+                "minimum": 32,
+                "multipleOf": 32,
+                "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "height",
+              "prompt",
+              "width"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "minimax_h3:ref2va_base/video.generate"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-format-outputs": [
@@ -7287,6 +7023,29 @@
                 "minItems": 0,
                 "type": "array"
               },
+              "cfgScale": {
+                "default": 1,
+                "maximum": 1000,
+                "minimum": 0,
+                "type": "number"
+              },
+              "duration": {
+                "description": "Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 17n + 5. Omitted uses length.",
+                "minimum": 0.01,
+                "type": "number"
+              },
+              "eta": {
+                "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "fps": {
+                "default": 24,
+                "maximum": 24,
+                "minimum": 24,
+                "type": "integer"
+              },
               "guideAudios": {
                 "default": [],
                 "items": {
@@ -7316,70 +7075,15 @@
                 "minItems": 0,
                 "type": "array"
               },
-              "prompt": {
-                "type": "string"
-              },
-              "videos": {
-                "default": [],
-                "items": {
-                  "$ref": "#/components/schemas/VideoInput"
-                },
-                "maxItems": 3,
-                "minItems": 0,
-                "type": "array"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 32,
-                "multipleOf": 32,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "minimax_h3:ref2va/video.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "cfgScale": {
-                "default": 1,
-                "maximum": 1000,
-                "minimum": 0,
-                "type": "number"
-              },
-              "duration": {
-                "description": "Seconds; cannot be combined with length. Gives duration × fps frames, rounded to the nearest whole number, then up to 17n + 5. Omitted uses length.",
-                "minimum": 0.01,
-                "type": "number"
-              },
-              "eta": {
-                "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
-                "maximum": 1,
-                "minimum": 0,
-                "type": "number"
-              },
-              "fps": {
-                "default": 24,
-                "maximum": 24,
-                "minimum": 24,
-                "type": "integer"
-              },
               "length": {
                 "default": 124,
                 "description": "Frame count. Must be 17n + 5.",
                 "maximum": 2147483647,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "prompt": {
+                "type": "string"
               },
               "refImageSize": {
                 "default": "match",
@@ -7452,16 +7156,40 @@
                 "maximum": 10000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "videos": {
+                "default": [],
+                "items": {
+                  "$ref": "#/components/schemas/VideoInput"
+                },
+                "maxItems": 3,
+                "minItems": 0,
+                "type": "array"
+              },
+              "width": {
+                "maximum": 4096,
+                "minimum": 32,
+                "multipleOf": 32,
+                "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "height",
+              "prompt",
+              "width"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "minimax_h3:ref2va/video.generate"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-format-outputs": [
@@ -7657,48 +7385,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "height": {
-                "maximum": 4096,
-                "minimum": 32,
-                "multipleOf": 32,
-                "type": "integer"
-              },
-              "images": {
-                "default": [],
-                "description": "The first frame, then optionally the last frame.",
-                "items": {
-                  "$ref": "#/components/schemas/MediaRef"
-                },
-                "maxItems": 2,
-                "minItems": 0,
-                "type": "array"
-              },
-              "prompt": {
-                "type": "string"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 32,
-                "multipleOf": 32,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "minimax_h3/video.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "cfgScale": {
                 "default": 1,
                 "maximum": 1000,
@@ -7722,12 +7408,31 @@
                 "minimum": 24,
                 "type": "integer"
               },
+              "height": {
+                "maximum": 4096,
+                "minimum": 32,
+                "multipleOf": 32,
+                "type": "integer"
+              },
+              "images": {
+                "default": [],
+                "description": "The first frame, then optionally the last frame.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 2,
+                "minItems": 0,
+                "type": "array"
+              },
               "length": {
                 "default": 124,
                 "description": "Frame count. Must be 17n + 5.",
                 "maximum": 2147483647,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "prompt": {
+                "type": "string"
               },
               "sampler": {
                 "default": "euler",
@@ -7792,16 +7497,31 @@
                 "maximum": 10000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "width": {
+                "maximum": 4096,
+                "minimum": 32,
+                "multipleOf": 32,
+                "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "height",
+              "prompt",
+              "width"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "minimax_h3/video.generate"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-format-outputs": [
@@ -7992,30 +7712,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "lyrics": {
-                "pattern": "\\S",
-                "type": "string"
-              },
-              "prompt": {
-                "pattern": "\\S",
-                "type": "string"
-              }
-            },
-            "required": [
-              "lyrics",
-              "prompt"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "minimax_music3/audio.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "arCfgScale": {
                 "default": 1.5,
                 "description": "Guidance of the autoregressive stage, before the flow stage that cfgScale guides.",
@@ -8029,12 +7725,20 @@
                 "minimum": 0.01,
                 "type": "number"
               },
+              "lyrics": {
+                "pattern": "\\S",
+                "type": "string"
+              },
               "maxDuration": {
                 "default": 20,
                 "description": "Seconds; the song can end earlier.",
                 "maximum": 360,
                 "minimum": 0.1,
                 "type": "number"
+              },
+              "prompt": {
+                "pattern": "\\S",
+                "type": "string"
               },
               "seed": {
                 "format": "int64",
@@ -8055,14 +7759,22 @@
                 "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "lyrics",
+              "prompt"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "minimax_music3/audio.generate"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [],
@@ -8115,6 +7827,13 @@
                 "maxItems": 1,
                 "minItems": 1,
                 "type": "array"
+              },
+              "tokens": {
+                "default": 1200,
+                "description": "The ViT tokens the image is resized to, keeping its aspect ratio.",
+                "maximum": 3600,
+                "minimum": 1,
+                "type": "integer"
               }
             },
             "required": [
@@ -8127,26 +7846,11 @@
               "moge2/image.geometry"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "tokens": {
-                "default": 1200,
-                "description": "The ViT tokens the image is resized to, keeping its aspect ratio.",
-                "maximum": 3600,
-                "minimum": 1,
-                "type": "integer"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -8217,22 +7921,7 @@
                 "maxItems": 1,
                 "minItems": 1,
                 "type": "array"
-              }
-            },
-            "required": [
-              "images"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "moge3/image.geometry"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
+              },
               "refineSteps": {
                 "default": 3,
                 "description": "Passes that refine the depth. 0 returns the base estimate.",
@@ -8248,14 +7937,21 @@
                 "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "images"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "moge3/image.geometry"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -8343,6 +8039,18 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
+              "cfgScale": {
+                "default": 2.5,
+                "maximum": 1000,
+                "minimum": 0,
+                "type": "number"
+              },
+              "eta": {
+                "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
               "height": {
                 "maximum": 4096,
                 "minimum": 256,
@@ -8355,41 +8063,6 @@
               },
               "prompt": {
                 "type": "string"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 256,
-                "multipleOf": 16,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "moss_image/image.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "cfgScale": {
-                "default": 2.5,
-                "maximum": 1000,
-                "minimum": 0,
-                "type": "number"
-              },
-              "eta": {
-                "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
-                "maximum": 1,
-                "minimum": 0,
-                "type": "number"
               },
               "sampler": {
                 "default": "er_sde",
@@ -8453,16 +8126,31 @@
                 "maximum": 10000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "width": {
+                "maximum": 4096,
+                "minimum": 256,
+                "multipleOf": 16,
+                "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "height",
+              "prompt",
+              "width"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "moss_image/image.generate"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [],
@@ -8509,29 +8197,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "negativePrompt": {
-                "default": "",
-                "type": "string"
-              },
-              "prompt": {
-                "pattern": "\\S",
-                "type": "string"
-              }
-            },
-            "required": [
-              "prompt"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "moss_soundeffect/audio.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "cfgScale": {
                 "default": 4,
                 "type": "number"
@@ -8541,6 +8206,14 @@
                 "maximum": 30,
                 "minimum": 0.1,
                 "type": "number"
+              },
+              "negativePrompt": {
+                "default": "",
+                "type": "string"
+              },
+              "prompt": {
+                "pattern": "\\S",
+                "type": "string"
               },
               "seed": {
                 "format": "int64",
@@ -8561,14 +8234,21 @@
                 "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "prompt"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "moss_soundeffect/audio.generate"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [],
@@ -8621,6 +8301,12 @@
                 "maxItems": 1,
                 "minItems": 1,
                 "type": "array"
+              },
+              "maxTokens": {
+                "description": "The job fails when the transcript needs more. Omitted uses the checkpoint's generation config.",
+                "maximum": 65536,
+                "minimum": 1,
+                "type": "integer"
               }
             },
             "required": [
@@ -8633,25 +8319,11 @@
               "moss_transcribe_diarize/audio.transcribe"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "maxTokens": {
-                "description": "The job fails when the transcript needs more. Omitted uses the checkpoint's generation config.",
-                "maximum": 65536,
-                "minimum": 1,
-                "type": "integer"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -8719,18 +8391,11 @@
               "nafnet:deblur/image.enhance"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -8798,18 +8463,11 @@
               "nafnet/image.enhance"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -8886,25 +8544,16 @@
             },
             "type": "object"
           },
-          "params": {
-            "additionalProperties": {
-              "type": "object"
-            },
-            "type": "object"
-          },
           "requestSchema": {
             "description": "Name of the request schema in this document.",
             "type": "string"
           },
           "requireOneOf": {
-            "additionalProperties": {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
+            "description": "Input names of which a request gives at least one.",
+            "items": {
+              "type": "string"
             },
-            "description": "For each group, field names of which a request gives at least one.",
-            "type": "object"
+            "type": "array"
           },
           "variant": {
             "description": "The incompatible version of the operation within its family; absent for the default.",
@@ -8920,7 +8569,6 @@
           "requestSchema",
           "components",
           "inputs",
-          "params",
           "outputs"
         ],
         "type": "object"
@@ -9068,22 +8716,7 @@
                 "maxItems": 1,
                 "minItems": 1,
                 "type": "array"
-              }
-            },
-            "required": [
-              "audios"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "qwen3_asr/audio.transcribe"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
+              },
               "language": {
                 "description": "Omitted detects the language.",
                 "enum": [
@@ -9132,14 +8765,21 @@
                 "type": "boolean"
               }
             },
-            "required": [],
+            "required": [
+              "audios"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "qwen3_asr/audio.transcribe"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -9196,35 +8836,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "prompt": {
-                "pattern": "\\S",
-                "type": "string"
-              },
-              "references": {
-                "description": "The voice. Without `text`, it is transcribed.",
-                "items": {
-                  "$ref": "#/components/schemas/VoiceReference"
-                },
-                "maxItems": 1,
-                "minItems": 1,
-                "type": "array"
-              }
-            },
-            "required": [
-              "prompt",
-              "references"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "qwen3_tts/audio.speech"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "language": {
                 "default": "auto",
                 "enum": [
@@ -9247,6 +8858,19 @@
                 "maximum": 8192,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "prompt": {
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "references": {
+                "description": "The voice. Without `text`, it is transcribed.",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceReference"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
               },
               "repetitionPenalty": {
                 "default": 1.05,
@@ -9302,14 +8926,22 @@
                 "type": "number"
               }
             },
-            "required": [],
+            "required": [
+              "prompt",
+              "references"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "qwen3_tts/audio.speech"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -9363,26 +8995,6 @@
                 "pattern": "\\S",
                 "type": "string"
               },
-              "prompt": {
-                "pattern": "\\S",
-                "type": "string"
-              }
-            },
-            "required": [
-              "instruct",
-              "prompt"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "qwen3_tts:voicedesign/audio.speech"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "language": {
                 "default": "auto",
                 "enum": [
@@ -9405,6 +9017,10 @@
                 "maximum": 8192,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "prompt": {
+                "pattern": "\\S",
+                "type": "string"
               },
               "repetitionPenalty": {
                 "default": 1.05,
@@ -9460,14 +9076,22 @@
                 "type": "number"
               }
             },
-            "required": [],
+            "required": [
+              "instruct",
+              "prompt"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "qwen3_tts:voicedesign/audio.speech"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [],
@@ -9529,6 +9153,23 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
+              "alpha": {
+                "default": false,
+                "description": "Gives an RGBA image with the model's alpha channel.",
+                "type": "boolean"
+              },
+              "cfgScale": {
+                "default": 4,
+                "maximum": 1000,
+                "minimum": 0,
+                "type": "number"
+              },
+              "eta": {
+                "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
               "height": {
                 "maximum": 4096,
                 "minimum": 256,
@@ -9550,47 +9191,6 @@
               "prompt": {
                 "description": "`This is an RGBA image with transparency.` before the description and `The image has alpha channel and the background is transparent.` after it ask for a transparent background, kept with `alpha`.",
                 "type": "string"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 256,
-                "multipleOf": 32,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "images",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "qwen_image2_1/image.edit"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "alpha": {
-                "default": false,
-                "description": "Gives an RGBA image with the model's alpha channel.",
-                "type": "boolean"
-              },
-              "cfgScale": {
-                "default": 4,
-                "maximum": 1000,
-                "minimum": 0,
-                "type": "number"
-              },
-              "eta": {
-                "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
-                "maximum": 1,
-                "minimum": 0,
-                "type": "number"
               },
               "sampler": {
                 "default": "euler",
@@ -9654,16 +9254,32 @@
                 "maximum": 10000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "width": {
+                "maximum": 4096,
+                "minimum": 256,
+                "multipleOf": 32,
+                "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "height",
+              "images",
+              "prompt",
+              "width"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "qwen_image2_1/image.edit"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -9727,43 +9343,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "height": {
-                "maximum": 4096,
-                "minimum": 256,
-                "multipleOf": 32,
-                "type": "integer"
-              },
-              "negativePrompt": {
-                "default": "",
-                "type": "string"
-              },
-              "prompt": {
-                "description": "`This is an RGBA image with transparency.` before the description and `The image has alpha channel and the background is transparent.` after it ask for a transparent background, kept with `alpha`.",
-                "type": "string"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 256,
-                "multipleOf": 32,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "qwen_image2_1/image.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "alpha": {
                 "default": false,
                 "description": "Gives an RGBA image with the model's alpha channel.",
@@ -9780,6 +9359,20 @@
                 "maximum": 1,
                 "minimum": 0,
                 "type": "number"
+              },
+              "height": {
+                "maximum": 4096,
+                "minimum": 256,
+                "multipleOf": 32,
+                "type": "integer"
+              },
+              "negativePrompt": {
+                "default": "",
+                "type": "string"
+              },
+              "prompt": {
+                "description": "`This is an RGBA image with transparency.` before the description and `The image has alpha channel and the background is transparent.` after it ask for a transparent background, kept with `alpha`.",
+                "type": "string"
               },
               "sampler": {
                 "default": "euler",
@@ -9843,16 +9436,31 @@
                 "maximum": 10000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "width": {
+                "maximum": 4096,
+                "minimum": 256,
+                "multipleOf": 32,
+                "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "height",
+              "prompt",
+              "width"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "qwen_image2_1/image.generate"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [],
@@ -9998,18 +9606,11 @@
               "real_cugan/image.upscale"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -10077,18 +9678,11 @@
               "realesrgan:animevideov3/image.upscale"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -10156,18 +9750,11 @@
               "realesrgan/image.upscale"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -10290,29 +9877,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "videos": {
-                "items": {
-                  "$ref": "#/components/schemas/VideoInput"
-                },
-                "maxItems": 1,
-                "minItems": 1,
-                "type": "array"
-              }
-            },
-            "required": [
-              "videos"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "relay_vsr/video.upscale"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "scale": {
                 "default": 2,
                 "description": "Must match the weights. The default weights are 2x.",
@@ -10327,6 +9891,14 @@
                 "minimum": 0,
                 "type": "integer"
               },
+              "videos": {
+                "items": {
+                  "$ref": "#/components/schemas/VideoInput"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              },
               "windowSize": {
                 "default": 16,
                 "maximum": 4097,
@@ -10334,14 +9906,21 @@
                 "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "videos"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "relay_vsr/video.upscale"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-format-outputs": [
@@ -10443,6 +10022,13 @@
                 "maxItems": 1,
                 "minItems": 1,
                 "type": "array"
+              },
+              "scoreThreshold": {
+                "default": 0.5,
+                "description": "Only detections with a higher score are returned.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
               }
             },
             "required": [
@@ -10455,26 +10041,11 @@
               "rf_detr/image.detect"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "scoreThreshold": {
-                "default": 0.5,
-                "description": "Only detections with a higher score are returned.",
-                "maximum": 1,
-                "minimum": 0,
-                "type": "number"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -10522,30 +10093,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "videos": {
-                "description": "Objects of the 80 COCO classes are followed.",
-                "items": {
-                  "$ref": "#/components/schemas/VideoInput"
-                },
-                "maxItems": 1,
-                "minItems": 1,
-                "type": "array"
-              }
-            },
-            "required": [
-              "videos"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "rf_detr/video.track"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "cuts": {
                 "default": [],
                 "description": "The 0-based frames that start a new shot. No object is followed across one.",
@@ -10568,16 +10115,32 @@
                 "maximum": 0.9,
                 "minimum": 0.1,
                 "type": "number"
+              },
+              "videos": {
+                "description": "Objects of the 80 COCO classes are followed.",
+                "items": {
+                  "$ref": "#/components/schemas/VideoInput"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
               }
             },
-            "required": [],
+            "required": [
+              "videos"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "rf_detr/video.track"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -10692,6 +10255,15 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
+              "cuts": {
+                "default": [],
+                "description": "The 0-based frames that start a new shot. The frame before one is repeated; at a cut not listed, one frame blends both shots.",
+                "items": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
               "videos": {
                 "description": "The frame rate, at most 120, is doubled.",
                 "items": {
@@ -10712,28 +10284,11 @@
               "rife/video.interpolate"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "cuts": {
-                "default": [],
-                "description": "The 0-based frames that start a new shot. The frame before one is repeated; at a cut not listed, one frame blends both shots.",
-                "items": {
-                  "minimum": 1,
-                  "type": "integer"
-                },
-                "type": "array"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-format-outputs": [
@@ -10827,29 +10382,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "images": {
-                "items": {
-                  "$ref": "#/components/schemas/MediaRef"
-                },
-                "maxItems": 1,
-                "minItems": 1,
-                "type": "array"
-              }
-            },
-            "required": [
-              "images"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "rtmw/image.pose"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "boxes": {
                 "description": "The regions [x0, x1) × [y0, y1) of the people, one each. Omitted, the whole image is one person.",
                 "items": {
@@ -10871,6 +10403,14 @@
                 "default": true,
                 "type": "boolean"
               },
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              },
               "scoreThreshold": {
                 "default": 0.3,
                 "description": "Only keypoints with a higher score are drawn. `poses` has all.",
@@ -10879,14 +10419,21 @@
                 "type": "number"
               }
             },
-            "required": [],
+            "required": [
+              "images"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "rtmw/image.pose"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -10937,29 +10484,6 @@
           },
           "inputs": {
             "additionalProperties": false,
-            "properties": {
-              "images": {
-                "items": {
-                  "$ref": "#/components/schemas/MediaRef"
-                },
-                "maxItems": 1,
-                "minItems": 1,
-                "type": "array"
-              }
-            },
-            "required": [
-              "images"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "sam2_1/image.segment"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
             "anyOf": [
               {
                 "required": [
@@ -10977,6 +10501,14 @@
                 "$ref": "#/components/schemas/Box",
                 "description": "The region [x0, x1) × [y0, y1) in the image. Omitted, `points` alone select the subject."
               },
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              },
               "points": {
                 "description": "Pixels in the image. Omitted, `box` alone selects the subject.",
                 "items": {
@@ -10987,14 +10519,21 @@
                 "type": "array"
               }
             },
-            "required": [],
+            "required": [
+              "images"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "sam2_1/image.segment"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -11091,30 +10630,6 @@
           },
           "inputs": {
             "additionalProperties": false,
-            "properties": {
-              "videos": {
-                "description": "One subject is followed. Each output frame is its mask, white on black, and black where it is not visible. `images` keeps the two values exact; `video` is lossy.",
-                "items": {
-                  "$ref": "#/components/schemas/VideoInput"
-                },
-                "maxItems": 1,
-                "minItems": 1,
-                "type": "array"
-              }
-            },
-            "required": [
-              "videos"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "sam2_1/video.segment"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
             "anyOf": [
               {
                 "required": [
@@ -11140,16 +10655,32 @@
                 "maxItems": 256,
                 "minItems": 1,
                 "type": "array"
+              },
+              "videos": {
+                "description": "One subject is followed. Each output frame is its mask, white on black, and black where it is not visible. `images` keeps the two values exact; `video` is lossy.",
+                "items": {
+                  "$ref": "#/components/schemas/VideoInput"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
               }
             },
-            "required": [],
+            "required": [
+              "videos"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "sam2_1/video.segment"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-format-outputs": [
@@ -11245,6 +10776,13 @@
                 "description": "The objects to find, as one English noun phrase of up to 30 CLIP tokens.",
                 "pattern": "\\S",
                 "type": "string"
+              },
+              "scoreThreshold": {
+                "default": 0.5,
+                "description": "Only detections with a higher score are returned, up to 200, with their masks in the same order.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
               }
             },
             "required": [
@@ -11258,26 +10796,11 @@
               "sam3_1/image.segment"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "scoreThreshold": {
-                "default": 0.5,
-                "description": "Only detections with a higher score are returned, up to 200, with their masks in the same order.",
-                "maximum": 1,
-                "minimum": 0,
-                "type": "number"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -11379,10 +10902,31 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
+              "memoryHistory": {
+                "default": 7,
+                "description": "Recent frames whose masks guide the tracking, at most pointerHistory.",
+                "maximum": 7,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "pointerHistory": {
+                "default": 16,
+                "description": "Recent frames whose object features guide the tracking.",
+                "maximum": 16,
+                "minimum": 1,
+                "type": "integer"
+              },
               "prompt": {
                 "description": "The objects to follow, as one English noun phrase of up to 30 CLIP tokens. It is their `label`.",
                 "pattern": "\\S",
                 "type": "string"
+              },
+              "scoreThreshold": {
+                "default": 0.4,
+                "description": "Only detections with a higher score are followed. A new object also needs a score of at least 0.65.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
               },
               "videos": {
                 "description": "Up to 32 objects are followed at a time, in a video of up to 2147483648 pixels in all its frames: about 1035 at 1920x1080. Only an object found in three consecutive frames is returned, so none is in a shorter video. `images` and `image` hold the `id` of the object in `tracks` at every pixel, and 0 where there is none, for up to 255 objects in all; `video` is white where there is an object and black elsewhere. The `score` of an object is the same in every frame.",
@@ -11405,40 +10949,11 @@
               "sam3_1/video.segment"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "memoryHistory": {
-                "default": 7,
-                "description": "Recent frames whose masks guide the tracking, at most pointerHistory.",
-                "maximum": 7,
-                "minimum": 1,
-                "type": "integer"
-              },
-              "pointerHistory": {
-                "default": 16,
-                "description": "Recent frames whose object features guide the tracking.",
-                "maximum": 16,
-                "minimum": 1,
-                "type": "integer"
-              },
-              "scoreThreshold": {
-                "default": 0.4,
-                "description": "Only detections with a higher score are followed. A new object also needs a score of at least 0.65.",
-                "maximum": 1,
-                "minimum": 0,
-                "type": "number"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-format-outputs": [
@@ -11550,6 +11065,13 @@
                 "description": "The objects to find, as one English noun phrase of up to 30 CLIP tokens.",
                 "pattern": "\\S",
                 "type": "string"
+              },
+              "scoreThreshold": {
+                "default": 0.5,
+                "description": "Only detections with a higher score are returned, up to 200, with their masks in the same order.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
               }
             },
             "required": [
@@ -11563,26 +11085,11 @@
               "sam3/image.segment"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "scoreThreshold": {
-                "default": 0.5,
-                "description": "Only detections with a higher score are returned, up to 200, with their masks in the same order.",
-                "maximum": 1,
-                "minimum": 0,
-                "type": "number"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -11633,29 +11140,6 @@
           },
           "inputs": {
             "additionalProperties": false,
-            "properties": {
-              "images": {
-                "items": {
-                  "$ref": "#/components/schemas/MediaRef"
-                },
-                "maxItems": 1,
-                "minItems": 1,
-                "type": "array"
-              }
-            },
-            "required": [
-              "images"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "sam/image.segment"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
             "anyOf": [
               {
                 "required": [
@@ -11673,6 +11157,14 @@
                 "$ref": "#/components/schemas/Box",
                 "description": "The region [x0, x1) × [y0, y1) in the image. Omitted, `points` alone select the subject."
               },
+              "images": {
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              },
               "points": {
                 "description": "Pixels in the image. Omitted, `box` alone selects the subject.",
                 "items": {
@@ -11683,14 +11175,21 @@
                 "type": "array"
               }
             },
-            "required": [],
+            "required": [
+              "images"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "sam/image.segment"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -11813,6 +11312,25 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
+              "resolution": {
+                "default": 1080,
+                "maximum": 8192,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "seed": {
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "temporalChunkSize": {
+                "default": 5,
+                "description": "Must be 4n + 1.",
+                "maximum": 2147483641,
+                "minimum": 1,
+                "type": "integer"
+              },
               "videos": {
                 "items": {
                   "$ref": "#/components/schemas/VideoInput"
@@ -11832,38 +11350,11 @@
               "seedvr2/video.upscale"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "resolution": {
-                "default": 1080,
-                "maximum": 8192,
-                "minimum": 1,
-                "type": "integer"
-              },
-              "seed": {
-                "format": "int64",
-                "maximum": 9007199254740991,
-                "minimum": 0,
-                "type": "integer"
-              },
-              "temporalChunkSize": {
-                "default": 5,
-                "description": "Must be 4n + 1.",
-                "maximum": 2147483641,
-                "minimum": 1,
-                "type": "integer"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-format-outputs": [
@@ -13352,18 +12843,11 @@
               "sidon/audio.enhance"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -13430,18 +12914,11 @@
               "siglip2/image.embed"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -13505,18 +12982,11 @@
               "siglip2/text.embed"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [],
@@ -13563,31 +13033,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "negativePrompt": {
-                "default": "",
-                "description": "Must not contain `|`.",
-                "type": "string"
-              },
-              "prompt": {
-                "description": "Must not contain `|`.",
-                "pattern": "\\S",
-                "type": "string"
-              }
-            },
-            "required": [
-              "prompt"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "stable_audio/audio.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "apgScale": {
                 "default": 1,
                 "description": "Has no effect at a cfgScale of 1.",
@@ -13603,6 +13048,16 @@
                 "default": 150,
                 "minimum": 0.01,
                 "type": "number"
+              },
+              "negativePrompt": {
+                "default": "",
+                "description": "Must not contain `|`.",
+                "type": "string"
+              },
+              "prompt": {
+                "description": "Must not contain `|`.",
+                "pattern": "\\S",
+                "type": "string"
               },
               "sampler": {
                 "default": "pingpong",
@@ -13625,14 +13080,21 @@
                 "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "prompt"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "stable_audio/audio.generate"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [],
@@ -13970,6 +13432,13 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
+              "scoreThreshold": {
+                "default": 0.5,
+                "description": "A frame with a higher score is part of a transition between two shots.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
               "videos": {
                 "items": {
                   "$ref": "#/components/schemas/VideoInput"
@@ -13989,26 +13458,11 @@
               "transnet2/video.shots"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "scoreThreshold": {
-                "default": 0.5,
-                "description": "A frame with a higher score is part of a transition between two shots.",
-                "maximum": 1,
-                "minimum": 0,
-                "type": "number"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -14156,6 +13610,14 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
+              "inputSize": {
+                "default": 518,
+                "description": "The short side the frames are resized to for the model, reduced for a video wider or taller than 16:9.",
+                "maximum": 518,
+                "minimum": 14,
+                "multipleOf": 14,
+                "type": "integer"
+              },
               "videos": {
                 "description": "One shot, of up to 1227133513 pixels in all its frames: about 590 at 1920x1080. `raster` holds the distance of every frame in meters along the camera's axis, larger where farther. The other formats are gray, from black at the smallest value in the video to white at the largest, so white is farthest.",
                 "items": {
@@ -14176,27 +13638,11 @@
               "video_depth_anything:metric/video.geometry"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "inputSize": {
-                "default": 518,
-                "description": "The short side the frames are resized to for the model, reduced for a video wider or taller than 16:9.",
-                "maximum": 518,
-                "minimum": 14,
-                "multipleOf": 14,
-                "type": "integer"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-format-outputs": [
@@ -14356,6 +13802,14 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
+              "inputSize": {
+                "default": 518,
+                "description": "The short side the frames are resized to for the model, reduced for a video wider or taller than 16:9.",
+                "maximum": 518,
+                "minimum": 14,
+                "multipleOf": 14,
+                "type": "integer"
+              },
               "videos": {
                 "description": "One shot, of up to 1227133513 pixels in all its frames: about 590 at 1920x1080. `raster` holds the relative inverse depth of every frame, larger where nearer, on a scale of its own in every video. The other formats are gray, from black at the smallest value in the video to white at the largest, so white is nearest.",
                 "items": {
@@ -14376,27 +13830,11 @@
               "video_depth_anything/video.geometry"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "inputSize": {
-                "default": 518,
-                "description": "The short side the frames are resized to for the model, reduced for a video wider or taller than 16:9.",
-                "maximum": 518,
-                "minimum": 14,
-                "multipleOf": 14,
-                "type": "integer"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-format-outputs": [
@@ -14614,18 +14052,11 @@
               "videomae/video.classify"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -14689,18 +14120,11 @@
               "videoprism/text.embed"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [],
@@ -14766,18 +14190,11 @@
               "videoprism/video.embed"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -14833,6 +14250,14 @@
                 "minItems": 1,
                 "type": "array"
               },
+              "inputSize": {
+                "default": 1024,
+                "description": "The edge of the square the image is resized to for the model.",
+                "maximum": 1024,
+                "minimum": 512,
+                "multipleOf": 512,
+                "type": "integer"
+              },
               "masks": {
                 "description": "A grayscale trimap at the size of `images`: 0 for background, 128 for unknown and 255 for foreground. Only unknown pixels receive predicted alpha. With `trimapRadius`, a binary mask of 0 and 255.",
                 "items": {
@@ -14841,6 +14266,12 @@
                 "maxItems": 1,
                 "minItems": 1,
                 "type": "array"
+              },
+              "trimapRadius": {
+                "description": "Turns the binary mask into a trimap: a pixel whose square neighborhood of this radius is all 255 is foreground, all 0 is background, and mixed is unknown. Omitted, `masks` is the trimap.",
+                "maximum": 16384,
+                "minimum": 1,
+                "type": "integer"
               }
             },
             "required": [
@@ -14854,33 +14285,11 @@
               "vitmatte/image.matte"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "inputSize": {
-                "default": 1024,
-                "description": "The edge of the square the image is resized to for the model.",
-                "maximum": 1024,
-                "minimum": 512,
-                "multipleOf": 512,
-                "type": "integer"
-              },
-              "trimapRadius": {
-                "description": "Turns the binary mask into a trimap: a pixel whose square neighborhood of this radius is all 255 is foreground, all 0 is background, and mixed is unknown. Omitted, `masks` is the trimap.",
-                "maximum": 16384,
-                "minimum": 1,
-                "type": "integer"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -14954,18 +14363,11 @@
               "voice_isolator/audio.enhance"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {},
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -15031,9 +14433,20 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
+              "cfgScale": {
+                "default": 2,
+                "minimum": 0,
+                "type": "number"
+              },
               "instruct": {
-                "description": "Natural-language description of the voice.",
+                "description": "Natural-language description of the voice. Omitted, the voice comes from the references, or is the model's choice without them.",
                 "type": "string"
+              },
+              "maxTokens": {
+                "default": 4096,
+                "maximum": 8192,
+                "minimum": 2,
+                "type": "integer"
               },
               "prompt": {
                 "pattern": "\\S",
@@ -15047,32 +14460,6 @@
                 },
                 "maxItems": 1,
                 "type": "array"
-              }
-            },
-            "required": [
-              "prompt"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "voxcpm2/audio.speech"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "cfgScale": {
-                "default": 2,
-                "minimum": 0,
-                "type": "number"
-              },
-              "maxTokens": {
-                "default": 4096,
-                "maximum": 8192,
-                "minimum": 2,
-                "type": "integer"
               },
               "seed": {
                 "format": "int64",
@@ -15087,14 +14474,21 @@
                 "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "prompt"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "voxcpm2/audio.speech"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -15183,28 +14577,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "lyrics": {
-                "type": "string"
-              },
-              "prompt": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "lyrics",
-              "prompt"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "yue2/audio.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "abcRepetitionPenalty": {
                 "description": "Omitted uses the value in components.generationConfig.",
                 "maximum": 100,
@@ -15241,6 +14613,9 @@
                 "minimum": 0,
                 "type": "number"
               },
+              "lyrics": {
+                "type": "string"
+              },
               "lyricsCfgScale": {
                 "description": "Guidance of the lyrics apart from the style. Omitted uses cfgScale.",
                 "maximum": 20,
@@ -15259,6 +14634,9 @@
                   "full",
                   "melody"
                 ],
+                "type": "string"
+              },
+              "prompt": {
                 "type": "string"
               },
               "seed": {
@@ -15298,14 +14676,22 @@
                 "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "lyrics",
+              "prompt"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "yue2/audio.generate"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [],
@@ -15358,6 +14744,13 @@
                 "maxItems": 1,
                 "minItems": 1,
                 "type": "array"
+              },
+              "scoreThreshold": {
+                "default": 0.9,
+                "description": "Faces with a lower score are left out. A lower threshold also finds small and partly hidden faces.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
               }
             },
             "required": [
@@ -15370,26 +14763,11 @@
               "yunet/image.detect"
             ],
             "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
-              "scoreThreshold": {
-                "default": 0.9,
-                "description": "Faces with a lower score are left out. A lower threshold also finds small and partly hidden faces.",
-                "maximum": 1,
-                "minimum": 0,
-                "type": "number"
-              }
-            },
-            "required": [],
-            "type": "object"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -15453,38 +14831,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "height": {
-                "maximum": 4096,
-                "minimum": 256,
-                "multipleOf": 16,
-                "type": "integer"
-              },
-              "prompt": {
-                "type": "string"
-              },
-              "width": {
-                "maximum": 4096,
-                "minimum": 256,
-                "multipleOf": 16,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "height",
-              "prompt",
-              "width"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "z_image/image.generate"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "cfgScale": {
                 "default": 1,
                 "maximum": 1000,
@@ -15496,6 +14842,15 @@
                 "maximum": 1,
                 "minimum": 0,
                 "type": "number"
+              },
+              "height": {
+                "maximum": 4096,
+                "minimum": 256,
+                "multipleOf": 16,
+                "type": "integer"
+              },
+              "prompt": {
+                "type": "string"
               },
               "sampler": {
                 "default": "res_multistep",
@@ -15559,16 +14914,31 @@
                 "maximum": 10000,
                 "minimum": 1,
                 "type": "integer"
+              },
+              "width": {
+                "maximum": 4096,
+                "minimum": 256,
+                "multipleOf": 16,
+                "type": "integer"
               }
             },
-            "required": [],
+            "required": [
+              "height",
+              "prompt",
+              "width"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "z_image/image.generate"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [],
@@ -15631,41 +15001,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "prompt": {
-                "type": "string"
-              },
-              "references": {
-                "description": "The voice, without `text`.",
-                "items": {
-                  "$ref": "#/components/schemas/VoiceReference"
-                },
-                "maxItems": 1,
-                "minItems": 1,
-                "not": {
-                  "contains": {
-                    "required": [
-                      "text"
-                    ]
-                  }
-                },
-                "type": "array"
-              }
-            },
-            "required": [
-              "prompt",
-              "references"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "zonos2/audio.speech"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "accurateMode": {
                 "default": true,
                 "type": "boolean"
@@ -15686,6 +15021,25 @@
                 "maximum": 1,
                 "minimum": 0,
                 "type": "number"
+              },
+              "prompt": {
+                "type": "string"
+              },
+              "references": {
+                "description": "The voice, without `text`.",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceReference"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "not": {
+                  "contains": {
+                    "required": [
+                      "text"
+                    ]
+                  }
+                },
+                "type": "array"
               },
               "repetitionCodebooks": {
                 "default": 8,
@@ -15738,14 +15092,22 @@
                 "type": "number"
               }
             },
-            "required": [],
+            "required": [
+              "prompt",
+              "references"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "zonos2/audio.speech"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [
@@ -15810,41 +15172,6 @@
           "inputs": {
             "additionalProperties": false,
             "properties": {
-              "prompt": {
-                "pattern": "\\S",
-                "type": "string"
-              },
-              "references": {
-                "default": [],
-                "description": "The voice, without `text`.",
-                "items": {
-                  "$ref": "#/components/schemas/VoiceReference"
-                },
-                "maxItems": 1,
-                "not": {
-                  "contains": {
-                    "required": [
-                      "text"
-                    ]
-                  }
-                },
-                "type": "array"
-              }
-            },
-            "required": [
-              "prompt"
-            ],
-            "type": "object"
-          },
-          "kind": {
-            "enum": [
-              "zonos3/audio.speech"
-            ],
-            "type": "string"
-          },
-          "params": {
-            "additionalProperties": false,
-            "properties": {
               "cfgScale": {
                 "default": 1,
                 "minimum": 0,
@@ -15890,6 +15217,26 @@
                 "maximum": 1,
                 "minimum": 0,
                 "type": "number"
+              },
+              "prompt": {
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "references": {
+                "default": [],
+                "description": "The voice, without `text`.",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceReference"
+                },
+                "maxItems": 1,
+                "not": {
+                  "contains": {
+                    "required": [
+                      "text"
+                    ]
+                  }
+                },
+                "type": "array"
               },
               "repetitionCodebooks": {
                 "default": 6,
@@ -15943,14 +15290,21 @@
                 "type": "number"
               }
             },
-            "required": [],
+            "required": [
+              "prompt"
+            ],
             "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "zonos3/audio.speech"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "kind",
-          "inputs",
-          "params"
+          "inputs"
         ],
         "type": "object",
         "x-media-inputs": [

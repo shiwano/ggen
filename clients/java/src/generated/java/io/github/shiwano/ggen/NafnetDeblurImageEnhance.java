@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code nafnet:deblur/image.enhance}. */
 public final class NafnetDeblurImageEnhance extends GGenRequest<NafnetDeblurImageEnhance.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenImageFormats formats;
   private Components components;
 
@@ -23,17 +22,6 @@ public final class NafnetDeblurImageEnhance extends GGenRequest<NafnetDeblurImag
   /** Sets the inputs. */
   public NafnetDeblurImageEnhance inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public NafnetDeblurImageEnhance params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -71,7 +59,7 @@ public final class NafnetDeblurImageEnhance extends GGenRequest<NafnetDeblurImag
         Json.convert(result.request(), NafnetDeblurImageEnhance.class));
   }
 
-  /** The inputs of {@code nafnet:deblur/image.enhance}. */
+  /** The inputs of {@code nafnet:deblur/image.enhance}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> images;
 
@@ -100,13 +88,6 @@ public final class NafnetDeblurImageEnhance extends GGenRequest<NafnetDeblurImag
       this.images = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code nafnet:deblur/image.enhance}; null takes the default. */
-  public static final class Params {
-
-    /** No values. */
-    public Params() {}
   }
 
   /** The components of {@code nafnet:deblur/image.enhance}; null takes the default. */

@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code sidon/audio.enhance}. */
 public final class SidonAudioEnhance extends GGenRequest<SidonAudioEnhance.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenAudioFormats formats;
   private Components components;
 
@@ -23,17 +22,6 @@ public final class SidonAudioEnhance extends GGenRequest<SidonAudioEnhance.Resul
   /** Sets the inputs. */
   public SidonAudioEnhance inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public SidonAudioEnhance params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -71,7 +59,7 @@ public final class SidonAudioEnhance extends GGenRequest<SidonAudioEnhance.Resul
         Json.convert(result.request(), SidonAudioEnhance.class));
   }
 
-  /** The inputs of {@code sidon/audio.enhance}. */
+  /** The inputs of {@code sidon/audio.enhance}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> audios;
 
@@ -100,13 +88,6 @@ public final class SidonAudioEnhance extends GGenRequest<SidonAudioEnhance.Resul
       this.audios = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code sidon/audio.enhance}; null takes the default. */
-  public static final class Params {
-
-    /** No values. */
-    public Params() {}
   }
 
   /** The components of {@code sidon/audio.enhance}; null takes the default. */

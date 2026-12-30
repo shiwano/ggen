@@ -119,7 +119,6 @@ class ConformanceTest {
           ggen.submit(
               new GGenRawRequest(c.get("kind").asText())
                   .inputs((Map<String, Object>) resolveMedia(c.get("inputs")))
-                  .params(map(c.get("params")))
                   .formats(map(c.get("formats"))),
               options);
     }

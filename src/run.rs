@@ -6,8 +6,6 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const GROUPS: [&str; 2] = ["inputs", "params"];
-
 fn operation(kind: &str) -> &'static Value {
     ggen::operations::lookup(kind).unwrap()
 }
@@ -74,10 +72,8 @@ pub fn named_kind(command: &Command, args: &[String]) -> Option<&'static str> {
 pub fn with_kind_args(mut command: Command, kind: &str) -> Command {
     let operation = operation(kind);
     command = command.about(operation["description"].as_str().unwrap());
-    for group in GROUPS {
-        for (key, definition) in fields(operation, group) {
-            command = command.arg(arg(group, key, definition));
-        }
+    for (key, definition) in fields(operation, "inputs") {
+        command = command.arg(arg(key, definition));
     }
     for (key, definition) in fields(operation, "components") {
         let mut file = Arg::new(format!("components.{key}"))
@@ -108,15 +104,10 @@ pub fn with_kind_args(mut command: Command, kind: &str) -> Command {
     command
 }
 
-fn arg(group: &str, key: &str, definition: &'static Value) -> Arg {
-    let heading = if group == "inputs" {
-        "Inputs"
-    } else {
-        "Params"
-    };
-    let arg = Arg::new(format!("{group}.{key}"))
+fn arg(key: &str, definition: &'static Value) -> Arg {
+    let arg = Arg::new(format!("inputs.{key}"))
         .long(flag(key))
-        .help_heading(heading);
+        .help_heading("Inputs");
     let mut help = definition["description"]
         .as_str()
         .unwrap_or_default()
@@ -252,7 +243,7 @@ fn reference(value: &str) -> Value {
     }
 }
 
-/// The request body: `base` with `kind` set and the flags' inputs and params over its own.
+/// The request body: `base` with `kind` set and the flags' inputs over its own.
 pub fn request(
     kind: &str,
     matches: &ArgMatches,
@@ -266,59 +257,57 @@ pub fn request(
         .as_object_mut()
         .ok_or("--request: expected a JSON object")?;
     body.insert("kind".into(), json!(kind));
-    for group in GROUPS {
-        let given = body
-            .entry(group)
-            .or_insert_with(|| json!({}))
-            .as_object_mut()
-            .ok_or_else(|| format!("--request: {group}: expected an object"))?;
-        for (key, definition) in fields(operation, group) {
-            let id = format!("{group}.{key}");
-            let value = match definition["type"].as_str().unwrap() {
-                "integer" => matches.get_one::<i64>(&id).map(|n| json!(n)),
-                "number" => matches.get_one::<f64>(&id).map(|n| json!(n)),
-                "boolean" => matches.get_one::<bool>(&id).map(|b| json!(b)),
-                "string" => matches.get_one::<String>(&id).map(|s| json!(s)),
-                "guideImage[]" | "guideAudio[]" => matches
-                    .get_many::<String>(&id)
-                    .map(|values| values.map(|v| guide(&flag(key), v)).collect())
-                    .transpose()?
-                    .map(Value::Array),
-                "take[]" => matches
-                    .get_many::<String>(&id)
-                    .map(|values| values.map(|v| take(&flag(key), v)).collect())
-                    .transpose()?
-                    .map(Value::Array),
-                "reference[]" if definition["text"] != false => matches
-                    .get_many::<String>(&id)
-                    .map(|values| values.map(|v| reference(v)).collect()),
-                "integer[]" => matches
-                    .get_many::<i64>(&id)
-                    .map(|values| values.map(|n| json!(n)).collect()),
-                "point[]" => matches
-                    .get_many::<String>(&id)
-                    .map(|values| values.map(|v| point(&flag(key), v)).collect())
-                    .transpose()?
-                    .map(Value::Array),
-                "box" => matches
-                    .get_one::<String>(&id)
-                    .map(|v| region(&flag(key), v))
-                    .transpose()?,
-                "box[]" => matches
-                    .get_many::<String>(&id)
-                    .map(|values| values.map(|v| region(&flag(key), v)).collect())
-                    .transpose()?
-                    .map(Value::Array),
-                "reference[]" => matches
-                    .get_many::<String>(&id)
-                    .map(|paths| paths.map(|path| json!({"audio": {"path": path}})).collect()),
-                _ => matches
-                    .get_many::<String>(&id)
-                    .map(|paths| paths.map(|path| json!({"path": path})).collect()),
-            };
-            if let Some(value) = value {
-                given.insert(key.into(), value);
-            }
+    let given = body
+        .entry("inputs")
+        .or_insert_with(|| json!({}))
+        .as_object_mut()
+        .ok_or("--request: inputs: expected an object")?;
+    for (key, definition) in fields(operation, "inputs") {
+        let id = format!("inputs.{key}");
+        let value = match definition["type"].as_str().unwrap() {
+            "integer" => matches.get_one::<i64>(&id).map(|n| json!(n)),
+            "number" => matches.get_one::<f64>(&id).map(|n| json!(n)),
+            "boolean" => matches.get_one::<bool>(&id).map(|b| json!(b)),
+            "string" => matches.get_one::<String>(&id).map(|s| json!(s)),
+            "guideImage[]" | "guideAudio[]" => matches
+                .get_many::<String>(&id)
+                .map(|values| values.map(|v| guide(&flag(key), v)).collect())
+                .transpose()?
+                .map(Value::Array),
+            "take[]" => matches
+                .get_many::<String>(&id)
+                .map(|values| values.map(|v| take(&flag(key), v)).collect())
+                .transpose()?
+                .map(Value::Array),
+            "reference[]" if definition["text"] != false => matches
+                .get_many::<String>(&id)
+                .map(|values| values.map(|v| reference(v)).collect()),
+            "integer[]" => matches
+                .get_many::<i64>(&id)
+                .map(|values| values.map(|n| json!(n)).collect()),
+            "point[]" => matches
+                .get_many::<String>(&id)
+                .map(|values| values.map(|v| point(&flag(key), v)).collect())
+                .transpose()?
+                .map(Value::Array),
+            "box" => matches
+                .get_one::<String>(&id)
+                .map(|v| region(&flag(key), v))
+                .transpose()?,
+            "box[]" => matches
+                .get_many::<String>(&id)
+                .map(|values| values.map(|v| region(&flag(key), v)).collect())
+                .transpose()?
+                .map(Value::Array),
+            "reference[]" => matches
+                .get_many::<String>(&id)
+                .map(|paths| paths.map(|path| json!({"audio": {"path": path}})).collect()),
+            _ => matches
+                .get_many::<String>(&id)
+                .map(|paths| paths.map(|path| json!({"path": path})).collect()),
+        };
+        if let Some(value) = value {
+            given.insert(key.into(), value);
         }
     }
     let given = body
@@ -575,7 +564,7 @@ fn every_kind_takes_its_inputs_and_params_as_flags() {
         .unwrap();
     let matches = matches.subcommand_matches("run").unwrap();
     let request = request(kind, matches, None, &[], None).unwrap();
-    assert_eq!(request["params"]["cfgScale"], -1.0);
+    assert_eq!(request["inputs"]["cfgScale"], -1.0);
     assert_eq!(flag("negativePrompt"), "negative-prompt");
 }
 
@@ -635,7 +624,7 @@ fn boxes_repeat_their_flag() {
         )
     };
     assert_eq!(
-        request(["0,1,2,3", "4,5,6,7"]).unwrap()["params"]["boxes"],
+        request(["0,1,2,3", "4,5,6,7"]).unwrap()["inputs"]["boxes"],
         json!([
             {"x0": 0, "y0": 1, "x1": 2, "y1": 3},
             {"x0": 4, "y0": 5, "x1": 6, "y1": 7},

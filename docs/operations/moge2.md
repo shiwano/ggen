@@ -36,14 +36,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description |
-| -------- | --------- | -------- | ------- | ----------- | ----------- |
-| `images` | `image[]` | yes      |         | 1 items     |             |
-
-### Params
-
 | Name     | Type      | Required | Default | Constraints | Description                                                       |
 | -------- | --------- | -------- | ------- | ----------- | ----------------------------------------------------------------- |
+| `images` | `image[]` | yes      |         | 1 items     |                                                                   |
 | `tokens` | `integer` |          | `1200`  | 1–3600      | The ViT tokens the image is resized to, keeping its aspect ratio. |
 
 ### Outputs

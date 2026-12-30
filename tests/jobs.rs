@@ -56,7 +56,7 @@ fn retries_and_outputs_follow_job_lifetime() {
     std::fs::write(dir.path().join("weights"), []).unwrap();
     let c = json!({"file":"weights"});
     let mut request = json!({"kind":"krea2/image.generate","components":{"diffusionModel":c,"llm":c,"vae":c},
-        "inputs":{"width":256,"height":256,"prompt":"a cat"},"params":{"seed":1}});
+        "inputs":{"width":256,"height":256,"prompt":"a cat","seed":1}});
     let (jobs, t) = Jobs::with_loader(vec![dir.path().into()], "cpu".into(), load);
     for id in [".", ".."] {
         assert_eq!(
@@ -73,7 +73,7 @@ fn retries_and_outputs_follow_job_lifetime() {
     }
     assert_response("Job", &job);
     assert_eq!(job["kind"], "krea2/image.generate");
-    assert_eq!(job["request"]["params"]["steps"], 8);
+    assert_eq!(job["request"]["inputs"]["steps"], 8);
     assert_eq!(job["request"]["components"]["vae"], c);
     assert_eq!(job["configId"], jobs.loaded()["configId"]);
     let listed = jobs.list(None).unwrap();
@@ -88,7 +88,7 @@ fn retries_and_outputs_follow_job_lifetime() {
         Some("status")
     );
     assert!(!jobs.submit("a", request.clone()).unwrap().created);
-    request["params"]["seed"] = json!(2);
+    request["inputs"]["seed"] = json!(2);
     let conflict = jobs.submit("a", request).unwrap_err();
     assert_eq!(conflict.code, Code::JobConflict);
     assert_response("Error", &conflict.to_json());
@@ -110,7 +110,7 @@ impl Session for CancelSession {
         request: &Value,
         progress: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
-        if request["params"]["seed"] == 1 {
+        if request["inputs"]["seed"] == 1 {
             while progress("sample", 0, 1) {
                 std::thread::sleep(std::time::Duration::from_millis(1));
             }
@@ -157,7 +157,7 @@ fn delete_and_resubmit_while_cancel_unwinds() {
     let bytes = include_bytes!("models/media/reference.png").as_slice();
     uploads.put(&upload_id, "image/png", bytes).unwrap();
     let original_path = uploads.path(&upload_id).unwrap();
-    request["params"]["seed"] = json!(1);
+    request["inputs"]["seed"] = json!(1);
     let (jobs, t) = Jobs::with_loader(vec![dir.path().into()], "cpu".into(), cancel_loader);
     let mut info = jobs
         .submit_with_uploads("id", request.clone(), Some(&uploads))
@@ -183,7 +183,7 @@ fn delete_and_resubmit_while_cancel_unwinds() {
     assert_ne!(original_path, new_path);
     assert_response("Job", &jobs.cancel("id").unwrap());
     jobs.delete("id").unwrap();
-    request["params"]["seed"] = json!(2);
+    request["inputs"]["seed"] = json!(2);
     let mut info = jobs
         .submit_with_uploads("id", request, Some(&uploads))
         .unwrap()
@@ -214,7 +214,7 @@ fn resident_configuration_runs_before_older_jobs() {
             request: &Value,
             progress: &mut dyn FnMut(&str, i64, i64) -> bool,
         ) -> Result<Vec<Artifact>, Error> {
-            if request["params"]["seed"] == 1 {
+            if request["inputs"]["seed"] == 1 {
                 while progress("sample", 0, 1) {
                     std::thread::sleep(std::time::Duration::from_millis(1));
                 }
@@ -232,7 +232,7 @@ fn resident_configuration_runs_before_older_jobs() {
     let make = |file: &str, seed: u64| {
         let c = json!({"file":file});
         json!({"kind":"krea2/image.generate","components":{"diffusionModel":c,"llm":c,"vae":c},
-            "inputs":{"width":256,"height":256,"prompt":"a"},"params":{"seed":seed}})
+            "inputs":{"width":256,"height":256,"prompt":"a","seed":seed}})
     };
     let wait = |id: &str, status: &str| {
         let mut job = jobs.get(id, None, 0).unwrap();
@@ -265,7 +265,7 @@ fn valid_model_precedes_a_broken_symlink() {
     let c = json!({"file":"weights"});
     let request = json!({"kind":"krea2/image.generate",
         "components":{"diffusionModel":c,"llm":c,"vae":c},
-        "inputs":{"width":256,"height":256,"prompt":"test"},"params":{"seed":1}});
+        "inputs":{"width":256,"height":256,"prompt":"test","seed":1}});
     let (jobs, worker) = Jobs::with_loader(
         vec![first.path().into(), second.path().into()],
         "cpu".into(),
@@ -287,7 +287,7 @@ impl Session for RepeatSession {
         request: &Value,
         progress: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
-        for _ in 0..request["params"]["seed"].as_u64().unwrap() {
+        for _ in 0..request["inputs"]["seed"].as_u64().unwrap() {
             progress("sample", 0, 1);
         }
         Ok(Vec::new())
@@ -304,7 +304,7 @@ fn unchanged_progress_keeps_the_revision() {
             Ok(Box::new(RepeatSession))
         });
         let request = json!({"kind":"krea2/image.generate","components":{"diffusionModel":c,"llm":c,"vae":c},
-            "inputs":{"width":256,"height":256,"prompt":"a cat"},"params":{"seed":repeats}});
+            "inputs":{"width":256,"height":256,"prompt":"a cat","seed":repeats}});
         jobs.submit("a", request).unwrap();
         let mut job = jobs.get("a", None, 0).unwrap();
         while job["status"] != "succeeded" {
@@ -327,7 +327,7 @@ impl Session for LoggingSession {
     ) -> Result<Vec<Artifact>, Error> {
         ggen::joblog::write(Level::Info, "first\nsec");
         ggen::joblog::write(Level::Warn, "third");
-        if request["params"]["seed"] == 2 {
+        if request["inputs"]["seed"] == 2 {
             return Err(Error::internal("broken"));
         }
         Ok(vec![image(b"output")])
@@ -344,7 +344,7 @@ fn log_records_count_toward_the_revision() {
     });
     let run = |id: &str, seed: u64| {
         let request = json!({"kind":"krea2/image.generate","components":{"diffusionModel":c,"llm":c,"vae":c},
-            "inputs":{"width":256,"height":256,"prompt":"a cat"},"params":{"seed":seed}});
+            "inputs":{"width":256,"height":256,"prompt":"a cat","seed":seed}});
         jobs.submit(id, request).unwrap();
         let mut job = jobs.get(id, None, 0).unwrap();
         let mut counts = vec![job["logCount"].as_u64().unwrap()];
@@ -391,7 +391,7 @@ fn loras_are_resolved_and_change_the_session() {
         let request = json!({"kind":"minimax_h3:ref2va/video.generate",
             "components":{"diffusionModel":{"file":"weights","loras":[{"file":"turbo","strength":strength}]},
                 "llm":c,"vae":c,"audioVae":c},
-            "inputs":{"prompt":"a","width":320,"height":192},"params":{"seed":1},
+            "inputs":{"prompt":"a","width":320,"height":192,"seed":1},
             "formats":{"images":"png"}});
         jobs.submit(id, request).unwrap();
         let mut job = jobs.get(id, None, 0).unwrap();
@@ -434,7 +434,7 @@ fn a_variant_loads_its_own_session_and_is_reported_as_loaded() {
         let c = json!({"file":"weights"});
         let request = json!({"kind":kind,
             "components":{"diffusionModel":c,"llm":c,"vae":c,"audioVae":c},
-            "inputs":{"prompt":"a","width":320,"height":192},"params":{"seed":1},
+            "inputs":{"prompt":"a","width":320,"height":192,"seed":1},
             "formats":{"images":"png"}});
         jobs.submit(id, request).unwrap();
         let mut job = jobs.get(id, None, 0).unwrap();
@@ -505,7 +505,7 @@ fn only_a_reused_session_retries_out_of_memory() {
     let component = json!({"file":"weights"});
     let request = json!({"kind":"krea2/image.generate",
         "components":{"diffusionModel":component,"llm":component,"vae":component},
-        "inputs":{"width":256,"height":256,"prompt":"test"},"params":{"seed":1}});
+        "inputs":{"width":256,"height":256,"prompt":"test","seed":1}});
     let submit = |id| jobs.submit(id, request.clone()).unwrap();
     let next = || events.recv_timeout(Duration::from_secs(5)).unwrap();
     let load = || match next() {
@@ -642,7 +642,7 @@ fn session_reloads_when_weights_change_in_place() {
         let c = json!({"file":"weights"});
         let body = json!({"kind":"krea2/image.generate",
             "components":{"diffusionModel":model,"llm":c,"vae":c},
-            "inputs":{"width":256,"height":256,"prompt":"a cat"},"params":{"seed":1}});
+            "inputs":{"width":256,"height":256,"prompt":"a cat","seed":1}});
         let mut job = jobs.submit(id, body).unwrap().job;
         while job["status"] != "succeeded" {
             assert_ne!(job["status"], "failed", "{job}");
@@ -688,7 +688,7 @@ fn model_records_check_the_requested_sha256() {
     let request = |model: Value| {
         let c = json!({"file":"weights"});
         json!({"kind":"krea2/image.generate","components":{"diffusionModel":model,"llm":c,"vae":c},
-            "inputs":{"width":256,"height":256,"prompt":"a cat"},"params":{"seed":1}})
+            "inputs":{"width":256,"height":256,"prompt":"a cat","seed":1}})
     };
     let (jobs, worker) = Jobs::with_loader(vec![dir.path().into()], "cpu".into(), load);
     let finish = |id: &str, model: Value| {
@@ -846,17 +846,17 @@ fn omitted_seed_is_filled_at_submission_and_resubmission_returns_the_job() {
     std::fs::write(dir.path().join("weights"), []).unwrap();
     let c = json!({"file":"weights"});
     let request = json!({"kind":"krea2/image.generate","components":{"diffusionModel":c,"llm":c,"vae":c},
-        "inputs":{"width":256,"height":256,"prompt":"a cat"},"params":{}});
+        "inputs":{"width":256,"height":256,"prompt":"a cat"}});
     let (jobs, t) = Jobs::with_loader(vec![dir.path().into()], "cpu".into(), load);
     let first = jobs.submit("a", request.clone()).unwrap();
     assert!(first.created);
-    let seed = &first.job["request"]["params"]["seed"];
+    let seed = &first.job["request"]["inputs"]["seed"];
     assert!(seed.is_u64(), "{seed}");
     let again = jobs.submit("a", request.clone()).unwrap();
     assert!(!again.created);
-    assert_eq!(&again.job["request"]["params"]["seed"], seed);
+    assert_eq!(&again.job["request"]["inputs"]["seed"], seed);
     let other = jobs.submit("b", request).unwrap();
-    assert_ne!(&other.job["request"]["params"]["seed"], seed);
+    assert_ne!(&other.job["request"]["inputs"]["seed"], seed);
     jobs.stop();
     t.join().unwrap();
 }
@@ -867,7 +867,7 @@ fn finished_jobs_expire_after_the_ttl() {
     let (jobs, worker) = Jobs::fake(vec![dir.path().into()]);
     jobs.set_ttl(std::time::Duration::from_millis(300));
     let request = json!({"kind": "krea2/image.generate",
-        "inputs": {"prompt": "a", "width": 256, "height": 256}, "params": {"seed": 1, "steps": 1}});
+        "inputs": {"prompt": "a", "width": 256, "height": 256, "seed": 1, "steps": 1}});
     let submitted = jobs.submit("a", request.clone()).unwrap();
     assert_eq!(submitted.job["expiresAt"], Value::Null);
     let mut job = submitted.job;

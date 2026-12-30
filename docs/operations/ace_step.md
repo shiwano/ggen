@@ -35,14 +35,6 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name             | Type     | Required | Default | Constraints | Description                                                          |
-| ---------------- | -------- | -------- | ------- | ----------- | -------------------------------------------------------------------- |
-| `lyrics`         | `string` |          | `""`    |             |                                                                      |
-| `negativePrompt` | `string` |          | `""`    |             | Used while planning, with params.thinking and an lmCfgScale above 1. |
-| `prompt`         | `string` | yes      |         |             |                                                                      |
-
-### Params
-
 | Name                  | Type      | Required | Default     | Constraints         | Description                                                                |
 | --------------------- | --------- | -------- | ----------- | ------------------- | -------------------------------------------------------------------------- |
 | `bpm`                 | `integer` |          | `95`        | 1–600               |                                                                            |
@@ -55,6 +47,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 | `lmTemperature`       | `number`  |          | `0.85`      | 0–100               |                                                                            |
 | `lmTopK`              | `integer` |          | `0`         | 0–65536             | 0 keeps every candidate.                                                   |
 | `lmTopP`              | `number`  |          | `0.9`       | 0.01–1              |                                                                            |
+| `lyrics`              | `string`  |          | `""`        |                     |                                                                            |
+| `negativePrompt`      | `string`  |          | `""`        |                     | Used while planning, with thinking and an lmCfgScale above 1.              |
+| `prompt`              | `string`  | yes      |             |                     |                                                                            |
 | `sampler`             | `string`  |          | `"euler"`   | `"euler"`, `"heun"` |                                                                            |
 | `seed`                | `integer` |          |             | 0–4294967295        |                                                                            |
 | `shift`               | `number`  |          | `1`         | 0.01–100            |                                                                            |

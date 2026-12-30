@@ -310,7 +310,7 @@ impl References {
             let tensor = frame_tensor(&[image.as_str().unwrap()])?;
             let (sw, sh) = dimensions(&tensor);
             let (width, height) =
-                image_dimensions(request["params"]["refImageSize"] == "max", sw, sh, w * h);
+                image_dimensions(request["inputs"]["refImageSize"] == "max", sw, sh, w * h);
             let key = ReferenceKey::new(&tensor, width, height);
             let input = refs.bind(tensor);
             let pixels = format!("{input}_pixels");
@@ -420,8 +420,7 @@ pub(super) fn run(
     notify: &mut Progress,
 ) -> Result<Vec<Artifact>, Error> {
     let inputs = &request["inputs"];
-    let params = &request["params"];
-    let frames = params["length"].as_i64().unwrap();
+    let frames = inputs["length"].as_i64().unwrap();
     cache.refresh(loaders.vae.as_str().unwrap());
     let refs = References::prepare(request, frames, cache)?;
     let bindings: Vec<_> = refs
@@ -451,7 +450,7 @@ pub(super) fn run(
     } else {
         format!(", media = [{}]", refs.media.join(", "))
     };
-    let negative = if params["cfgScale"].as_f64() == Some(1.) {
+    let negative = if inputs["cfgScale"].as_f64() == Some(1.) {
         "negative = positive".to_owned()
     } else {
         format!(
@@ -479,17 +478,17 @@ pub(super) fn run(
         ("width", &inputs["width"]),
         ("height", &inputs["height"]),
         ("prompt", &inputs["prompt"]),
-        ("cfg_scale", &params["cfgScale"]),
-        ("seed", &params["seed"]),
-        ("steps", &params["steps"]),
-        ("method", &params["sampler"]),
-        ("scheduler", &params["scheduler"]),
-        ("shift", &params["shift"]),
+        ("cfg_scale", &inputs["cfgScale"]),
+        ("seed", &inputs["seed"]),
+        ("steps", &inputs["steps"]),
+        ("method", &inputs["sampler"]),
+        ("scheduler", &inputs["scheduler"]),
+        ("shift", &inputs["shift"]),
     ] {
         writeln!(source, "{name} = {value}").unwrap();
     }
     // The engine's own default, which its DGL `sample` does not apply.
-    let eta = match (params["eta"].as_f64(), params["sampler"].as_str()) {
+    let eta = match (inputs["eta"].as_f64(), inputs["sampler"].as_str()) {
         (Some(eta), _) => eta,
         (None, Some("euler_a" | "dpm++2s_a" | "er_sde")) => 1.,
         _ => 0.,
@@ -670,7 +669,6 @@ fn keyframes_are_cropped_to_the_output_size() {
     let request = serde_json::json!({
         "family": "minimax_h3",
         "inputs": {"width": 32, "height": 1024, "images": [image, image]},
-        "params": {},
     });
     let refs = References::prepare(&request, 22, &mut ReferenceCache::default()).unwrap();
     assert_eq!(refs.keyframes, ["0", "frames - 1"]);

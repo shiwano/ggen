@@ -165,7 +165,7 @@ class ConformanceTest < Minitest::Test
                 ggen.submit_fetch(c["fetch"], components: c["components"], verify: c["verify"] || false,
                                               on_log: on_log, &on_progress)
               else
-                ggen.submit(c["kind"], inputs: resolve_media(c["inputs"]), params: c["params"] || {},
+                ggen.submit(c["kind"], inputs: resolve_media(c["inputs"]),
                                        formats: c["formats"], id: c["id"], on_log: on_log, &on_progress)
               end
       end

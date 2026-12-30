@@ -15,7 +15,6 @@ import java.util.Map;
 public final class GGenRawRequest extends GGenRequest<GGenResult> {
   private final String kind;
   private Map<String, ?> inputs = Map.of();
-  private Map<String, ?> params = Map.of();
   private Map<String, ?> formats;
   private Map<String, ?> components;
 
@@ -32,12 +31,6 @@ public final class GGenRawRequest extends GGenRequest<GGenResult> {
   /** Sets the inputs. */
   public GGenRawRequest inputs(Map<String, ?> inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** Sets the params. */
-  public GGenRawRequest params(Map<String, ?> params) {
-    this.params = params;
     return this;
   }
 
@@ -63,7 +56,6 @@ public final class GGenRawRequest extends GGenRequest<GGenResult> {
     }
     ObjectNode request = Json.MAPPER.createObjectNode().put("kind", kind);
     request.set("inputs", tree(resolved));
-    request.set("params", tree(params == null ? Map.of() : params));
     if (formats != null) {
       request.set("formats", tree(formats));
     }

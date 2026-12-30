@@ -38,7 +38,7 @@ public final class GGenException extends RuntimeException {
     return code;
   }
 
-  /** The request field that caused the failure, such as {@code params.steps}, or null. */
+  /** The request field that caused the failure, such as {@code inputs.steps}, or null. */
   public String field() {
     return field;
   }

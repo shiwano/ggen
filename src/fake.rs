@@ -24,7 +24,7 @@ fn input_size(request: &Value) -> Option<(u32, u32)> {
     let scale = match request["kind"].as_str() {
         Some("realesrgan/image.upscale") => 4,
         Some("real_cugan/image.upscale") => 2,
-        _ => request["params"]["scale"].as_u64().unwrap_or(1) as u32,
+        _ => request["inputs"]["scale"].as_u64().unwrap_or(1) as u32,
     };
     Some((width * scale, height * scale))
 }
@@ -51,8 +51,8 @@ impl Session for FakeSession {
         request: &Value,
         progress: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
-        let (inputs, params) = (&request["inputs"], &request["params"]);
-        let steps = params["steps"].as_i64().unwrap_or(4).max(1);
+        let inputs = &request["inputs"];
+        let steps = inputs["steps"].as_i64().unwrap_or(4).max(1);
         for step in 1..=steps {
             std::thread::sleep(STEP);
             if !progress("sample", step, steps) {
@@ -71,29 +71,29 @@ impl Session for FakeSession {
                 return Err(Error::rejected_after_load(message.trim()).at("inputs.prompt"));
             }
         }
-        let seed = params["seed"].as_u64().unwrap_or(0);
+        let seed = inputs["seed"].as_u64().unwrap_or(0);
         let (width, height) = input_size(request).unwrap_or((64, 64));
         let video = &inputs["videos"][0];
-        let frames = params["length"]
+        let frames = inputs["length"]
             .as_u64()
             .or_else(|| video["frames"].as_array().map(|f| f.len() as u64))
             .unwrap_or(2);
-        let fps = params["fps"]
+        let fps = inputs["fps"]
             .as_f64()
             .or(video["fps"].as_f64())
             .unwrap_or(24.);
-        let seconds = params["duration"]
+        let seconds = inputs["duration"]
             .as_f64()
-            .or(params["maxDuration"].as_f64())
+            .or(inputs["maxDuration"].as_f64())
             .unwrap_or(
-                if inputs["videos"].is_array() || params["fps"].is_number() {
+                if inputs["videos"].is_array() || inputs["fps"].is_number() {
                     frames as f64 / fps
                 } else {
                     1.
                 },
             )
             .clamp(0.1, 30.);
-        let threshold = params["scoreThreshold"].as_f64().unwrap_or(0.);
+        let threshold = inputs["scoreThreshold"].as_f64().unwrap_or(0.);
         let found: Vec<Value> = [
             (0, width / 2, "cup", 0.75),
             (width / 2, width, "spoon", 0.625),
@@ -157,7 +157,7 @@ impl Session for FakeSession {
                     } else {
                         [Value::Null, Value::Null]
                     };
-                    let spans = if params["timestamps"] == false {
+                    let spans = if inputs["timestamps"] == false {
                         json!([])
                     } else {
                         json!([
@@ -167,7 +167,7 @@ impl Session for FakeSession {
                     };
                     artifacts.push(out.transcript(&json!({
                         "text": "Good morning.",
-                        "language": params["language"].as_str().unwrap_or("en"),
+                        "language": inputs["language"].as_str().unwrap_or("en"),
                         "spans": spans,
                     }))?);
                 }
@@ -214,7 +214,7 @@ impl Session for FakeSession {
                     artifacts.push(out.shots(name, &json!({"fps": video["fps"], "shots": shots}))?);
                 }
                 "tracks" => {
-                    let cuts = params["cuts"].as_array().into_iter().flatten();
+                    let cuts = inputs["cuts"].as_array().into_iter().flatten();
                     let mut edges: Vec<u64> = cuts.filter_map(Value::as_u64).collect();
                     edges.extend([0, frames]);
                     edges.sort_unstable();
@@ -304,7 +304,7 @@ impl Session for FakeSession {
                 }
                 "poses" => {
                     let whole = [json!({"x0": 0, "y0": 0, "x1": width, "y1": height})];
-                    let boxes = params["boxes"].as_array().map_or(&whole[..], Vec::as_slice);
+                    let boxes = inputs["boxes"].as_array().map_or(&whole[..], Vec::as_slice);
                     let poses: Vec<_> = boxes
                         .iter()
                         .map(|region| {

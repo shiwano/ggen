@@ -36,18 +36,13 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.12.0 (cuda), 2026-12
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description |
-| -------- | --------- | -------- | ------- | ----------- | ----------- |
-| `images` | `image[]` | yes      |         | 1 items     |             |
-
-### Params
-
 | Name             | Type      | Required | Default | Constraints | Description                                                                                      |
 | ---------------- | --------- | -------- | ------- | ----------- | ------------------------------------------------------------------------------------------------ |
 | `boxes`          | `box[]`   |          |         | 1–300 items | The regions [x0, x1) × [y0, y1) of the people, one each. Omitted, the whole image is one person. |
 | `drawBody`       | `boolean` |          | `true`  |             |                                                                                                  |
 | `drawFace`       | `boolean` |          | `true`  |             |                                                                                                  |
 | `drawHands`      | `boolean` |          | `true`  |             |                                                                                                  |
+| `images`         | `image[]` | yes      |         | 1 items     |                                                                                                  |
 | `scoreThreshold` | `number`  |          | `0.3`   | 0–1         | Only keypoints with a higher score are drawn. `poses` has all.                                   |
 
 ### Outputs

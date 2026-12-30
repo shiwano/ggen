@@ -34,28 +34,23 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name         | Type          | Required | Default | Constraints | Description                                |
-| ------------ | ------------- | -------- | ------- | ----------- | ------------------------------------------ |
-| `instruct`   | `string`      |          |         |             | Natural-language description of the voice. |
-| `prompt`     | `string`      | yes      |         | not blank   |                                            |
-| `references` | `reference[]` |          | `[]`    | ≤ 1 items   | The voice, without `text`.                 |
-
-### Params
-
-| Name              | Type      | Required | Default         | Constraints                                 | Description                                                                                                                       |
-| ----------------- | --------- | -------- | --------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `captionCfgScale` | `number`  |          | `3`             | 0–100                                       | Guidance of inputs.instruct.                                                                                                      |
-| `cfgMaxT`         | `number`  |          | `1`             | 0–1                                         |                                                                                                                                   |
-| `cfgMinT`         | `number`  |          | `0.5`           | 0–1                                         | Guidance applies from this timestep up to cfgMaxT; sampling goes from 1 to 0. MeanFlow weights ignore it.                         |
-| `cfgMode`         | `string`  |          | `"independent"` | `"independent"`, `"joint"`, `"alternating"` | joint guides by every condition at once, so the scales above 0 of the given conditions must be equal. MeanFlow weights ignore it. |
-| `duration`        | `number`  |          |                 | 0.5–30                                      | Seconds of speech per text chunk. Omitted predicts it from the text.                                                              |
-| `durationScale`   | `number`  |          | `1`             | 0.01–100                                    | Multiplies the predicted duration.                                                                                                |
-| `scheduler`       | `string`  |          | `"linear"`      | `"linear"`, `"sway"`                        | MeanFlow weights ignore it.                                                                                                       |
-| `seed`            | `integer` |          |                 | 0–4294967295                                |                                                                                                                                   |
-| `speakerCfgScale` | `number`  |          | `5`             | 0–100                                       |                                                                                                                                   |
-| `steps`           | `integer` |          |                 | 1–1000                                      | Omitted uses the checkpoint default.                                                                                              |
-| `swayCoefficient` | `number`  |          | `-1`            | -1–1.7                                      | Used by the sway scheduler.                                                                                                       |
-| `textCfgScale`    | `number`  |          | `3`             | 0–100                                       |                                                                                                                                   |
+| Name              | Type          | Required | Default         | Constraints                                 | Description                                                                                                                       |
+| ----------------- | ------------- | -------- | --------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `captionCfgScale` | `number`      |          | `3`             | 0–100                                       | Guidance of instruct.                                                                                                             |
+| `cfgMaxT`         | `number`      |          | `1`             | 0–1                                         |                                                                                                                                   |
+| `cfgMinT`         | `number`      |          | `0.5`           | 0–1                                         | Guidance applies from this timestep up to cfgMaxT; sampling goes from 1 to 0. MeanFlow weights ignore it.                         |
+| `cfgMode`         | `string`      |          | `"independent"` | `"independent"`, `"joint"`, `"alternating"` | joint guides by every condition at once, so the scales above 0 of the given conditions must be equal. MeanFlow weights ignore it. |
+| `duration`        | `number`      |          |                 | 0.5–30                                      | Seconds of speech per text chunk. Omitted predicts it from the text.                                                              |
+| `durationScale`   | `number`      |          | `1`             | 0.01–100                                    | Multiplies the predicted duration.                                                                                                |
+| `instruct`        | `string`      |          |                 |                                             | Natural-language description of the voice. Omitted, the voice comes from the references, or is the model's choice without them.   |
+| `prompt`          | `string`      | yes      |                 | not blank                                   |                                                                                                                                   |
+| `references`      | `reference[]` |          | `[]`            | ≤ 1 items                                   | The voice, without `text`.                                                                                                        |
+| `scheduler`       | `string`      |          | `"linear"`      | `"linear"`, `"sway"`                        | MeanFlow weights ignore it.                                                                                                       |
+| `seed`            | `integer`     |          |                 | 0–4294967295                                |                                                                                                                                   |
+| `speakerCfgScale` | `number`      |          | `5`             | 0–100                                       |                                                                                                                                   |
+| `steps`           | `integer`     |          |                 | 1–1000                                      | Omitted uses the checkpoint default.                                                                                              |
+| `swayCoefficient` | `number`      |          | `-1`            | -1–1.7                                      | Used by the sway scheduler.                                                                                                       |
+| `textCfgScale`    | `number`      |          | `3`             | 0–100                                       |                                                                                                                                   |
 
 ### Outputs
 

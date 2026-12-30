@@ -22,6 +22,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 prompt: "A white ceramic teapot on a blue linen cloth in afternoon light.".into(),
                 width: 1280,
                 height: 720,
+                ..Default::default()
             },
             ..Default::default()
         })

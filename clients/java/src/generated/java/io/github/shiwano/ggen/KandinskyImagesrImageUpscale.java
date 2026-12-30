@@ -9,7 +9,6 @@ import java.util.stream.Stream;
 public final class KandinskyImagesrImageUpscale
     extends GGenRequest<KandinskyImagesrImageUpscale.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenImageFormats formats;
   private Components components;
 
@@ -24,17 +23,6 @@ public final class KandinskyImagesrImageUpscale
   /** Sets the inputs. */
   public KandinskyImagesrImageUpscale inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public KandinskyImagesrImageUpscale params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -72,9 +60,10 @@ public final class KandinskyImagesrImageUpscale
         Json.convert(result.request(), KandinskyImagesrImageUpscale.class));
   }
 
-  /** The inputs of {@code kandinsky_imagesr/image.upscale}. */
+  /** The inputs of {@code kandinsky_imagesr/image.upscale}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> images;
+    private Integer scale;
 
     /** No values. */
     public Inputs() {}
@@ -101,14 +90,6 @@ public final class KandinskyImagesrImageUpscale
       this.images = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code kandinsky_imagesr/image.upscale}; null takes the default. */
-  public static final class Params {
-    private Integer scale;
-
-    /** No values. */
-    public Params() {}
 
     /** The value of {@code scale}, or null. */
     public Integer scale() {
@@ -116,7 +97,7 @@ public final class KandinskyImagesrImageUpscale
     }
 
     /** Sets {@code scale}. */
-    public Params scale(int scale) {
+    public Inputs scale(int scale) {
       this.scale = scale;
       return this;
     }

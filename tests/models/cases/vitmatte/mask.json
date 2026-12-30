@@ -10,9 +10,7 @@
       {
         "upload": "sha256:5f8e375bb04ec5ad1e6162d57ca3851306d3841add3a8bc39b8a6eb75e46a7df"
       }
-    ]
-  },
-  "params": {
+    ],
     "trimapRadius": 16,
     "inputSize": 512
   }

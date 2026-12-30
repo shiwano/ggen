@@ -37,16 +37,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description |
-| -------- | --------- | -------- | ------- | ----------- | ----------- |
-| `videos` | `video[]` | yes      |         | 1 items     |             |
-
-### Params
-
 | Name         | Type      | Required | Default | Constraints        | Description                                         |
 | ------------ | --------- | -------- | ------- | ------------------ | --------------------------------------------------- |
 | `scale`      | `integer` |          | `2`     | 2–4; multiple of 2 | Must match the weights. The default weights are 2x. |
 | `seed`       | `integer` |          |         | 0–9007199254740991 |                                                     |
+| `videos`     | `video[]` | yes      |         | 1 items            |                                                     |
 | `windowSize` | `integer` |          | `16`    | 2–4097             |                                                     |
 
 ### Outputs

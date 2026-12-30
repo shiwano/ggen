@@ -24,9 +24,7 @@
       "minItems": 1,
       "maxItems": 1,
       "description": "One shot, of up to 452101820 pixels in all its frames: about 218 at 1920x1080. `depth` is the distance along the view of the camera, and `points` holds the X, Y and Z of each pixel, X to the right, Y down and Z forward from the first camera."
-    }
-  },
-  "params": {
+    },
     "inputSize": {
       "type": "integer",
       "default": 504,

@@ -6,7 +6,6 @@ package io.github.shiwano.ggen;
 public final class MossSoundeffectAudioGenerate
     extends GGenRequest<MossSoundeffectAudioGenerate.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenAudioFormats formats;
   private Components components;
 
@@ -21,17 +20,6 @@ public final class MossSoundeffectAudioGenerate
   /** Sets the inputs. */
   public MossSoundeffectAudioGenerate inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public MossSoundeffectAudioGenerate params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -69,13 +57,40 @@ public final class MossSoundeffectAudioGenerate
         Json.convert(result.request(), MossSoundeffectAudioGenerate.class));
   }
 
-  /** The inputs of {@code moss_soundeffect/audio.generate}. */
+  /** The inputs of {@code moss_soundeffect/audio.generate}; null takes the default. */
   public static final class Inputs {
+    private Double cfgScale;
+    private Double duration;
     private String negativePrompt;
     private String prompt;
+    private Long seed;
+    private Double shift;
+    private Integer steps;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code cfgScale}, or null. */
+    public Double cfgScale() {
+      return cfgScale;
+    }
+
+    /** Sets {@code cfgScale}. */
+    public Inputs cfgScale(double cfgScale) {
+      this.cfgScale = cfgScale;
+      return this;
+    }
+
+    /** The value of {@code duration}, or null. */
+    public Double duration() {
+      return duration;
+    }
+
+    /** Sets {@code duration}. */
+    public Inputs duration(double duration) {
+      this.duration = duration;
+      return this;
+    }
 
     /** The value of {@code negativePrompt}, or null. */
     public String negativePrompt() {
@@ -98,40 +113,6 @@ public final class MossSoundeffectAudioGenerate
       this.prompt = prompt;
       return this;
     }
-  }
-
-  /** The params of {@code moss_soundeffect/audio.generate}; null takes the default. */
-  public static final class Params {
-    private Double cfgScale;
-    private Double duration;
-    private Long seed;
-    private Double shift;
-    private Integer steps;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code cfgScale}, or null. */
-    public Double cfgScale() {
-      return cfgScale;
-    }
-
-    /** Sets {@code cfgScale}. */
-    public Params cfgScale(double cfgScale) {
-      this.cfgScale = cfgScale;
-      return this;
-    }
-
-    /** The value of {@code duration}, or null. */
-    public Double duration() {
-      return duration;
-    }
-
-    /** Sets {@code duration}. */
-    public Params duration(double duration) {
-      this.duration = duration;
-      return this;
-    }
 
     /** The value of {@code seed}, or null. */
     public Long seed() {
@@ -139,7 +120,7 @@ public final class MossSoundeffectAudioGenerate
     }
 
     /** Sets {@code seed}. */
-    public Params seed(long seed) {
+    public Inputs seed(long seed) {
       this.seed = seed;
       return this;
     }
@@ -150,7 +131,7 @@ public final class MossSoundeffectAudioGenerate
     }
 
     /** Sets {@code shift}. */
-    public Params shift(double shift) {
+    public Inputs shift(double shift) {
       this.shift = shift;
       return this;
     }
@@ -161,7 +142,7 @@ public final class MossSoundeffectAudioGenerate
     }
 
     /** Sets {@code steps}. */
-    public Params steps(int steps) {
+    public Inputs steps(int steps) {
       this.steps = steps;
       return this;
     }

@@ -53,9 +53,7 @@
       "default": [],
       "maxItems": 1,
       "text": false
-    }
-  },
-  "params": {
+    },
     "seed": {
       "type": "integer",
       "required": false,

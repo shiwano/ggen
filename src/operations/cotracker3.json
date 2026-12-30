@@ -33,7 +33,6 @@
       "description": "Pixels in the first frame."
     }
   },
-  "params": {},
   "outputs": {
     "trajectories": {
       "type": "trajectories"

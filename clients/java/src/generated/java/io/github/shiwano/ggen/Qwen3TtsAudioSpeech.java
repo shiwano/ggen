@@ -7,7 +7,6 @@ import java.util.List;
 /** A request of {@code qwen3_tts/audio.speech}. */
 public final class Qwen3TtsAudioSpeech extends GGenRequest<Qwen3TtsAudioSpeech.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenAudioFormats formats;
   private Components components;
 
@@ -22,17 +21,6 @@ public final class Qwen3TtsAudioSpeech extends GGenRequest<Qwen3TtsAudioSpeech.R
   /** Sets the inputs. */
   public Qwen3TtsAudioSpeech inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public Qwen3TtsAudioSpeech params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -70,13 +58,45 @@ public final class Qwen3TtsAudioSpeech extends GGenRequest<Qwen3TtsAudioSpeech.R
         Json.convert(result.request(), Qwen3TtsAudioSpeech.class));
   }
 
-  /** The inputs of {@code qwen3_tts/audio.speech}. */
+  /** The inputs of {@code qwen3_tts/audio.speech}; null takes the default. */
   public static final class Inputs {
+    private String language;
+    private Integer maxTokens;
     private String prompt;
     private List<GGenVoiceReference> references;
+    private Double repetitionPenalty;
+    private Long seed;
+    private Double subtalkerTemperature;
+    private Integer subtalkerTopK;
+    private Double subtalkerTopP;
+    private Double temperature;
+    private Integer topK;
+    private Double topP;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code language}, or null. */
+    public String language() {
+      return language;
+    }
+
+    /** Sets {@code language}. */
+    public Inputs language(String language) {
+      this.language = language;
+      return this;
+    }
+
+    /** The value of {@code maxTokens}, or null. */
+    public Integer maxTokens() {
+      return maxTokens;
+    }
+
+    /** Sets {@code maxTokens}. */
+    public Inputs maxTokens(int maxTokens) {
+      this.maxTokens = maxTokens;
+      return this;
+    }
 
     /** The value of {@code prompt}, or null. */
     public String prompt() {
@@ -105,45 +125,6 @@ public final class Qwen3TtsAudioSpeech extends GGenRequest<Qwen3TtsAudioSpeech.R
       this.references = List.of(references);
       return this;
     }
-  }
-
-  /** The params of {@code qwen3_tts/audio.speech}; null takes the default. */
-  public static final class Params {
-    private String language;
-    private Integer maxTokens;
-    private Double repetitionPenalty;
-    private Long seed;
-    private Double subtalkerTemperature;
-    private Integer subtalkerTopK;
-    private Double subtalkerTopP;
-    private Double temperature;
-    private Integer topK;
-    private Double topP;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code language}, or null. */
-    public String language() {
-      return language;
-    }
-
-    /** Sets {@code language}. */
-    public Params language(String language) {
-      this.language = language;
-      return this;
-    }
-
-    /** The value of {@code maxTokens}, or null. */
-    public Integer maxTokens() {
-      return maxTokens;
-    }
-
-    /** Sets {@code maxTokens}. */
-    public Params maxTokens(int maxTokens) {
-      this.maxTokens = maxTokens;
-      return this;
-    }
 
     /** The value of {@code repetitionPenalty}, or null. */
     public Double repetitionPenalty() {
@@ -151,7 +132,7 @@ public final class Qwen3TtsAudioSpeech extends GGenRequest<Qwen3TtsAudioSpeech.R
     }
 
     /** Sets {@code repetitionPenalty}. */
-    public Params repetitionPenalty(double repetitionPenalty) {
+    public Inputs repetitionPenalty(double repetitionPenalty) {
       this.repetitionPenalty = repetitionPenalty;
       return this;
     }
@@ -162,7 +143,7 @@ public final class Qwen3TtsAudioSpeech extends GGenRequest<Qwen3TtsAudioSpeech.R
     }
 
     /** Sets {@code seed}. */
-    public Params seed(long seed) {
+    public Inputs seed(long seed) {
       this.seed = seed;
       return this;
     }
@@ -173,7 +154,7 @@ public final class Qwen3TtsAudioSpeech extends GGenRequest<Qwen3TtsAudioSpeech.R
     }
 
     /** Sets {@code subtalkerTemperature}. */
-    public Params subtalkerTemperature(double subtalkerTemperature) {
+    public Inputs subtalkerTemperature(double subtalkerTemperature) {
       this.subtalkerTemperature = subtalkerTemperature;
       return this;
     }
@@ -184,7 +165,7 @@ public final class Qwen3TtsAudioSpeech extends GGenRequest<Qwen3TtsAudioSpeech.R
     }
 
     /** Sets {@code subtalkerTopK}. */
-    public Params subtalkerTopK(int subtalkerTopK) {
+    public Inputs subtalkerTopK(int subtalkerTopK) {
       this.subtalkerTopK = subtalkerTopK;
       return this;
     }
@@ -195,7 +176,7 @@ public final class Qwen3TtsAudioSpeech extends GGenRequest<Qwen3TtsAudioSpeech.R
     }
 
     /** Sets {@code subtalkerTopP}. */
-    public Params subtalkerTopP(double subtalkerTopP) {
+    public Inputs subtalkerTopP(double subtalkerTopP) {
       this.subtalkerTopP = subtalkerTopP;
       return this;
     }
@@ -206,7 +187,7 @@ public final class Qwen3TtsAudioSpeech extends GGenRequest<Qwen3TtsAudioSpeech.R
     }
 
     /** Sets {@code temperature}. */
-    public Params temperature(double temperature) {
+    public Inputs temperature(double temperature) {
       this.temperature = temperature;
       return this;
     }
@@ -217,7 +198,7 @@ public final class Qwen3TtsAudioSpeech extends GGenRequest<Qwen3TtsAudioSpeech.R
     }
 
     /** Sets {@code topK}. */
-    public Params topK(int topK) {
+    public Inputs topK(int topK) {
       this.topK = topK;
       return this;
     }
@@ -228,7 +209,7 @@ public final class Qwen3TtsAudioSpeech extends GGenRequest<Qwen3TtsAudioSpeech.R
     }
 
     /** Sets {@code topP}. */
-    public Params topP(double topP) {
+    public Inputs topP(double topP) {
       this.topP = topP;
       return this;
     }

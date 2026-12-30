@@ -40,29 +40,24 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.10.0 (cuda), 2026-12
 
 ### Inputs
 
-| Name         | Type          | Required | Default | Constraints | Description                |
-| ------------ | ------------- | -------- | ------- | ----------- | -------------------------- |
-| `prompt`     | `string`      | yes      |         | not blank   |                            |
-| `references` | `reference[]` |          | `[]`    | ≤ 1 items   | The voice, without `text`. |
-
-### Params
-
-| Name                  | Type      | Required | Default   | Constraints                                                                                 | Description                                                             |
-| --------------------- | --------- | -------- | --------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `cfgScale`            | `number`  |          | `1`       | ≥ 0                                                                                         |                                                                         |
-| `fmax`                | `number`  |          |           | 0–100000                                                                                    | Target bandwidth in Hz. Omitted leaves it to the model.                 |
-| `language`            | `string`  |          | `"en_us"` | `"en_us"`, `"en_gb"`, `"fr_fr"`, `"de"`, `"es"`, `"it"`, `"pt_br"`, `"ja"`, `"cmn"`, `"ko"` |                                                                         |
-| `loudness`            | `number`  |          |           | -100–0                                                                                      | Target loudness in LUFS. Omitted leaves it to the model.                |
-| `maxTokens`           | `integer` |          | `2000`    | 10–16384                                                                                    |                                                                         |
-| `minP`                | `number`  |          | `0`       | 0–1                                                                                         | Drops candidates less likely than this fraction of the most likely one. |
-| `repetitionCodebooks` | `integer` |          | `6`       | 0–10                                                                                        | How many of the leading codebooks repetitionPenalty applies to.         |
-| `repetitionPenalty`   | `number`  |          | `2.4`     | 1–100                                                                                       |                                                                         |
-| `repetitionWindow`    | `integer` |          | `96`      | 1–16384                                                                                     | Frames of history that repetitionPenalty looks at.                      |
-| `seed`                | `integer` |          |           | 0–4294967295                                                                                |                                                                         |
-| `speakingRate`        | `number`  |          |           | 0–1000                                                                                      | UTF-8 bytes of text per second. Omitted leaves it to the model.         |
-| `temperature`         | `number`  |          | `0.75`    | 0–100                                                                                       |                                                                         |
-| `topK`                | `integer` |          | `80`      | 1–65536                                                                                     |                                                                         |
-| `topP`                | `number`  |          | `0.69`    | 0–1                                                                                         | 0 keeps every candidate.                                                |
+| Name                  | Type          | Required | Default   | Constraints                                                                                 | Description                                                             |
+| --------------------- | ------------- | -------- | --------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `cfgScale`            | `number`      |          | `1`       | ≥ 0                                                                                         |                                                                         |
+| `fmax`                | `number`      |          |           | 0–100000                                                                                    | Target bandwidth in Hz. Omitted leaves it to the model.                 |
+| `language`            | `string`      |          | `"en_us"` | `"en_us"`, `"en_gb"`, `"fr_fr"`, `"de"`, `"es"`, `"it"`, `"pt_br"`, `"ja"`, `"cmn"`, `"ko"` |                                                                         |
+| `loudness`            | `number`      |          |           | -100–0                                                                                      | Target loudness in LUFS. Omitted leaves it to the model.                |
+| `maxTokens`           | `integer`     |          | `2000`    | 10–16384                                                                                    |                                                                         |
+| `minP`                | `number`      |          | `0`       | 0–1                                                                                         | Drops candidates less likely than this fraction of the most likely one. |
+| `prompt`              | `string`      | yes      |           | not blank                                                                                   |                                                                         |
+| `references`          | `reference[]` |          | `[]`      | ≤ 1 items                                                                                   | The voice, without `text`.                                              |
+| `repetitionCodebooks` | `integer`     |          | `6`       | 0–10                                                                                        | How many of the leading codebooks repetitionPenalty applies to.         |
+| `repetitionPenalty`   | `number`      |          | `2.4`     | 1–100                                                                                       |                                                                         |
+| `repetitionWindow`    | `integer`     |          | `96`      | 1–16384                                                                                     | Frames of history that repetitionPenalty looks at.                      |
+| `seed`                | `integer`     |          |           | 0–4294967295                                                                                |                                                                         |
+| `speakingRate`        | `number`      |          |           | 0–1000                                                                                      | UTF-8 bytes of text per second. Omitted leaves it to the model.         |
+| `temperature`         | `number`      |          | `0.75`    | 0–100                                                                                       |                                                                         |
+| `topK`                | `integer`     |          | `80`      | 1–65536                                                                                     |                                                                         |
+| `topP`                | `number`      |          | `0.69`    | 0–1                                                                                         | 0 keeps every candidate.                                                |
 
 ### Outputs
 

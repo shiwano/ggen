@@ -113,7 +113,6 @@ void run_case(const json& c) {
     } else {
       job = std::make_shared<ggen::Job>(
           g.submit(c["kind"].get<std::string>(), {.inputs = resolve_media(c["inputs"]),
-                                                  .params = c.value("params", json::object()),
                                                   .formats = c.value("formats", json(nullptr)),
                                                   .id = c.value("id", std::string()),
                                                   .on_progress = on_progress,

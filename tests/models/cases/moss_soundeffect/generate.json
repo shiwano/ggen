@@ -1,9 +1,7 @@
 {
   "kind": "moss_soundeffect/audio.generate",
   "inputs": {
-    "prompt": "A soft bell rings once, followed by silence."
-  },
-  "params": {
+    "prompt": "A soft bell rings once, followed by silence.",
     "duration": 2,
     "steps": 10,
     "seed": 123

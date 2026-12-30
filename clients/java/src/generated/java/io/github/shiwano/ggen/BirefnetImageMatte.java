@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code birefnet/image.matte}. */
 public final class BirefnetImageMatte extends GGenRequest<BirefnetImageMatte.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenImageFormats formats;
   private Components components;
 
@@ -23,17 +22,6 @@ public final class BirefnetImageMatte extends GGenRequest<BirefnetImageMatte.Res
   /** Sets the inputs. */
   public BirefnetImageMatte inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public BirefnetImageMatte params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -72,9 +60,10 @@ public final class BirefnetImageMatte extends GGenRequest<BirefnetImageMatte.Res
         Json.convert(result.request(), BirefnetImageMatte.class));
   }
 
-  /** The inputs of {@code birefnet/image.matte}. */
+  /** The inputs of {@code birefnet/image.matte}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> images;
+    private Integer inputSize;
 
     /** No values. */
     public Inputs() {}
@@ -101,14 +90,6 @@ public final class BirefnetImageMatte extends GGenRequest<BirefnetImageMatte.Res
       this.images = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code birefnet/image.matte}; null takes the default. */
-  public static final class Params {
-    private Integer inputSize;
-
-    /** No values. */
-    public Params() {}
 
     /** The value of {@code inputSize}, or null. */
     public Integer inputSize() {
@@ -116,7 +97,7 @@ public final class BirefnetImageMatte extends GGenRequest<BirefnetImageMatte.Res
     }
 
     /** Sets {@code inputSize}. */
-    public Params inputSize(int inputSize) {
+    public Inputs inputSize(int inputSize) {
       this.inputSize = inputSize;
       return this;
     }

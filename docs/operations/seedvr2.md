@@ -38,17 +38,12 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description |
-| -------- | --------- | -------- | ------- | ----------- | ----------- |
-| `videos` | `video[]` | yes      |         | 1 items     |             |
-
-### Params
-
 | Name                | Type      | Required | Default | Constraints        | Description     |
 | ------------------- | --------- | -------- | ------- | ------------------ | --------------- |
 | `resolution`        | `integer` |          | `1080`  | 1–8192             |                 |
 | `seed`              | `integer` |          |         | 0–9007199254740991 |                 |
 | `temporalChunkSize` | `integer` |          | `5`     | 1–2147483641       | Must be 4n + 1. |
+| `videos`            | `video[]` | yes      |         | 1 items            |                 |
 
 ### Outputs
 

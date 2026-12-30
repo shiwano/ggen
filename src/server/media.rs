@@ -281,9 +281,11 @@ pub(super) fn resolve(
     let mut image_size = None;
     let mut image_sizes = Vec::new();
     for (key, definition) in definitions.as_object().unwrap() {
-        let items = request["inputs"][key].as_array_mut().into_iter().flatten();
+        let Some(items) = request["inputs"].get_mut(key).and_then(Value::as_array_mut) else {
+            continue;
+        };
         let kind = definition["type"].as_str().unwrap();
-        for (i, item) in items.enumerate() {
+        for (i, item) in items.iter_mut().enumerate() {
             let field = format!("inputs.{key}[{i}]");
             match kind {
                 "image[]" => {

@@ -19,6 +19,11 @@ fn sample(kind: &Value) -> Value {
     serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
 }
 
+fn set_inputs(body: &mut Value, inputs: Value) {
+    let given = body["inputs"].as_object_mut().unwrap();
+    given.extend(inputs.as_object().unwrap().clone());
+}
+
 #[test]
 fn every_registered_operation_has_a_valid_sample() {
     for operation in operations()["operations"].as_array().unwrap() {
@@ -34,10 +39,10 @@ fn seedvr2_rejects_invalid_params_before_loading() {
         serde_json::from_str(include_str!("requests/seedvr2-video-upscale.json")).unwrap();
     for (param, value) in [("temporalChunkSize", 4), ("windowSize", 1)] {
         let mut body = example.clone();
-        body["params"][param] = json!(value);
+        body["inputs"][param] = json!(value);
         assert_eq!(
             validate(&body, &[]).unwrap_err().field.unwrap(),
-            format!("params.{param}")
+            format!("inputs.{param}")
         );
     }
 }
@@ -52,7 +57,7 @@ fn seedvr2_temporal_chunk_size_errors_name_the_nearest_sizes() {
         (2, Some("must be 4n + 1, such as 1 or 5")),
         (8, Some("must be 4n + 1, such as 5 or 9")),
     ] {
-        body["params"]["temporalChunkSize"] = json!(size);
+        body["inputs"]["temporalChunkSize"] = json!(size);
         let error = validate(&body, &[]).err().map(|e| e.to_string());
         assert_eq!(error.is_some(), message.is_some(), "{size}");
         if let (Some(error), Some(message)) = (error, message) {
@@ -66,10 +71,10 @@ fn ltx2_length_is_8n_plus_1() {
     let mut body: Value =
         serde_json::from_str(include_str!("requests/ltx2-video-generate.json")).unwrap();
     for (length, valid) in [(1, true), (9, true), (121, true), (8, false), (120, false)] {
-        body["params"]["length"] = json!(length);
+        body["inputs"]["length"] = json!(length);
         assert_eq!(
             validate(&body, &[]).err().and_then(|e| e.field).as_deref(),
-            (!valid).then_some("params.length"),
+            (!valid).then_some("inputs.length"),
             "{length}"
         );
     }
@@ -91,11 +96,11 @@ fn minimax_h3_length_is_17n_plus_5() {
             (1, Some("must be 17n + 5, such as 5")),
             (120, Some("must be 17n + 5, such as 107 or 124")),
         ] {
-            body["params"] = json!({"length": length});
+            body["inputs"]["length"] = json!(length);
             let error = validate(&body, &[]).err();
             assert_eq!(error.is_some(), message.is_some(), "{model} {length}");
             if let (Some(error), Some(message)) = (error, message) {
-                assert_eq!(error.field.as_deref(), Some("params.length"));
+                assert_eq!(error.field.as_deref(), Some("inputs.length"));
                 assert!(error.to_string().contains(message), "{error}");
             }
         }
@@ -104,7 +109,7 @@ fn minimax_h3_length_is_17n_plus_5() {
 
 #[test]
 fn video_duration_resolves_to_a_length() {
-    for (kind, params, length) in [
+    for (kind, inputs, length) in [
         ("minimax_h3", json!({"duration": 0.2}), 5),
         ("minimax_h3", json!({"duration": 5}), 124),
         ("minimax_h3", json!({"duration": 124. / 24.}), 124),
@@ -119,26 +124,28 @@ fn video_duration_resolves_to_a_length() {
         ("ltx2:base", json!({"duration": 5}), 121),
     ] {
         let mut body = sample(&json!(format!("{kind}/video.generate")));
-        body["params"] = params;
+        body["inputs"].as_object_mut().unwrap().remove("length");
+        set_inputs(&mut body, inputs);
         let request = validate(&body, &[]).unwrap();
-        assert_eq!(request["params"]["length"], length, "{body}");
-        assert!(request["params"].get("duration").is_none());
+        assert_eq!(request["inputs"]["length"], length, "{body}");
+        assert!(request["inputs"].get("duration").is_none());
     }
 }
 
 #[test]
 fn video_duration_is_rejected_with_a_length_or_out_of_range() {
     for kind in ["minimax_h3/video.generate", "ltx2/video.generate"] {
-        for params in [
+        for inputs in [
             json!({"duration": 5, "length": 121}),
             json!({"duration": 0}),
             json!({"duration": 1e9}),
         ] {
             let mut body = sample(&json!(kind));
-            body["params"] = params;
+            body["inputs"].as_object_mut().unwrap().remove("length");
+            set_inputs(&mut body, inputs);
             assert_eq!(
                 validate(&body, &[]).unwrap_err().field.as_deref(),
-                Some("params.duration"),
+                Some("inputs.duration"),
                 "{body}"
             );
         }
@@ -148,7 +155,8 @@ fn video_duration_is_rejected_with_a_length_or_out_of_range() {
 #[test]
 fn guide_frames_are_checked_against_the_duration() {
     let mut body = sample(&json!("minimax_h3:ref2va/video.generate"));
-    body["params"] = json!({"duration": 5});
+    body["inputs"].as_object_mut().unwrap().remove("length");
+    body["inputs"]["duration"] = json!(5);
     for (frame, valid) in [(123, true), (124, false)] {
         body["inputs"]["guideImages"] = json!([{"frame": frame, "upload": "0".repeat(64)}]);
         assert_eq!(validate(&body, &[]).is_ok(), valid, "{frame}");
@@ -159,12 +167,12 @@ fn guide_frames_are_checked_against_the_duration() {
 fn ace_step_seed_fits_engine_uint32() {
     let mut body: Value =
         serde_json::from_str(include_str!("requests/ace_step-audio-generate.json")).unwrap();
-    body["params"]["seed"] = json!(u32::MAX);
+    body["inputs"]["seed"] = json!(u32::MAX);
     validate(&body, &[]).unwrap();
-    body["params"]["seed"] = json!(u64::from(u32::MAX) + 1);
+    body["inputs"]["seed"] = json!(u64::from(u32::MAX) + 1);
     assert_eq!(
         validate(&body, &[]).unwrap_err().field.unwrap(),
-        "params.seed"
+        "inputs.seed"
     );
 }
 
@@ -173,10 +181,10 @@ fn ace_step_duration_is_whole_seconds() {
     let mut body: Value =
         serde_json::from_str(include_str!("requests/ace_step-audio-generate.json")).unwrap();
     for (duration, valid) in [(1.0, true), (1.5, false), (0.99, false), (0.5, false)] {
-        body["params"]["duration"] = json!(duration);
+        body["inputs"]["duration"] = json!(duration);
         assert_eq!(
             validate(&body, &[]).err().and_then(|e| e.field).as_deref(),
-            (!valid).then_some("params.duration"),
+            (!valid).then_some("inputs.duration"),
             "{duration}"
         );
     }
@@ -266,11 +274,11 @@ fn qwen3_asr_aligner_is_resolved_only_for_timed_aligned_languages() {
     let mut request: Value =
         serde_json::from_str(include_str!("requests/qwen3_asr-audio-transcribe.json")).unwrap();
     assert!(validate(&request, &[]).unwrap()["components"]["aligner"]["url"].is_string());
-    request["params"]["language"] = json!("th");
+    request["inputs"]["language"] = json!("th");
     assert!(validate(&request, &[]).unwrap()["components"]["aligner"].is_null());
-    request["params"]["language"] = json!("ja");
+    request["inputs"]["language"] = json!("ja");
     assert!(validate(&request, &[]).unwrap()["components"]["aligner"]["url"].is_string());
-    request["params"]["timestamps"] = json!(false);
+    request["inputs"]["timestamps"] = json!(false);
     assert!(validate(&request, &[]).unwrap()["components"]["aligner"].is_null());
     request["components"] = json!({"aligner": {"path": "aligner.gguf"}});
     assert_eq!(
@@ -343,10 +351,10 @@ fn zonos3_guidance_requires_a_speaker() {
         .as_object_mut()
         .unwrap()
         .remove("references");
-    request["params"]["cfgScale"] = json!(2);
+    request["inputs"]["cfgScale"] = json!(2);
     assert_eq!(
         validate(&request, &[]).unwrap_err().field.unwrap(),
-        "params.cfgScale"
+        "inputs.cfgScale"
     );
     request["inputs"]["references"] = json!([{"audio": {"upload": "voice"}}]);
     validate(&request, &[]).unwrap();
@@ -356,11 +364,11 @@ fn zonos3_guidance_requires_a_speaker() {
 fn anyline_bounds_are_in_order() {
     let mut body = sample(&json!("anyline/image.lineart"));
     for (lower, upper, field) in [
-        (200, 100, Some("params.lowerBound")),
+        (200, 100, Some("inputs.lowerBound")),
         (100, 100, None),
         (0, 255, None),
     ] {
-        body["params"] = json!({"lowerBound": lower, "upperBound": upper});
+        set_inputs(&mut body, json!({"lowerBound": lower, "upperBound": upper}));
         assert_eq!(
             validate(&body, &[]).err().and_then(|e| e.field).as_deref(),
             field
@@ -371,11 +379,10 @@ fn anyline_bounds_are_in_order() {
 #[test]
 fn irodori_tts_guidance_is_one_the_engine_can_apply() {
     let kind = json!("irodori_tts/audio.speech");
-    let request = |inputs: Value, params: Value| {
-        let mut request =
-            json!({"kind": kind, "inputs": {"prompt": "おはよう。"}, "params": params});
-        let given = request["inputs"].as_object_mut().unwrap();
-        given.extend(inputs.as_object().unwrap().clone());
+    let request = |voice: Value, guidance: Value| {
+        let mut request = json!({"kind": kind, "inputs": {"prompt": "おはよう。"}});
+        set_inputs(&mut request, voice);
+        set_inputs(&mut request, guidance);
         validate(&request, &[]).err().and_then(|e| e.field)
     };
     let voice = json!({"references": [{"audio": {"upload": "voice"}}]});
@@ -383,11 +390,11 @@ fn irodori_tts_guidance_is_one_the_engine_can_apply() {
     assert_eq!(request(json!({}), joint.clone()), None);
     assert_eq!(
         request(voice.clone(), joint).as_deref(),
-        Some("params.speakerCfgScale")
+        Some("inputs.speakerCfgScale")
     );
     for scale in [0, 3] {
-        let params = json!({"cfgMode": "joint", "speakerCfgScale": scale});
-        assert_eq!(request(voice.clone(), params), None);
+        let guidance = json!({"cfgMode": "joint", "speakerCfgScale": scale});
+        assert_eq!(request(voice.clone(), guidance), None);
     }
     assert_eq!(
         request(
@@ -395,11 +402,11 @@ fn irodori_tts_guidance_is_one_the_engine_can_apply() {
             json!({"cfgMode": "joint", "captionCfgScale": 2})
         )
         .as_deref(),
-        Some("params.captionCfgScale")
+        Some("inputs.captionCfgScale")
     );
     assert_eq!(
         request(json!({}), json!({"cfgMinT": 0.8, "cfgMaxT": 0.2})).as_deref(),
-        Some("params.cfgMinT")
+        Some("inputs.cfgMinT")
     );
 }
 
@@ -432,18 +439,18 @@ fn h3_reference_size_defaults_to_match_and_accepts_max() {
     ))
     .unwrap();
     assert_eq!(
-        validate(&request, &[]).unwrap()["params"]["refImageSize"],
+        validate(&request, &[]).unwrap()["inputs"]["refImageSize"],
         "match"
     );
-    request["params"]["refImageSize"] = json!("max");
+    request["inputs"]["refImageSize"] = json!("max");
     assert_eq!(
-        validate(&request, &[]).unwrap()["params"]["refImageSize"],
+        validate(&request, &[]).unwrap()["inputs"]["refImageSize"],
         "max"
     );
-    request["params"]["refImageSize"] = json!("invalid");
+    request["inputs"]["refImageSize"] = json!("invalid");
     assert_eq!(
         validate(&request, &[]).unwrap_err().field.unwrap(),
-        "params.refImageSize"
+        "inputs.refImageSize"
     );
 }
 
@@ -486,7 +493,7 @@ fn request_schemas_agree_with_validation() {
         let mut body = example.clone();
         body["kind"] = json!("unknown/image.generate");
         cases.push(("unregistered kind".to_owned(), body));
-        for group in ["components", "inputs", "params"] {
+        for group in ["components", "inputs"] {
             let mut body = example.clone();
             body[group]["unknown"] = json!(1);
             cases.push((format!("{group}.unknown"), body));
@@ -767,7 +774,7 @@ fn default_loras_apply_until_replaced() {
     turbo[0]["strength"] = json!(1.0);
     let mut style = json!({"file": "style.safetensors"});
     let request = |components: Value| {
-        json!({"kind": kind, "components": components, "params": {},
+        json!({"kind": kind, "components": components,
             "inputs": {"prompt": "a", "width": 64, "height": 32}})
     };
     let fetch = |components: Value| json!({"kind": "fetch", "model": {"kind": kind, "components": components}});
@@ -818,7 +825,7 @@ fn h3_rejects_unusable_references_before_loading() {
     let frames = |count: usize| vec![json!({"upload": "frame"}); count];
     let guide = |frame: i64| json!([{"upload": "guide", "frame": frame}]);
     for (group, key, value, field) in [
-        ("params", "fps", json!(30), Some("params.fps")),
+        ("inputs", "fps", json!(30), Some("inputs.fps")),
         ("inputs", "guideImages", guide(21), None),
         (
             "inputs",
@@ -854,7 +861,7 @@ fn h3_rejects_unusable_references_before_loading() {
         let mut body = example.clone();
         body["inputs"]["guideImages"] = guide(0);
         body["inputs"]["videos"] = json!([]);
-        body["params"]["length"] = json!(22);
+        body["inputs"]["length"] = json!(22);
         body[group][key] = value;
         let field = field.map(str::to_owned);
         assert_eq!(validate(&body, &[]).err().and_then(|e| e.field), field);
@@ -968,8 +975,8 @@ fn sampling_params_outside_the_engine_range_are_rejected() {
     let mut checked = 0;
     for definition in registry["operations"].as_array().unwrap() {
         let example = sample(&definition["kind"]);
-        let params = &definition["params"];
-        if params["cfgScale"]["max"] != 1000 {
+        let inputs = &definition["inputs"];
+        if inputs["cfgScale"]["max"] != 1000 {
             continue;
         }
         checked += 1;
@@ -979,10 +986,10 @@ fn sampling_params_outside_the_engine_range_are_rejected() {
             ("cfgScale", json!(1000.5)),
         ] {
             let mut body = example.clone();
-            body["params"][param] = value;
+            body["inputs"][param] = value;
             assert_eq!(
                 validate(&body, &[]).unwrap_err().field.unwrap(),
-                format!("params.{param}"),
+                format!("inputs.{param}"),
                 "{}",
                 example["kind"]
             );
@@ -995,19 +1002,19 @@ fn sampling_params_outside_the_engine_range_are_rejected() {
 fn schedulers_reject_steps_the_engine_cannot_schedule() {
     let mut body = sample(&json!("krea2/image.generate"));
     for (scheduler, steps, field) in [
-        ("karras", 1, Some("params.steps")),
-        ("exponential", 1, Some("params.steps")),
+        ("karras", 1, Some("inputs.steps")),
+        ("exponential", 1, Some("inputs.steps")),
         ("karras", 2, None),
         ("lcm", 50, None),
-        ("lcm", 51, Some("params.steps")),
+        ("lcm", 51, Some("inputs.steps")),
         ("smoothstep", 77, None),
-        ("smoothstep", 78, Some("params.steps")),
+        ("smoothstep", 78, Some("inputs.steps")),
         ("simple", 1, None),
         ("simple", 1000, None),
-        ("simple", 1001, Some("params.steps")),
+        ("simple", 1001, Some("inputs.steps")),
     ] {
-        body["params"]["scheduler"] = json!(scheduler);
-        body["params"]["steps"] = json!(steps);
+        body["inputs"]["scheduler"] = json!(scheduler);
+        body["inputs"]["steps"] = json!(steps);
         assert_eq!(
             validate(&body, &[]).err().and_then(|e| e.field).as_deref(),
             field,
@@ -1043,29 +1050,37 @@ fn operations_of_a_variant_share_component_defaults() {
 
 #[test]
 fn sam_takes_points_or_a_box() {
-    let mut request: Value =
+    let request: Value =
         serde_json::from_str(include_str!("requests/sam-image-segment.json")).unwrap();
     validate(&request, &[]).unwrap();
-    request["params"] = json!({});
+    let subject = |fields: Value| {
+        let mut request = request.clone();
+        for key in ["points", "box"] {
+            request["inputs"].as_object_mut().unwrap().remove(key);
+        }
+        set_inputs(&mut request, fields);
+        request
+    };
+    let mut request = subject(json!({}));
     assert_eq!(
         validate(&request, &[]).unwrap_err().field.unwrap(),
-        "params.points"
+        "inputs.points"
     );
-    request["params"] = json!({"box": {"x0": 4, "y0": 0, "x1": 4, "y1": 8}});
+    request = subject(json!({"box": {"x0": 4, "y0": 0, "x1": 4, "y1": 8}}));
     assert_eq!(
         validate(&request, &[]).unwrap_err().field.unwrap(),
-        "params.box"
+        "inputs.box"
     );
-    request["params"] = json!({"box": {"x0": 0, "y0": 0, "x1": 4, "y1": 8}});
+    request = subject(json!({"box": {"x0": 0, "y0": 0, "x1": 4, "y1": 8}}));
     validate(&request, &[]).unwrap();
-    for params in [
+    for fields in [
         json!({"points": [{"x": -1, "y": 0}]}),
         json!({"points": [{"x": 0, "y": 0, "label": 1}]}),
         json!({"points": [{"x": 0, "y": 0, "foreground": 1}]}),
         json!({"box": {"x0": 0, "y0": 0, "x1": 4}}),
         json!({"points": vec![json!({"x": 0, "y": 0}); 257]}),
     ] {
-        request["params"] = params;
+        request = subject(fields);
         assert_eq!(
             validate(&request, &[]).unwrap_err().code,
             Code::InputInvalid
@@ -1098,10 +1113,10 @@ fn imaging_estimates_default_to_float_rasters() {
         validate(&request, &[]).unwrap()["formats"],
         json!({"detections": "json"})
     );
-    request["params"]["scoreThreshold"] = json!(1.5);
+    request["inputs"]["scoreThreshold"] = json!(1.5);
     assert_eq!(
         validate(&request, &[]).unwrap_err().field.unwrap(),
-        "params.scoreThreshold"
+        "inputs.scoreThreshold"
     );
 }
 
@@ -1110,19 +1125,19 @@ fn rife_takes_cuts_from_the_second_frame_on() {
     let mut request: Value =
         serde_json::from_str(include_str!("requests/rife-video-interpolate.json")).unwrap();
     assert_eq!(
-        validate(&request, &[]).unwrap()["params"]["cuts"],
+        validate(&request, &[]).unwrap()["inputs"]["cuts"],
         json!([])
     );
-    request["params"]["cuts"] = json!([1, 2.0]);
+    request["inputs"]["cuts"] = json!([1, 2.0]);
     assert_eq!(
-        validate(&request, &[]).unwrap()["params"]["cuts"],
+        validate(&request, &[]).unwrap()["inputs"]["cuts"],
         json!([1, 2])
     );
     for cuts in [json!([0]), json!([1.5]), json!(["1"]), json!(1)] {
-        request["params"]["cuts"] = cuts;
+        request["inputs"]["cuts"] = cuts;
         assert_eq!(
             validate(&request, &[]).unwrap_err().field.unwrap(),
-            "params.cuts"
+            "inputs.cuts"
         );
     }
 }
@@ -1131,15 +1146,16 @@ fn rife_takes_cuts_from_the_second_frame_on() {
 fn fgt_takes_track_ids_of_up_to_255() {
     let mut request: Value =
         serde_json::from_str(include_str!("requests/fgt-video-inpaint.json")).unwrap();
-    let params = &validate(&request, &[]).unwrap()["params"];
-    assert_eq!(*params, json!({"trackIds": [], "maskGrow": 8}));
-    request["params"]["trackIds"] = json!([1, 255]);
+    let inputs = &validate(&request, &[]).unwrap()["inputs"];
+    assert_eq!(inputs["trackIds"], json!([]));
+    assert_eq!(inputs["maskGrow"], 8);
+    request["inputs"]["trackIds"] = json!([1, 255]);
     assert!(validate(&request, &[]).is_ok());
     for (ids, field) in [
-        (json!([0]), "params.trackIds"),
-        (json!([1, 256]), "params.trackIds[1]"),
+        (json!([0]), "inputs.trackIds"),
+        (json!([1, 256]), "inputs.trackIds[1]"),
     ] {
-        request["params"]["trackIds"] = ids;
+        request["inputs"]["trackIds"] = ids;
         assert_eq!(validate(&request, &[]).unwrap_err().field.unwrap(), field);
     }
 }
@@ -1169,18 +1185,18 @@ fn pose_takes_up_to_300_boxes() {
     let normalized = validate(&request, &[]).unwrap();
     assert_eq!(normalized["formats"], json!({"poses": "json"}));
     let region = json!({"x0": 0, "y0": 0, "x1": 4, "y1": 8});
-    request["params"] = json!({"boxes": vec![region.clone(); 300]});
+    request["inputs"]["boxes"] = json!(vec![region.clone(); 300]);
     validate(&request, &[]).unwrap();
     for (boxes, field) in [
-        (json!([]), "params.boxes"),
-        (json!(vec![region.clone(); 301]), "params.boxes"),
-        (json!([{"x0": 0, "y0": 0, "x1": 4}]), "params.boxes"),
+        (json!([]), "inputs.boxes"),
+        (json!(vec![region.clone(); 301]), "inputs.boxes"),
+        (json!([{"x0": 0, "y0": 0, "x1": 4}]), "inputs.boxes"),
         (
             json!([region, {"x0": 4, "y0": 0, "x1": 4, "y1": 8}]),
-            "params.boxes[1]",
+            "inputs.boxes[1]",
         ),
     ] {
-        request["params"]["boxes"] = boxes;
+        request["inputs"]["boxes"] = boxes;
         assert_eq!(validate(&request, &[]).unwrap_err().field.unwrap(), field);
     }
 }

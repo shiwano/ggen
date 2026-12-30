@@ -24,7 +24,6 @@
       "maxItems": 1
     }
   },
-  "params": {},
   "outputs": {
     "embedding": {
       "type": "embedding"

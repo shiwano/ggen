@@ -36,14 +36,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description |
-| -------- | --------- | -------- | ------- | ----------- | ----------- |
-| `images` | `image[]` | yes      |         | 1 items     |             |
-
-### Params
-
 | Name        | Type      | Required | Default | Constraints               | Description                                                   |
 | ----------- | --------- | -------- | ------- | ------------------------- | ------------------------------------------------------------- |
+| `images`    | `image[]` | yes      |         | 1 items                   |                                                               |
 | `inputSize` | `integer` |          | `1024`  | 512–1024; multiple of 512 | The edge of the square the image is resized to for the model. |
 
 ### Outputs
@@ -87,14 +82,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description |
-| -------- | --------- | -------- | ------- | ----------- | ----------- |
-| `images` | `image[]` | yes      |         | 1 items     |             |
-
-### Params
-
 | Name        | Type      | Required | Default | Constraints               | Description                                                   |
 | ----------- | --------- | -------- | ------- | ------------------------- | ------------------------------------------------------------- |
+| `images`    | `image[]` | yes      |         | 1 items                   |                                                               |
 | `inputSize` | `integer` |          | `1024`  | 512–1024; multiple of 512 | The edge of the square the image is resized to for the model. |
 
 ### Outputs

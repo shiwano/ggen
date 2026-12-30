@@ -7,7 +7,6 @@ import java.util.List;
 /** A request of {@code sam3_1/video.segment}. */
 public final class Sam31VideoSegment extends GGenRequest<Sam31VideoSegment.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenVideoFormats formats;
   private Components components;
 
@@ -22,17 +21,6 @@ public final class Sam31VideoSegment extends GGenRequest<Sam31VideoSegment.Resul
   /** Sets the inputs. */
   public Sam31VideoSegment inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public Sam31VideoSegment params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -73,13 +61,38 @@ public final class Sam31VideoSegment extends GGenRequest<Sam31VideoSegment.Resul
         Json.convert(result.request(), Sam31VideoSegment.class));
   }
 
-  /** The inputs of {@code sam3_1/video.segment}. */
+  /** The inputs of {@code sam3_1/video.segment}; null takes the default. */
   public static final class Inputs {
+    private Integer memoryHistory;
+    private Integer pointerHistory;
     private String prompt;
+    private Double scoreThreshold;
     private List<GGenVideoInput> videos;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code memoryHistory}, or null. */
+    public Integer memoryHistory() {
+      return memoryHistory;
+    }
+
+    /** Sets {@code memoryHistory}. */
+    public Inputs memoryHistory(int memoryHistory) {
+      this.memoryHistory = memoryHistory;
+      return this;
+    }
+
+    /** The value of {@code pointerHistory}, or null. */
+    public Integer pointerHistory() {
+      return pointerHistory;
+    }
+
+    /** Sets {@code pointerHistory}. */
+    public Inputs pointerHistory(int pointerHistory) {
+      this.pointerHistory = pointerHistory;
+      return this;
+    }
 
     /** The value of {@code prompt}, or null. */
     public String prompt() {
@@ -89,6 +102,17 @@ public final class Sam31VideoSegment extends GGenRequest<Sam31VideoSegment.Resul
     /** Sets {@code prompt}. */
     public Inputs prompt(String prompt) {
       this.prompt = prompt;
+      return this;
+    }
+
+    /** The value of {@code scoreThreshold}, or null. */
+    public Double scoreThreshold() {
+      return scoreThreshold;
+    }
+
+    /** Sets {@code scoreThreshold}. */
+    public Inputs scoreThreshold(double scoreThreshold) {
+      this.scoreThreshold = scoreThreshold;
       return this;
     }
 
@@ -106,49 +130,6 @@ public final class Sam31VideoSegment extends GGenRequest<Sam31VideoSegment.Resul
     /** Sets {@code videos}. */
     public Inputs videos(GGenVideoInput... videos) {
       this.videos = List.of(videos);
-      return this;
-    }
-  }
-
-  /** The params of {@code sam3_1/video.segment}; null takes the default. */
-  public static final class Params {
-    private Integer memoryHistory;
-    private Integer pointerHistory;
-    private Double scoreThreshold;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code memoryHistory}, or null. */
-    public Integer memoryHistory() {
-      return memoryHistory;
-    }
-
-    /** Sets {@code memoryHistory}. */
-    public Params memoryHistory(int memoryHistory) {
-      this.memoryHistory = memoryHistory;
-      return this;
-    }
-
-    /** The value of {@code pointerHistory}, or null. */
-    public Integer pointerHistory() {
-      return pointerHistory;
-    }
-
-    /** Sets {@code pointerHistory}. */
-    public Params pointerHistory(int pointerHistory) {
-      this.pointerHistory = pointerHistory;
-      return this;
-    }
-
-    /** The value of {@code scoreThreshold}, or null. */
-    public Double scoreThreshold() {
-      return scoreThreshold;
-    }
-
-    /** Sets {@code scoreThreshold}. */
-    public Params scoreThreshold(double scoreThreshold) {
-      this.scoreThreshold = scoreThreshold;
       return this;
     }
   }

@@ -24,7 +24,6 @@
       "description": "Lowercased, without its ASCII punctuation; tokens past the 64th are ignored."
     }
   },
-  "params": {},
   "outputs": {
     "embedding": {
       "type": "embedding"

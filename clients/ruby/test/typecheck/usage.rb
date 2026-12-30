@@ -2,8 +2,8 @@
 
 # Checked by Steep, not run: the generated signatures type each kind's request and outputs.
 GGen.open(engine: "fake", prune_binaries: false) do |ggen|
-  image = ggen.run("krea2/image.generate", inputs: { prompt: "A teapot.", width: 1280, height: 720 },
-                                           params: { steps: 4, cfgScale: 1.5 })
+  image = ggen.run("krea2/image.generate", inputs: { prompt: "A teapot.", width: 1280, height: 720,
+                                                     steps: 4, cfgScale: 1.5 })
   image[:image].save("teapot.png")
   image.fetch("image").width
   image.each { |name, output| puts name, output.media_type } if image.key?(:image)
@@ -28,9 +28,9 @@ GGen.open(engine: "fake", prune_binaries: false) do |ggen|
   puts estimate[:depth].channels, estimate[:depth].byte_order
   estimate[:intrinsics].read.matrix.first&.sum
   ggen.run("siglip2/image.embed", inputs: { images: ["room.png"] })[:embedding].read.vector.sum
-  ggen.run("rf_detr/image.detect", inputs: photo)[:detections].read.detections.each do |detection|
+  ggen.run("rf_detr/image.detect", inputs: { images: ["room.png"] })[:detections].read.detections.each do |detection|
     puts detection.label, detection.score.round(2)
-    ggen.run("sam/image.segment", inputs: photo, params: { box: detection.box })
+    ggen.run("sam/image.segment", inputs: { images: ["room.png"], box: detection.box })
   end
   ggen.run("transnet2/video.shots", inputs: { videos: ["clip.webm"] })[:shots].read.shots.each do |shot|
     puts shot.end - shot.start
@@ -38,13 +38,13 @@ GGen.open(engine: "fake", prune_binaries: false) do |ggen|
   ggen.run("rf_detr/video.track", inputs: { videos: ["clip.webm"] })[:tracks].read.tracks.each do |track|
     puts track.id, track.label, track.boxes.map(&:frame).max
   end
-  ggen.run("rtmw/image.pose", inputs: photo, params: { drawFace: false })[:poses].read.poses.each do |pose|
+  ggen.run("rtmw/image.pose", inputs: { images: ["room.png"], drawFace: false })[:poses].read.poses.each do |pose|
     puts pose.keypoints.sum(&:score)
   end
-  ggen.run("yunet/image.detect", inputs: photo)[:faces].read.faces.each do |face|
+  ggen.run("yunet/image.detect", inputs: { images: ["room.png"] })[:faces].read.faces.each do |face|
     puts face.box[:x0], face.landmarks.first&.x, face.score
   end
-  puts ggen.run("git/image.caption", inputs: photo)[:caption].read.text
+  puts ggen.run("git/image.caption", inputs: { images: ["room.png"] })[:caption].read.text
   ggen.run("videomae/video.classify", inputs: { videos: ["clip.webm"] })[:classes].read.classes.each do |found|
     puts found.label, found.score
   end
@@ -54,8 +54,8 @@ GGen.open(engine: "fake", prune_binaries: false) do |ggen|
   end
   scene = ggen.run("depth_anything3:video/video.geometry", inputs: { videos: ["clip.webm"] })
   puts scene[:points].count, scene[:cameras].read.cameras.first&.extrinsics&.dig(0, 3)
-  ggen.run("sam/image.segment", inputs: photo, params: { points: [{ x: 4, y: 2, foreground: false }],
-                                                         box: { x0: 0, y0: 0, x1: 8, y1: 8 } })
+  ggen.run("sam/image.segment", inputs: { images: ["room.png"], points: [{ x: 4, y: 2, foreground: false }],
+                                          box: { x0: 0, y0: 0, x1: 8, y1: 8 } })
 
   video = ggen.run("ltx2/video.generate", inputs: { prompt: "Steam.", width: 768, height: 448 })
   video[:video].audio&.channels

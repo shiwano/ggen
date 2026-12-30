@@ -26,9 +26,7 @@
     "negativePrompt": {
       "type": "string",
       "default": ""
-    }
-  },
-  "params": {
+    },
     "duration": {
       "type": "number",
       "default": 10,

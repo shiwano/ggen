@@ -118,11 +118,13 @@ fn audio_options_are_exposed_or_listed() {
                     .iter()
                     .filter(|o| o["family"] == family.as_str())
                     .any(|operation| {
-                        ["params", "inputs"].iter().any(|group| {
-                            operation[*group].as_object().unwrap().keys().any(|field| {
-                                compact.contains(&format!("(\"{name}\",&{group}[\"{field}\"]"))
+                        operation["inputs"]
+                            .as_object()
+                            .unwrap()
+                            .keys()
+                            .any(|field| {
+                                compact.contains(&format!("(\"{name}\",&inputs[\"{field}\"]"))
                             })
-                        })
                     })
             })
             .cloned()
@@ -172,12 +174,12 @@ fn image_and_video_options_are_exposed_or_listed() {
                 .as_str()
                 .unwrap()
                 .starts_with("audio.")
-                || operation["params"].get("scheduler").is_none()
-                || operation["params"]["steps"]["min"] == operation["params"]["steps"]["max"]
+                || operation["inputs"].get("scheduler").is_none()
+                || operation["inputs"]["steps"]["min"] == operation["inputs"]["steps"]["max"]
             {
                 continue;
             }
-            let exposed = operation["params"][param]["enum"]
+            let exposed = operation["inputs"][param]["enum"]
                 .as_array()
                 .unwrap()
                 .iter()

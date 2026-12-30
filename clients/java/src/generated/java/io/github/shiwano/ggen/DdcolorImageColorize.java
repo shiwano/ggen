@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code ddcolor/image.colorize}. */
 public final class DdcolorImageColorize extends GGenRequest<DdcolorImageColorize.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenImageFormats formats;
   private Components components;
 
@@ -23,17 +22,6 @@ public final class DdcolorImageColorize extends GGenRequest<DdcolorImageColorize
   /** Sets the inputs. */
   public DdcolorImageColorize inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public DdcolorImageColorize params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -71,7 +59,7 @@ public final class DdcolorImageColorize extends GGenRequest<DdcolorImageColorize
         Json.convert(result.request(), DdcolorImageColorize.class));
   }
 
-  /** The inputs of {@code ddcolor/image.colorize}. */
+  /** The inputs of {@code ddcolor/image.colorize}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> images;
 
@@ -100,13 +88,6 @@ public final class DdcolorImageColorize extends GGenRequest<DdcolorImageColorize
       this.images = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code ddcolor/image.colorize}; null takes the default. */
-  public static final class Params {
-
-    /** No values. */
-    public Params() {}
   }
 
   /** The components of {@code ddcolor/image.colorize}; null takes the default. */

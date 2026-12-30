@@ -10,9 +10,7 @@
       {
         "upload": "sha256:ba8a5fbbb02547a2ad5feed25a86cc87044a66d574e0a95570b4c0419148a2c4"
       }
-    ]
-  },
-  "params": {
+    ],
     "trimapRadius": 24
   }
 }

@@ -42,16 +42,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description                                                              |
-| -------- | --------- | -------- | ------- | ----------- | ------------------------------------------------------------------------ |
-| `images` | `image[]` | yes      |         | 1 items     |                                                                          |
-| `prompt` | `string`  | yes      |         | not blank   | The objects to find, as one English noun phrase of up to 30 CLIP tokens. |
-
-### Params
-
-| Name             | Type     | Required | Default | Constraints | Description                                                                                      |
-| ---------------- | -------- | -------- | ------- | ----------- | ------------------------------------------------------------------------------------------------ |
-| `scoreThreshold` | `number` |          | `0.5`   | 0–1         | Only detections with a higher score are returned, up to 200, with their masks in the same order. |
+| Name             | Type      | Required | Default | Constraints | Description                                                                                      |
+| ---------------- | --------- | -------- | ------- | ----------- | ------------------------------------------------------------------------------------------------ |
+| `images`         | `image[]` | yes      |         | 1 items     |                                                                                                  |
+| `prompt`         | `string`  | yes      |         | not blank   | The objects to find, as one English noun phrase of up to 30 CLIP tokens.                         |
+| `scoreThreshold` | `number`  |          | `0.5`   | 0–1         | Only detections with a higher score are returned, up to 200, with their masks in the same order. |
 
 ### Outputs
 

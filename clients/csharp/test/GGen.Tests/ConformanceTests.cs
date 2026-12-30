@@ -94,7 +94,6 @@ public class ConformanceTests
                 var raw = new GGenRawRequest(c.GetProperty("kind").GetString()!)
                 {
                     Inputs = (JsonObject)ResolveMedia(c.GetProperty("inputs"))!,
-                    Params = Object(Json(c, "params")),
                     Formats = Json(c, "formats").ValueKind == JsonValueKind.Object ? Object(Json(c, "formats")) : null,
                 };
                 result = await ggen.RunAsync(raw, options, cancel.Token);

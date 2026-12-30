@@ -40,27 +40,22 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.10.0 (cuda), 2026-12
 
 ### Inputs
 
-| Name         | Type          | Required | Default | Constraints | Description                |
-| ------------ | ------------- | -------- | ------- | ----------- | -------------------------- |
-| `prompt`     | `string`      | yes      |         |             |                            |
-| `references` | `reference[]` | yes      |         | 1 items     | The voice, without `text`. |
-
-### Params
-
-| Name                     | Type      | Required | Default | Constraints        | Description                                                                     |
-| ------------------------ | --------- | -------- | ------- | ------------------ | ------------------------------------------------------------------------------- |
-| `accurateMode`           | `boolean` |          | `true`  |                    |                                                                                 |
-| `cleanSpeakerBackground` | `boolean` |          | `false` |                    |                                                                                 |
-| `maxTokens`              | `integer` |          | `1024`  | 1–16384            |                                                                                 |
-| `minP`                   | `number`  |          | `0.18`  | 0–1                | Drops candidates less likely than this fraction of the most likely one.         |
-| `repetitionCodebooks`    | `integer` |          | `8`     | 0–9                | How many of the leading codebooks repetitionPenalty applies to.                 |
-| `repetitionPenalty`      | `number`  |          | `1.2`   | ≥ 1                |                                                                                 |
-| `repetitionWindow`       | `integer` |          | `50`    | 0–16384            | Frames of history that repetitionPenalty looks at. 0 disables the penalty.      |
-| `seed`                   | `integer` |          |         | 0–9007199254740991 |                                                                                 |
-| `speakingRateBucket`     | `integer` |          |         | 0–7                | Speaking rate, from the slowest to the fastest. Omitted leaves it to the model. |
-| `temperature`            | `number`  |          | `1.15`  | 0–100              |                                                                                 |
-| `topK`                   | `integer` |          | `106`   | 1–65536            |                                                                                 |
-| `topP`                   | `number`  |          | `0`     | 0–1                | 0 keeps every candidate.                                                        |
+| Name                     | Type          | Required | Default | Constraints        | Description                                                                     |
+| ------------------------ | ------------- | -------- | ------- | ------------------ | ------------------------------------------------------------------------------- |
+| `accurateMode`           | `boolean`     |          | `true`  |                    |                                                                                 |
+| `cleanSpeakerBackground` | `boolean`     |          | `false` |                    |                                                                                 |
+| `maxTokens`              | `integer`     |          | `1024`  | 1–16384            |                                                                                 |
+| `minP`                   | `number`      |          | `0.18`  | 0–1                | Drops candidates less likely than this fraction of the most likely one.         |
+| `prompt`                 | `string`      | yes      |         |                    |                                                                                 |
+| `references`             | `reference[]` | yes      |         | 1 items            | The voice, without `text`.                                                      |
+| `repetitionCodebooks`    | `integer`     |          | `8`     | 0–9                | How many of the leading codebooks repetitionPenalty applies to.                 |
+| `repetitionPenalty`      | `number`      |          | `1.2`   | ≥ 1                |                                                                                 |
+| `repetitionWindow`       | `integer`     |          | `50`    | 0–16384            | Frames of history that repetitionPenalty looks at. 0 disables the penalty.      |
+| `seed`                   | `integer`     |          |         | 0–9007199254740991 |                                                                                 |
+| `speakingRateBucket`     | `integer`     |          |         | 0–7                | Speaking rate, from the slowest to the fastest. Omitted leaves it to the model. |
+| `temperature`            | `number`      |          | `1.15`  | 0–100              |                                                                                 |
+| `topK`                   | `integer`     |          | `106`   | 1–65536            |                                                                                 |
+| `topP`                   | `number`      |          | `0`     | 0–1                | 0 keeps every candidate.                                                        |
 
 ### Outputs
 

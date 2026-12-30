@@ -7,7 +7,6 @@ import java.util.List;
 /** A request of {@code rife/video.interpolate}. */
 public final class RifeVideoInterpolate extends GGenRequest<RifeVideoInterpolate.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenVideoFormats formats;
   private Components components;
 
@@ -22,17 +21,6 @@ public final class RifeVideoInterpolate extends GGenRequest<RifeVideoInterpolate
   /** Sets the inputs. */
   public RifeVideoInterpolate inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public RifeVideoInterpolate params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -73,12 +61,30 @@ public final class RifeVideoInterpolate extends GGenRequest<RifeVideoInterpolate
         Json.convert(result.request(), RifeVideoInterpolate.class));
   }
 
-  /** The inputs of {@code rife/video.interpolate}. */
+  /** The inputs of {@code rife/video.interpolate}; null takes the default. */
   public static final class Inputs {
+    private List<Integer> cuts;
     private List<GGenVideoInput> videos;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code cuts}, or null. */
+    public List<Integer> cuts() {
+      return cuts;
+    }
+
+    /** Sets {@code cuts}. */
+    public Inputs cuts(List<Integer> cuts) {
+      this.cuts = cuts;
+      return this;
+    }
+
+    /** Sets {@code cuts}. */
+    public Inputs cuts(Integer... cuts) {
+      this.cuts = List.of(cuts);
+      return this;
+    }
 
     /** The value of {@code videos}, or null. */
     public List<GGenVideoInput> videos() {
@@ -94,31 +100,6 @@ public final class RifeVideoInterpolate extends GGenRequest<RifeVideoInterpolate
     /** Sets {@code videos}. */
     public Inputs videos(GGenVideoInput... videos) {
       this.videos = List.of(videos);
-      return this;
-    }
-  }
-
-  /** The params of {@code rife/video.interpolate}; null takes the default. */
-  public static final class Params {
-    private List<Integer> cuts;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code cuts}, or null. */
-    public List<Integer> cuts() {
-      return cuts;
-    }
-
-    /** Sets {@code cuts}. */
-    public Params cuts(List<Integer> cuts) {
-      this.cuts = cuts;
-      return this;
-    }
-
-    /** Sets {@code cuts}. */
-    public Params cuts(Integer... cuts) {
-      this.cuts = List.of(cuts);
       return this;
     }
   }

@@ -7,7 +7,6 @@ import java.util.List;
 /** A request of {@code rf_detr/video.track}. */
 public final class RfDetrVideoTrack extends GGenRequest<RfDetrVideoTrack.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -21,17 +20,6 @@ public final class RfDetrVideoTrack extends GGenRequest<RfDetrVideoTrack.Result>
   /** Sets the inputs. */
   public RfDetrVideoTrack inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public RfDetrVideoTrack params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -58,12 +46,54 @@ public final class RfDetrVideoTrack extends GGenRequest<RfDetrVideoTrack.Result>
         Json.convert(result.request(), RfDetrVideoTrack.class));
   }
 
-  /** The inputs of {@code rf_detr/video.track}. */
+  /** The inputs of {@code rf_detr/video.track}; null takes the default. */
   public static final class Inputs {
+    private List<Integer> cuts;
+    private Integer maxLostFrames;
+    private Double scoreThreshold;
     private List<GGenVideoInput> videos;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code cuts}, or null. */
+    public List<Integer> cuts() {
+      return cuts;
+    }
+
+    /** Sets {@code cuts}. */
+    public Inputs cuts(List<Integer> cuts) {
+      this.cuts = cuts;
+      return this;
+    }
+
+    /** Sets {@code cuts}. */
+    public Inputs cuts(Integer... cuts) {
+      this.cuts = List.of(cuts);
+      return this;
+    }
+
+    /** The value of {@code maxLostFrames}, or null. */
+    public Integer maxLostFrames() {
+      return maxLostFrames;
+    }
+
+    /** Sets {@code maxLostFrames}. */
+    public Inputs maxLostFrames(int maxLostFrames) {
+      this.maxLostFrames = maxLostFrames;
+      return this;
+    }
+
+    /** The value of {@code scoreThreshold}, or null. */
+    public Double scoreThreshold() {
+      return scoreThreshold;
+    }
+
+    /** Sets {@code scoreThreshold}. */
+    public Inputs scoreThreshold(double scoreThreshold) {
+      this.scoreThreshold = scoreThreshold;
+      return this;
+    }
 
     /** The value of {@code videos}, or null. */
     public List<GGenVideoInput> videos() {
@@ -79,55 +109,6 @@ public final class RfDetrVideoTrack extends GGenRequest<RfDetrVideoTrack.Result>
     /** Sets {@code videos}. */
     public Inputs videos(GGenVideoInput... videos) {
       this.videos = List.of(videos);
-      return this;
-    }
-  }
-
-  /** The params of {@code rf_detr/video.track}; null takes the default. */
-  public static final class Params {
-    private List<Integer> cuts;
-    private Integer maxLostFrames;
-    private Double scoreThreshold;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code cuts}, or null. */
-    public List<Integer> cuts() {
-      return cuts;
-    }
-
-    /** Sets {@code cuts}. */
-    public Params cuts(List<Integer> cuts) {
-      this.cuts = cuts;
-      return this;
-    }
-
-    /** Sets {@code cuts}. */
-    public Params cuts(Integer... cuts) {
-      this.cuts = List.of(cuts);
-      return this;
-    }
-
-    /** The value of {@code maxLostFrames}, or null. */
-    public Integer maxLostFrames() {
-      return maxLostFrames;
-    }
-
-    /** Sets {@code maxLostFrames}. */
-    public Params maxLostFrames(int maxLostFrames) {
-      this.maxLostFrames = maxLostFrames;
-      return this;
-    }
-
-    /** The value of {@code scoreThreshold}, or null. */
-    public Double scoreThreshold() {
-      return scoreThreshold;
-    }
-
-    /** Sets {@code scoreThreshold}. */
-    public Params scoreThreshold(double scoreThreshold) {
-      this.scoreThreshold = scoreThreshold;
       return this;
     }
   }

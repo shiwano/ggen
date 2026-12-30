@@ -176,7 +176,7 @@ fn request(operation: &Value) -> Value {
     let mut properties = json!({
         "kind": {"type": "string", "enum": [&operation["kind"]]},
     });
-    for group in ["components", "inputs", "params"] {
+    for group in ["components", "inputs"] {
         let mut fields = Map::new();
         let mut required = Vec::new();
         for (key, definition) in operation[group].as_object().unwrap() {
@@ -203,10 +203,9 @@ fn request(operation: &Value) -> Value {
             "required": required,
             "properties": fields,
         });
-        if let Some(keys) = operation["requireOneOf"][group].as_array() {
-            properties[group]["anyOf"] =
-                keys.iter().map(|key| json!({"required": [key]})).collect();
-        }
+    }
+    if let Some(keys) = operation["requireOneOf"].as_array() {
+        properties["inputs"]["anyOf"] = keys.iter().map(|key| json!({"required": [key]})).collect();
     }
     let choices = crate::operations::format_choices(operation);
     let takes_frame = crate::operations::takes_frame(operation);
@@ -324,7 +323,7 @@ fn request(operation: &Value) -> Value {
     let mut schema = json!({
         "type": "object",
         "additionalProperties": false,
-        "required": ["kind", "inputs", "params"],
+        "required": ["kind", "inputs"],
         "properties": properties,
         "x-outputs": outputs,
         "x-media-inputs": media_inputs,

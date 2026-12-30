@@ -28,11 +28,9 @@ const TCHAR* TrajectoriesKind = TEXT("cotracker3/video.track");
 const TCHAR* CamerasKind = TEXT("depth_anything3:video/video.geometry");
 const TCHAR* ImageInputs = TEXT(R"({"prompt": "A white ceramic teapot.", "width": 256, "height": 320})");
 const TCHAR* VideoKind = TEXT("ltx2/video.generate");
-const TCHAR* VideoInputs = TEXT(R"({"prompt": "Rain.", "width": 64, "height": 32})");
-const TCHAR* VideoParams = TEXT(R"({"length": 9, "fps": 24})");
+const TCHAR* VideoInputs = TEXT(R"({"prompt": "Rain.", "width": 64, "height": 32, "length": 9, "fps": 24})");
 const TCHAR* AudioKind = TEXT("stable_audio/audio.generate");
-const TCHAR* AudioInputs = TEXT(R"({"prompt": "Rain."})");
-const TCHAR* AudioParams = TEXT(R"({"duration": 0.5})");
+const TCHAR* AudioInputs = TEXT(R"({"prompt": "Rain.", "duration": 0.5})");
 const TCHAR* TranscriptKind = TEXT("qwen3_asr/audio.transcribe");
 const TCHAR* BeatsKind = TEXT("beat_this/audio.beats");
 const TCHAR* EstimateKind = TEXT("moge3/image.geometry");
@@ -223,7 +221,7 @@ void FGGenSpec::Define()
 		    LatentIt("converts an images output to a texture per frame",
 		             [this](const FDoneDelegate& Done)
 		             {
-			             FGGenRequest Request(VideoKind, VideoInputs, VideoParams);
+			             FGGenRequest Request(VideoKind, VideoInputs);
 			             Request.Formats = TEXT(R"({"images": "png"})");
 			             ExpectResult(Request, Done,
 			                          [this](const FGGenResult& Result)
@@ -247,7 +245,7 @@ void FGGenSpec::Define()
 		    LatentIt("converts an audio output to a sound wave of its length",
 		             [this](const FDoneDelegate& Done)
 		             {
-			             ExpectResult(FGGenRequest(AudioKind, AudioInputs, AudioParams), Done,
+			             ExpectResult(FGGenRequest(AudioKind, AudioInputs), Done,
 			                          [this](const FGGenResult& Result)
 			                          {
 				                          const FGGenOutput* Audio = Result.FindByType(TEXT("audio"));
@@ -270,7 +268,7 @@ void FGGenSpec::Define()
 		    LatentIt("converts a video output to a media source of its file",
 		             [this](const FDoneDelegate& Done)
 		             {
-			             ExpectResult(FGGenRequest(VideoKind, VideoInputs, VideoParams), Done,
+			             ExpectResult(FGGenRequest(VideoKind, VideoInputs), Done,
 			                          [this](const FGGenResult& Result)
 			                          {
 				                          const FGGenOutput* Video = Result.FindByType(TEXT("video"));
@@ -296,7 +294,7 @@ void FGGenSpec::Define()
 		        [this](const FDoneDelegate& Done)
 		        {
 			        Session->Run(
-			            FGGenRequest(AudioKind, AudioInputs, AudioParams),
+			            FGGenRequest(AudioKind, AudioInputs),
 			            [this, Done](UGGenSession::FRunResult&& Audio)
 			            {
 				            if (Audio.HasError())
@@ -333,7 +331,7 @@ void FGGenSpec::Define()
 		        [this](const FDoneDelegate& Done)
 		        {
 			        Session->Run(
-			            FGGenRequest(AudioKind, AudioInputs, AudioParams),
+			            FGGenRequest(AudioKind, AudioInputs),
 			            [this, Done](UGGenSession::FRunResult&& Audio)
 			            {
 				            if (Audio.HasError())
@@ -757,7 +755,7 @@ void FGGenSpec::Define()
 		             [this](const FDoneDelegate& Done)
 		             {
 			             ExpectResult(
-			                 FGGenRequest(AudioKind, AudioInputs, AudioParams), Done,
+			                 FGGenRequest(AudioKind, AudioInputs), Done,
 			                 [this](const FGGenResult& Result)
 			                 {
 				                 FGGenError Error;
@@ -767,16 +765,19 @@ void FGGenSpec::Define()
 			                 });
 		             });
 
-		    LatentIt("reports an invalid request with its field",
-		             [this](const FDoneDelegate& Done)
-		             {
-			             ExpectError(FGGenRequest(VideoKind, VideoInputs, TEXT(R"({"length": 4})")), Done,
-			                         [this](const FGGenError& Error)
-			                         {
-				                         TestEqual(TEXT("Code"), Error.Code, TEXT("INPUT_INVALID"));
-				                         TestEqual(TEXT("Field"), Error.Field, TEXT("params.length"));
-			                         });
-		             });
+		    LatentIt(
+		        "reports an invalid request with its field",
+		        [this](const FDoneDelegate& Done)
+		        {
+			        ExpectError(
+			            FGGenRequest(VideoKind, TEXT(R"({"prompt": "Rain.", "width": 64, "height": 32, "length": 4})")),
+			            Done,
+			            [this](const FGGenError& Error)
+			            {
+				            TestEqual(TEXT("Code"), Error.Code, TEXT("INPUT_INVALID"));
+				            TestEqual(TEXT("Field"), Error.Field, TEXT("inputs.length"));
+			            });
+		        });
 
 		    LatentIt("reports a failed job with its message and logs it as an error",
 		             [this](const FDoneDelegate& Done)

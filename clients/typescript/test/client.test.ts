@@ -36,8 +36,7 @@ test("a job runs and its output and log can be read", async () => {
   assert.ok((await client.operations()).some((o) => o.kind === "krea2/image.generate"));
   const request = {
     kind: "krea2/image.generate" as const,
-    inputs: { prompt: "A white ceramic teapot.", width: 256, height: 256 },
-    params: { seed: 1, steps: 2 },
+    inputs: { prompt: "A white ceramic teapot.", width: 256, height: 256, seed: 1, steps: 2 },
   };
   const { job, created } = await client.submitJob("teapot", request);
   assert.ok(created);
@@ -73,7 +72,6 @@ test("errors carry code, field and status", async () => {
     .submitJob("bad", {
       kind: "krea2/image.generate",
       inputs: { prompt: "x", width: 1, height: 256 },
-      params: {},
     })
     .catch((e: unknown) => e);
   assert.ok(invalid instanceof GGenError);

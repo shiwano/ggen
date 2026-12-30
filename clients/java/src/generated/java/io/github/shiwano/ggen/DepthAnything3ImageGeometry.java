@@ -9,7 +9,6 @@ import java.util.stream.Stream;
 public final class DepthAnything3ImageGeometry
     extends GGenRequest<DepthAnything3ImageGeometry.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -23,17 +22,6 @@ public final class DepthAnything3ImageGeometry
   /** Sets the inputs. */
   public DepthAnything3ImageGeometry inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public DepthAnything3ImageGeometry params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -63,9 +51,10 @@ public final class DepthAnything3ImageGeometry
         Json.convert(result.request(), DepthAnything3ImageGeometry.class));
   }
 
-  /** The inputs of {@code depth_anything3/image.geometry}. */
+  /** The inputs of {@code depth_anything3/image.geometry}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> images;
+    private Integer inputSize;
 
     /** No values. */
     public Inputs() {}
@@ -92,14 +81,6 @@ public final class DepthAnything3ImageGeometry
       this.images = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code depth_anything3/image.geometry}; null takes the default. */
-  public static final class Params {
-    private Integer inputSize;
-
-    /** No values. */
-    public Params() {}
 
     /** The value of {@code inputSize}, or null. */
     public Integer inputSize() {
@@ -107,7 +88,7 @@ public final class DepthAnything3ImageGeometry
     }
 
     /** Sets {@code inputSize}. */
-    public Params inputSize(int inputSize) {
+    public Inputs inputSize(int inputSize) {
       this.inputSize = inputSize;
       return this;
     }

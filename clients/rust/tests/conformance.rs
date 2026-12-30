@@ -116,7 +116,6 @@ async fn run_case(ggen: &GGen, case: &Value) -> Result<(), Vec<String>> {
             let raw = Raw {
                 kind: case["kind"].as_str().unwrap().into(),
                 inputs: object(&resolve_media(&case["inputs"])),
-                params: object(&case["params"]),
                 formats: case["formats"].as_object().cloned(),
                 components: None,
             };

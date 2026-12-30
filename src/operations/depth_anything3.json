@@ -22,9 +22,7 @@
       "required": true,
       "minItems": 1,
       "maxItems": 1
-    }
-  },
-  "params": {
+    },
     "inputSize": {
       "type": "integer",
       "default": 504,

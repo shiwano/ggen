@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code vitmatte/image.matte}. */
 public final class VitmatteImageMatte extends GGenRequest<VitmatteImageMatte.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenImageFormats formats;
   private Components components;
 
@@ -23,17 +22,6 @@ public final class VitmatteImageMatte extends GGenRequest<VitmatteImageMatte.Res
   /** Sets the inputs. */
   public VitmatteImageMatte inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public VitmatteImageMatte params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -72,10 +60,12 @@ public final class VitmatteImageMatte extends GGenRequest<VitmatteImageMatte.Res
         Json.convert(result.request(), VitmatteImageMatte.class));
   }
 
-  /** The inputs of {@code vitmatte/image.matte}. */
+  /** The inputs of {@code vitmatte/image.matte}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> images;
+    private Integer inputSize;
     private List<GGenMedia> masks;
+    private Integer trimapRadius;
 
     /** No values. */
     public Inputs() {}
@@ -103,6 +93,17 @@ public final class VitmatteImageMatte extends GGenRequest<VitmatteImageMatte.Res
       return this;
     }
 
+    /** The value of {@code inputSize}, or null. */
+    public Integer inputSize() {
+      return inputSize;
+    }
+
+    /** Sets {@code inputSize}. */
+    public Inputs inputSize(int inputSize) {
+      this.inputSize = inputSize;
+      return this;
+    }
+
     /** The value of {@code masks}, or null. */
     public List<GGenMedia> masks() {
       return masks;
@@ -125,26 +126,6 @@ public final class VitmatteImageMatte extends GGenRequest<VitmatteImageMatte.Res
       this.masks = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code vitmatte/image.matte}; null takes the default. */
-  public static final class Params {
-    private Integer inputSize;
-    private Integer trimapRadius;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code inputSize}, or null. */
-    public Integer inputSize() {
-      return inputSize;
-    }
-
-    /** Sets {@code inputSize}. */
-    public Params inputSize(int inputSize) {
-      this.inputSize = inputSize;
-      return this;
-    }
 
     /** The value of {@code trimapRadius}, or null. */
     public Integer trimapRadius() {
@@ -152,7 +133,7 @@ public final class VitmatteImageMatte extends GGenRequest<VitmatteImageMatte.Res
     }
 
     /** Sets {@code trimapRadius}. */
-    public Params trimapRadius(int trimapRadius) {
+    public Inputs trimapRadius(int trimapRadius) {
       this.trimapRadius = trimapRadius;
       return this;
     }

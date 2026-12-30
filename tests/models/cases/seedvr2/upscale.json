@@ -25,9 +25,7 @@
           }
         ]
       }
-    ]
-  },
-  "params": {
+    ],
     "seed": 123,
     "resolution": 288
   },

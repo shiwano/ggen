@@ -51,9 +51,7 @@
       "description": "Earlier takes the speech continues, oldest first. Each `text` is the take's prompt.",
       "type": "take[]",
       "default": []
-    }
-  },
-  "params": {
+    },
     "seed": {
       "type": "integer",
       "required": false,

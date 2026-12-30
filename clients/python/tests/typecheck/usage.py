@@ -58,7 +58,7 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     with contextlib.suppress(concurrent.futures.CancelledError):
         assert_type(job.result().audio.sample_rate, int)
 
-    transcript = g.run("qwen3_asr/audio.transcribe", inputs={"audios": ["speech.wav"]}, params={"language": "ja"})
+    transcript = g.run("qwen3_asr/audio.transcribe", inputs={"audios": ["speech.wav"], "language": "ja"})
     assert_type(transcript.transcript, ggen.Transcript)
     content = transcript.transcript.parse()
     assert_type(content, ggen.TranscriptContent)
@@ -79,20 +79,20 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     assert_type(embedded.embedding.parse(), ggen.EmbeddingContent)
     points: list[ggen.Point] = [{"x": 1, "y": 2}, {"x": 3, "y": 4, "foreground": False}]
     box: ggen.Box = {"x0": 0, "y0": 0, "x1": 8, "y1": 8}
-    segment = g.run("sam/image.segment", inputs={"images": ["photo.png"]}, params={"points": points, "box": box})
+    segment = g.run("sam/image.segment", inputs={"images": ["photo.png"], "points": points, "box": box})
     assert_type(segment, ggen.SamImageSegmentResult)
-    detected = g.run("rf_detr/image.detect", inputs={"images": ["photo.png"]}, params={"scoreThreshold": 0.3})
+    detected = g.run("rf_detr/image.detect", inputs={"images": ["photo.png"], "scoreThreshold": 0.3})
     detection = detected.detections.parse().detections[0]
     assert_type(detection, ggen.Detection)
     assert_type(detection.label, str)
-    g.run("sam/image.segment", inputs={"images": ["photo.png"]}, params={"box": detection.box})
+    g.run("sam/image.segment", inputs={"images": ["photo.png"], "box": detection.box})
     cut = g.run("transnet2/video.shots", inputs={"videos": ["clip.webm"]}).shots.parse()
     assert_type(cut.fps, float)
     assert_type(cut.shots[0], ggen.Shot)
     followed = g.run("rf_detr/video.track", inputs={"videos": ["clip.webm"]}).tracks.parse()
     assert_type(followed.tracks[0], ggen.ObjectTrack)
     assert_type(followed.tracks[0].boxes[0], ggen.TrackedBox)
-    posed = g.run("rtmw/image.pose", inputs={"images": ["photo.png"]}, params={"boxes": [detection.box]})
+    posed = g.run("rtmw/image.pose", inputs={"images": ["photo.png"], "boxes": [detection.box]})
     assert_type(posed.image, ggen.Image)
     assert_type(posed.poses.parse().poses[0].keypoints[0], ggen.Keypoint)
     face = g.run("yunet/image.detect", inputs={"images": ["photo.png"]}).faces.parse().faces[0]
@@ -107,11 +107,11 @@ def sync(g: ggen.GGen, chosen: ggen.VideoFormats | ggen.VideoFramesFormats) -> N
     scene = g.run("depth_anything3:video/video.geometry", inputs={"videos": ["clip.webm"]})
     assert_type(scene.points, ggen.Raster)
     assert_type(scene.cameras.parse().cameras[0].extrinsics[0][3], float)
-    g.run("sam/image.segment", inputs={"images": ["photo.png"]}, params={"box": {"x0": 0, "y0": 0}})  # type: ignore[call-overload]
+    g.run("sam/image.segment", inputs={"images": ["photo.png"], "box": {"x0": 0, "y0": 0}})  # type: ignore[call-overload]
 
     g.run("krea2/image.generate", inputs={"prompt": "x", "width": "256", "height": 256})  # type: ignore[call-overload]
     g.run("krea2/image.generate", inputs={"prompt": "x"})  # type: ignore[call-overload]
-    g.run("krea2/image.generate", inputs={"prompt": "x", "width": 1, "height": 1}, params={"seeds": 1})  # type: ignore[call-overload]
+    g.run("krea2/image.generate", inputs={"prompt": "x", "width": 1, "height": 1, "seeds": 1})  # type: ignore[call-overload]
     g.run("krea2/image.generate", inputs={"prompt": "x", "width": 1, "height": 1}, formats={"audio": "wav"})  # type: ignore[call-overload]
     g.run("ltx2/video.generate", inputs=clip, formats={"video": "png"})  # type: ignore[call-overload]
     g.run("ltx2/video.generate", inputs=clip, formats={"images": "png", "audio": "wav"})  # type: ignore[call-overload]

@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code siglip2/image.embed}. */
 public final class Siglip2ImageEmbed extends GGenRequest<Siglip2ImageEmbed.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -22,17 +21,6 @@ public final class Siglip2ImageEmbed extends GGenRequest<Siglip2ImageEmbed.Resul
   /** Sets the inputs. */
   public Siglip2ImageEmbed inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public Siglip2ImageEmbed params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -59,7 +47,7 @@ public final class Siglip2ImageEmbed extends GGenRequest<Siglip2ImageEmbed.Resul
         Json.convert(result.request(), Siglip2ImageEmbed.class));
   }
 
-  /** The inputs of {@code siglip2/image.embed}. */
+  /** The inputs of {@code siglip2/image.embed}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> images;
 
@@ -88,13 +76,6 @@ public final class Siglip2ImageEmbed extends GGenRequest<Siglip2ImageEmbed.Resul
       this.images = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code siglip2/image.embed}; null takes the default. */
-  public static final class Params {
-
-    /** No values. */
-    public Params() {}
   }
 
   /** The components of {@code siglip2/image.embed}; null takes the default. */

@@ -83,13 +83,12 @@ void UGGenOpenSessionAction::Activate()
 	    }));
 }
 
-void UGGenRunAction::Init(UGGenSession* InSession, const FString& Kind, const FString& Inputs, const FString& Params,
-                          const FString& Formats, const FString& DefaultFormats)
+void UGGenRunAction::Init(UGGenSession* InSession, const FString& Kind, const FString& Inputs, const FString& Formats,
+                          const FString& DefaultFormats)
 {
 	Target = InSession;
 	Request.Kind = Kind;
 	Request.Inputs = Inputs;
-	Request.Params = Params;
 	Request.Formats = Formats.TrimStartAndEnd().IsEmpty() ? DefaultFormats : Formats;
 }
 
@@ -136,11 +135,11 @@ void UGGenRunAction::Activate()
 }
 
 UGGenRunImageAction* UGGenRunImageAction::RunImage(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-                                                   const FString& Params, const FString& Formats)
+                                                   const FString& Formats)
 {
 	UGGenRunImageAction* Action = NewObject<UGGenRunImageAction>();
 	Action->Type = TEXT("image");
-	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	Action->Init(Session, Kind, Inputs, Formats, FString());
 	return Action;
 }
 
@@ -158,11 +157,11 @@ void UGGenRunImageAction::Succeed(const FGGenOutput& Output)
 }
 
 UGGenRunImagesAction* UGGenRunImagesAction::RunImages(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-                                                      const FString& Params, const FString& Formats)
+                                                      const FString& Formats)
 {
 	UGGenRunImagesAction* Action = NewObject<UGGenRunImagesAction>();
 	Action->Type = TEXT("images");
-	Action->Init(Session, Kind, Inputs, Params, Formats, TEXT("{\"images\": \"png\"}"));
+	Action->Init(Session, Kind, Inputs, Formats, TEXT("{\"images\": \"png\"}"));
 	return Action;
 }
 
@@ -181,11 +180,11 @@ void UGGenRunImagesAction::Succeed(const FGGenOutput& Output)
 }
 
 UGGenRunAudioAction* UGGenRunAudioAction::RunAudio(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-                                                   const FString& Params, const FString& Formats)
+                                                   const FString& Formats)
 {
 	UGGenRunAudioAction* Action = NewObject<UGGenRunAudioAction>();
 	Action->Type = TEXT("audio");
-	Action->Init(Session, Kind, Inputs, Params, Formats, TEXT("{\"audio\": \"wav\"}"));
+	Action->Init(Session, Kind, Inputs, Formats, TEXT("{\"audio\": \"wav\"}"));
 	return Action;
 }
 
@@ -203,11 +202,11 @@ void UGGenRunAudioAction::Succeed(const FGGenOutput& Output)
 }
 
 UGGenRunVideoAction* UGGenRunVideoAction::RunVideo(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-                                                   const FString& Params, const FString& Formats)
+                                                   const FString& Formats)
 {
 	UGGenRunVideoAction* Action = NewObject<UGGenRunVideoAction>();
 	Action->Type = TEXT("video");
-	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	Action->Init(Session, Kind, Inputs, Formats, FString());
 	return Action;
 }
 
@@ -225,12 +224,11 @@ void UGGenRunVideoAction::Succeed(const FGGenOutput& Output)
 }
 
 UGGenRunTranscriptAction* UGGenRunTranscriptAction::RunTranscript(UGGenSession* Session, const FString& Kind,
-                                                                  const FString& Inputs, const FString& Params,
-                                                                  const FString& Formats)
+                                                                  const FString& Inputs, const FString& Formats)
 {
 	UGGenRunTranscriptAction* Action = NewObject<UGGenRunTranscriptAction>();
 	Action->Type = TEXT("transcript");
-	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	Action->Init(Session, Kind, Inputs, Formats, FString());
 	return Action;
 }
 
@@ -249,11 +247,11 @@ void UGGenRunTranscriptAction::Succeed(const FGGenOutput& Output)
 }
 
 UGGenRunBeatsAction* UGGenRunBeatsAction::RunBeats(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-                                                   const FString& Params, const FString& Formats)
+                                                   const FString& Formats)
 {
 	UGGenRunBeatsAction* Action = NewObject<UGGenRunBeatsAction>();
 	Action->Type = TEXT("beats");
-	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	Action->Init(Session, Kind, Inputs, Formats, FString());
 	return Action;
 }
 
@@ -272,12 +270,11 @@ void UGGenRunBeatsAction::Succeed(const FGGenOutput& Output)
 }
 
 UGGenRunEmbeddingAction* UGGenRunEmbeddingAction::RunEmbedding(UGGenSession* Session, const FString& Kind,
-                                                               const FString& Inputs, const FString& Params,
-                                                               const FString& Formats)
+                                                               const FString& Inputs, const FString& Formats)
 {
 	UGGenRunEmbeddingAction* Action = NewObject<UGGenRunEmbeddingAction>();
 	Action->Type = TEXT("embedding");
-	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	Action->Init(Session, Kind, Inputs, Formats, FString());
 	return Action;
 }
 
@@ -296,12 +293,11 @@ void UGGenRunEmbeddingAction::Succeed(const FGGenOutput& Output)
 }
 
 UGGenRunDetectionsAction* UGGenRunDetectionsAction::RunDetections(UGGenSession* Session, const FString& Kind,
-                                                                  const FString& Inputs, const FString& Params,
-                                                                  const FString& Formats)
+                                                                  const FString& Inputs, const FString& Formats)
 {
 	UGGenRunDetectionsAction* Action = NewObject<UGGenRunDetectionsAction>();
 	Action->Type = TEXT("detections");
-	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	Action->Init(Session, Kind, Inputs, Formats, FString());
 	return Action;
 }
 
@@ -320,11 +316,11 @@ void UGGenRunDetectionsAction::Succeed(const FGGenOutput& Output)
 }
 
 UGGenRunShotsAction* UGGenRunShotsAction::RunShots(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-                                                   const FString& Params, const FString& Formats)
+                                                   const FString& Formats)
 {
 	UGGenRunShotsAction* Action = NewObject<UGGenRunShotsAction>();
 	Action->Type = TEXT("shots");
-	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	Action->Init(Session, Kind, Inputs, Formats, FString());
 	return Action;
 }
 
@@ -343,11 +339,11 @@ void UGGenRunShotsAction::Succeed(const FGGenOutput& Output)
 }
 
 UGGenRunTracksAction* UGGenRunTracksAction::RunTracks(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-                                                      const FString& Params, const FString& Formats)
+                                                      const FString& Formats)
 {
 	UGGenRunTracksAction* Action = NewObject<UGGenRunTracksAction>();
 	Action->Type = TEXT("tracks");
-	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	Action->Init(Session, Kind, Inputs, Formats, FString());
 	return Action;
 }
 
@@ -366,11 +362,11 @@ void UGGenRunTracksAction::Succeed(const FGGenOutput& Output)
 }
 
 UGGenRunPosesAction* UGGenRunPosesAction::RunPoses(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-                                                   const FString& Params, const FString& Formats)
+                                                   const FString& Formats)
 {
 	UGGenRunPosesAction* Action = NewObject<UGGenRunPosesAction>();
 	Action->Type = TEXT("poses");
-	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	Action->Init(Session, Kind, Inputs, Formats, FString());
 	return Action;
 }
 
@@ -389,11 +385,11 @@ void UGGenRunPosesAction::Succeed(const FGGenOutput& Output)
 }
 
 UGGenRunFacesAction* UGGenRunFacesAction::RunFaces(UGGenSession* Session, const FString& Kind, const FString& Inputs,
-                                                   const FString& Params, const FString& Formats)
+                                                   const FString& Formats)
 {
 	UGGenRunFacesAction* Action = NewObject<UGGenRunFacesAction>();
 	Action->Type = TEXT("faces");
-	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	Action->Init(Session, Kind, Inputs, Formats, FString());
 	return Action;
 }
 
@@ -412,12 +408,11 @@ void UGGenRunFacesAction::Succeed(const FGGenOutput& Output)
 }
 
 UGGenRunCaptionAction* UGGenRunCaptionAction::RunCaption(UGGenSession* Session, const FString& Kind,
-                                                         const FString& Inputs, const FString& Params,
-                                                         const FString& Formats)
+                                                         const FString& Inputs, const FString& Formats)
 {
 	UGGenRunCaptionAction* Action = NewObject<UGGenRunCaptionAction>();
 	Action->Type = TEXT("caption");
-	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	Action->Init(Session, Kind, Inputs, Formats, FString());
 	return Action;
 }
 
@@ -436,12 +431,11 @@ void UGGenRunCaptionAction::Succeed(const FGGenOutput& Output)
 }
 
 UGGenRunClassesAction* UGGenRunClassesAction::RunClasses(UGGenSession* Session, const FString& Kind,
-                                                         const FString& Inputs, const FString& Params,
-                                                         const FString& Formats)
+                                                         const FString& Inputs, const FString& Formats)
 {
 	UGGenRunClassesAction* Action = NewObject<UGGenRunClassesAction>();
 	Action->Type = TEXT("classes");
-	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	Action->Init(Session, Kind, Inputs, Formats, FString());
 	return Action;
 }
 
@@ -460,12 +454,11 @@ void UGGenRunClassesAction::Succeed(const FGGenOutput& Output)
 }
 
 UGGenRunTrajectoriesAction* UGGenRunTrajectoriesAction::RunTrajectories(UGGenSession* Session, const FString& Kind,
-                                                                        const FString& Inputs, const FString& Params,
-                                                                        const FString& Formats)
+                                                                        const FString& Inputs, const FString& Formats)
 {
 	UGGenRunTrajectoriesAction* Action = NewObject<UGGenRunTrajectoriesAction>();
 	Action->Type = TEXT("trajectories");
-	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	Action->Init(Session, Kind, Inputs, Formats, FString());
 	return Action;
 }
 
@@ -484,12 +477,11 @@ void UGGenRunTrajectoriesAction::Succeed(const FGGenOutput& Output)
 }
 
 UGGenRunCamerasAction* UGGenRunCamerasAction::RunCameras(UGGenSession* Session, const FString& Kind,
-                                                         const FString& Inputs, const FString& Params,
-                                                         const FString& Formats)
+                                                         const FString& Inputs, const FString& Formats)
 {
 	UGGenRunCamerasAction* Action = NewObject<UGGenRunCamerasAction>();
 	Action->Type = TEXT("cameras");
-	Action->Init(Session, Kind, Inputs, Params, Formats, FString());
+	Action->Init(Session, Kind, Inputs, Formats, FString());
 	return Action;
 }
 

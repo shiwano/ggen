@@ -71,7 +71,7 @@ def typed(alias_name, part) = "(Kinds::#{alias_name}_#{part} | #{STRING_KEYS})"
 
 def overloads(kind, alias_name, formats, result)
   arguments = "(#{kind_type(kind)} kind, inputs: #{typed(alias_name, 'inputs')}, #{formats}, " \
-              "?params: #{typed(alias_name, 'params')}?, ?components: #{typed(alias_name, 'components')}?, " \
+              "?components: #{typed(alias_name, 'components')}?, " \
               "#{JOB_OPTIONS}) ?{ (Progress) -> void }"
   { run: "#{arguments} -> #{result}", submit: "#{arguments} -> Job[#{result}]" }
 end
@@ -107,7 +107,6 @@ schemas.dig("JobRequest", "discriminator", "mapping").each do |kind, ref|
                    record("#{kind}: formats", formats, optional: true)
                  end
   aliases << "    type #{alias_name}_inputs = #{record("#{kind}: inputs", props.fetch('inputs'))}"
-  aliases << "    type #{alias_name}_params = #{record("#{kind}: params", props.fetch('params'), optional: true)}"
   aliases << "    type #{alias_name}_formats = #{formats_type}"
   aliases << "    type #{alias_name}_components = " \
              "#{record("#{kind}: components", props.fetch('components'), optional: true)}"
@@ -184,7 +183,7 @@ File.write(File.join(__dir__, "../sig/ggen/kinds.rbs"), <<~RBS)
   # Generated from openapi.json by scripts/generate.rb.
   class GGen
     # The result of each kind, by its outputs, and the request of each kind: `<kind>_inputs`,
-    # `<kind>_params`, `<kind>_formats` and `<kind>_components`, with each run of other characters
+    # `<kind>_formats` and `<kind>_components`, with each run of other characters
     # in the kind replaced by `_`.
     module Kinds
       type media = String | _ToPath | { path: String } | { upload: String }

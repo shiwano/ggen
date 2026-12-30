@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code anyline/image.lineart}. */
 public final class AnylineImageLineart extends GGenRequest<AnylineImageLineart.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenImageFormats formats;
   private Components components;
 
@@ -23,17 +22,6 @@ public final class AnylineImageLineart extends GGenRequest<AnylineImageLineart.R
   /** Sets the inputs. */
   public AnylineImageLineart inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public AnylineImageLineart params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -71,9 +59,13 @@ public final class AnylineImageLineart extends GGenRequest<AnylineImageLineart.R
         Json.convert(result.request(), AnylineImageLineart.class));
   }
 
-  /** The inputs of {@code anyline/image.lineart}. */
+  /** The inputs of {@code anyline/image.lineart}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> images;
+    private Integer inputSize;
+    private Integer lowerBound;
+    private Integer minSize;
+    private Integer upperBound;
 
     /** No values. */
     public Inputs() {}
@@ -100,17 +92,6 @@ public final class AnylineImageLineart extends GGenRequest<AnylineImageLineart.R
       this.images = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code anyline/image.lineart}; null takes the default. */
-  public static final class Params {
-    private Integer inputSize;
-    private Integer lowerBound;
-    private Integer minSize;
-    private Integer upperBound;
-
-    /** No values. */
-    public Params() {}
 
     /** The value of {@code inputSize}, or null. */
     public Integer inputSize() {
@@ -118,7 +99,7 @@ public final class AnylineImageLineart extends GGenRequest<AnylineImageLineart.R
     }
 
     /** Sets {@code inputSize}. */
-    public Params inputSize(int inputSize) {
+    public Inputs inputSize(int inputSize) {
       this.inputSize = inputSize;
       return this;
     }
@@ -129,7 +110,7 @@ public final class AnylineImageLineart extends GGenRequest<AnylineImageLineart.R
     }
 
     /** Sets {@code lowerBound}. */
-    public Params lowerBound(int lowerBound) {
+    public Inputs lowerBound(int lowerBound) {
       this.lowerBound = lowerBound;
       return this;
     }
@@ -140,7 +121,7 @@ public final class AnylineImageLineart extends GGenRequest<AnylineImageLineart.R
     }
 
     /** Sets {@code minSize}. */
-    public Params minSize(int minSize) {
+    public Inputs minSize(int minSize) {
       this.minSize = minSize;
       return this;
     }
@@ -151,7 +132,7 @@ public final class AnylineImageLineart extends GGenRequest<AnylineImageLineart.R
     }
 
     /** Sets {@code upperBound}. */
-    public Params upperBound(int upperBound) {
+    public Inputs upperBound(int upperBound) {
       this.upperBound = upperBound;
       return this;
     }

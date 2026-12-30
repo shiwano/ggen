@@ -2,9 +2,7 @@
   "kind": "minimax_music3/audio.generate",
   "inputs": {
     "prompt": "A bright pop song with clean drums and a clear female vocal.",
-    "lyrics": "[verse] City lights are shining low."
-  },
-  "params": {
+    "lyrics": "[verse] City lights are shining low.",
     "maxDuration": 5,
     "steps": 8,
     "seed": 123,

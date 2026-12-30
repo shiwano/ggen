@@ -29,9 +29,7 @@
       "minItems": 1,
       "maxItems": 1,
       "description": "The pixels to fill, nonzero in any color channel, at the size of `images`."
-    }
-  },
-  "params": {
+    },
     "cropPadding": {
       "type": "integer",
       "default": 0,

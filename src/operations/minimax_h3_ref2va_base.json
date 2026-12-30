@@ -95,9 +95,7 @@
     "guideAudios": {
       "type": "guideAudio[]",
       "default": []
-    }
-  },
-  "params": {
+    },
     "seed": {
       "type": "integer",
       "required": false,

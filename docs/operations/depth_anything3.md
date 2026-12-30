@@ -36,14 +36,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description |
-| -------- | --------- | -------- | ------- | ----------- | ----------- |
-| `images` | `image[]` | yes      |         | 1 items     |             |
-
-### Params
-
 | Name        | Type      | Required | Default | Constraints            | Description                                          |
 | ----------- | --------- | -------- | ------- | ---------------------- | ---------------------------------------------------- |
+| `images`    | `image[]` | yes      |         | 1 items                |                                                      |
 | `inputSize` | `integer` |          | `504`   | 14–896; multiple of 14 | The long side the image is resized to for the model. |
 
 ### Outputs
@@ -89,16 +84,11 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.12.0 (cuda), 2026-12
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description                                                                                                                                                                                                                                       |
-| -------- | --------- | -------- | ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `videos` | `video[]` | yes      |         | 1 items     | One shot, of up to 452101820 pixels in all its frames: about 218 at 1920x1080. `depth` is the distance along the view of the camera, and `points` holds the X, Y and Z of each pixel, X to the right, Y down and Z forward from the first camera. |
-
-### Params
-
-| Name        | Type      | Required | Default | Constraints            | Description                                                                                   |
-| ----------- | --------- | -------- | ------- | ---------------------- | --------------------------------------------------------------------------------------------- |
-| `inputSize` | `integer` |          | `504`   | 14–504; multiple of 14 | The long side the frames are resized to for the model.                                        |
-| `window`    | `integer` |          | `4`     | 2–4                    | The number of frames estimated together, of which the first is the last of the frames before. |
+| Name        | Type      | Required | Default | Constraints            | Description                                                                                                                                                                                                                                       |
+| ----------- | --------- | -------- | ------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inputSize` | `integer` |          | `504`   | 14–504; multiple of 14 | The long side the frames are resized to for the model.                                                                                                                                                                                            |
+| `videos`    | `video[]` | yes      |         | 1 items                | One shot, of up to 452101820 pixels in all its frames: about 218 at 1920x1080. `depth` is the distance along the view of the camera, and `points` holds the X, Y and Z of each pixel, X to the right, Y down and Z forward from the first camera. |
+| `window`    | `integer` |          | `4`     | 2–4                    | The number of frames estimated together, of which the first is the last of the frames before.                                                                                                                                                     |
 
 ### Outputs
 

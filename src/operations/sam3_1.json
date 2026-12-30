@@ -28,9 +28,7 @@
       "required": true,
       "nonBlank": true,
       "description": "The objects to find, as one English noun phrase of up to 30 CLIP tokens."
-    }
-  },
-  "params": {
+    },
     "scoreThreshold": {
       "type": "number",
       "default": 0.5,

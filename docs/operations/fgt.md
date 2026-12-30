@@ -37,17 +37,12 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.12.0 (cuda), 2026-12
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description                                                                                                                                                                                                                                            |
-| -------- | --------- | -------- | ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `masks`  | `video[]` | yes      |         | 1 items     | The pixels to fill, in as many frames of the same size as `videos`, such as the output of `sam3_1/video.segment` or `sam2_1/video.segment`: nonzero in any color channel in `frames`, brighter than half in a WebM. Its `fps` and `audio` are ignored. |
-| `videos` | `video[]` | yes      |         | 1 items     | One shot, without cuts. Its length is limited to 1073741824 pixels in all its frames, about 517 at 1920x1080, and by its aspect ratio to 480 frames or more: 520 at 16:9.                                                                              |
-
-### Params
-
-| Name       | Type        | Required | Default | Constraints | Description                                                                                                                                                                                   |
-| ---------- | ----------- | -------- | ------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `maskGrow` | `integer`   |          | `8`     | 0–256       | Extends the masked area by this many pixels, to cover the edge of an object. The fill blends into up to 4 pixels more, also at 0. A shadow or a carried item farther away needs its own mask. |
-| `trackIds` | `integer[]` |          | `[]`    | ≥ 1         | Fills only the pixels of these values, at most 255: the `id` of each object to remove in the `tracks` of `sam3_1/video.segment`. Needs `masks` as `frames`. Empty fills every masked pixel.   |
+| Name       | Type        | Required | Default | Constraints | Description                                                                                                                                                                                                                                            |
+| ---------- | ----------- | -------- | ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `maskGrow` | `integer`   |          | `8`     | 0–256       | Extends the masked area by this many pixels, to cover the edge of an object. The fill blends into up to 4 pixels more, also at 0. A shadow or a carried item farther away needs its own mask.                                                          |
+| `masks`    | `video[]`   | yes      |         | 1 items     | The pixels to fill, in as many frames of the same size as `videos`, such as the output of `sam3_1/video.segment` or `sam2_1/video.segment`: nonzero in any color channel in `frames`, brighter than half in a WebM. Its `fps` and `audio` are ignored. |
+| `trackIds` | `integer[]` |          | `[]`    | ≥ 1         | Fills only the pixels of these values, at most 255: the `id` of each object to remove in the `tracks` of `sam3_1/video.segment`. Needs `masks` as `frames`. Empty fills every masked pixel.                                                            |
+| `videos`   | `video[]`   | yes      |         | 1 items     | One shot, without cuts. Its length is limited to 1073741824 pixels in all its frames, about 517 at 1920x1080, and by its aspect ratio to 480 frames or more: 520 at 16:9.                                                                              |
 
 ### Outputs
 

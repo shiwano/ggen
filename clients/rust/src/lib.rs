@@ -12,6 +12,7 @@
 //!             prompt: "A white ceramic teapot.".into(),
 //!             width: 1280,
 //!             height: 720,
+//!             ..Default::default()
 //!         },
 //!         ..Default::default()
 //!     })

@@ -87,7 +87,7 @@ class GGen
 
   def initialize: (Session session) -> void
 
-  def submit_any: (String | Symbol kind, inputs: json_object, ?params: json_object?, ?formats: json_object?,
+  def submit_any: (String | Symbol kind, inputs: json_object, ?formats: json_object?,
                    ?components: json_object?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[untyped]
 
   def submit_fetch_any: (String | Symbol kind, ?components: json_object?, ?verify: bool, ?id: String?, ?on_log: log_block?)

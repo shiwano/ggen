@@ -7,7 +7,6 @@ import java.util.List;
 /** A request of {@code relay_vsr/video.upscale}. */
 public final class RelayVsrVideoUpscale extends GGenRequest<RelayVsrVideoUpscale.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenVideoFormats formats;
   private Components components;
 
@@ -22,17 +21,6 @@ public final class RelayVsrVideoUpscale extends GGenRequest<RelayVsrVideoUpscale
   /** Sets the inputs. */
   public RelayVsrVideoUpscale inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public RelayVsrVideoUpscale params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -73,12 +61,37 @@ public final class RelayVsrVideoUpscale extends GGenRequest<RelayVsrVideoUpscale
         Json.convert(result.request(), RelayVsrVideoUpscale.class));
   }
 
-  /** The inputs of {@code relay_vsr/video.upscale}. */
+  /** The inputs of {@code relay_vsr/video.upscale}; null takes the default. */
   public static final class Inputs {
+    private Integer scale;
+    private Long seed;
     private List<GGenVideoInput> videos;
+    private Integer windowSize;
 
     /** No values. */
     public Inputs() {}
+
+    /** The value of {@code scale}, or null. */
+    public Integer scale() {
+      return scale;
+    }
+
+    /** Sets {@code scale}. */
+    public Inputs scale(int scale) {
+      this.scale = scale;
+      return this;
+    }
+
+    /** The value of {@code seed}, or null. */
+    public Long seed() {
+      return seed;
+    }
+
+    /** Sets {@code seed}. */
+    public Inputs seed(long seed) {
+      this.seed = seed;
+      return this;
+    }
 
     /** The value of {@code videos}, or null. */
     public List<GGenVideoInput> videos() {
@@ -96,38 +109,6 @@ public final class RelayVsrVideoUpscale extends GGenRequest<RelayVsrVideoUpscale
       this.videos = List.of(videos);
       return this;
     }
-  }
-
-  /** The params of {@code relay_vsr/video.upscale}; null takes the default. */
-  public static final class Params {
-    private Integer scale;
-    private Long seed;
-    private Integer windowSize;
-
-    /** No values. */
-    public Params() {}
-
-    /** The value of {@code scale}, or null. */
-    public Integer scale() {
-      return scale;
-    }
-
-    /** Sets {@code scale}. */
-    public Params scale(int scale) {
-      this.scale = scale;
-      return this;
-    }
-
-    /** The value of {@code seed}, or null. */
-    public Long seed() {
-      return seed;
-    }
-
-    /** Sets {@code seed}. */
-    public Params seed(long seed) {
-      this.seed = seed;
-      return this;
-    }
 
     /** The value of {@code windowSize}, or null. */
     public Integer windowSize() {
@@ -135,7 +116,7 @@ public final class RelayVsrVideoUpscale extends GGenRequest<RelayVsrVideoUpscale
     }
 
     /** Sets {@code windowSize}. */
-    public Params windowSize(int windowSize) {
+    public Inputs windowSize(int windowSize) {
       this.windowSize = windowSize;
       return this;
     }

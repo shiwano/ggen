@@ -24,7 +24,7 @@
       "nonBlank": true
     },
     "instruct": {
-      "description": "Natural-language description of the voice.",
+      "description": "Natural-language description of the voice. Omitted, the voice comes from the references, or is the model's choice without them.",
       "type": "string",
       "required": false
     },
@@ -33,9 +33,7 @@
       "type": "reference[]",
       "default": [],
       "maxItems": 1
-    }
-  },
-  "params": {
+    },
     "seed": {
       "type": "integer",
       "required": false,

@@ -36,15 +36,10 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 ### Inputs
 
-| Name     | Type      | Required | Default | Constraints | Description |
-| -------- | --------- | -------- | ------- | ----------- | ----------- |
-| `images` | `image[]` | yes      |         | 1 items     |             |
-
-### Params
-
 | Name     | Type      | Required | Default | Constraints | Description                                                                              |
 | -------- | --------- | -------- | ------- | ----------- | ---------------------------------------------------------------------------------------- |
 | `box`    | `box`     |          |         |             | The region [x0, x1) × [y0, y1) in the image. Omitted, `points` alone select the subject. |
+| `images` | `image[]` | yes      |         | 1 items     |                                                                                          |
 | `points` | `point[]` |          |         | 1–256 items | Pixels in the image. Omitted, `box` alone selects the subject.                           |
 
 ### Outputs
@@ -89,14 +84,9 @@ The sample's request on NVIDIA GeForce RTX 5090 with ggen 0.7.0 (cuda), 2026-12-
 
 | Name     | Type      | Required | Default | Constraints | Description                                                                                                                                                       |
 | -------- | --------- | -------- | ------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `box`    | `box`     |          |         |             | The region [x0, x1) × [y0, y1) in the first frame. Omitted, `points` alone select the subject.                                                                    |
+| `points` | `point[]` |          |         | 1–256 items | Pixels in the first frame. Omitted, `box` alone selects the subject.                                                                                              |
 | `videos` | `video[]` | yes      |         | 1 items     | One subject is followed. Each output frame is its mask, white on black, and black where it is not visible. `images` keeps the two values exact; `video` is lossy. |
-
-### Params
-
-| Name     | Type      | Required | Default | Constraints | Description                                                                                    |
-| -------- | --------- | -------- | ------- | ----------- | ---------------------------------------------------------------------------------------------- |
-| `box`    | `box`     |          |         |             | The region [x0, x1) × [y0, y1) in the first frame. Omitted, `points` alone select the subject. |
-| `points` | `point[]` |          |         | 1–256 items | Pixels in the first frame. Omitted, `box` alone selects the subject.                           |
 
 ### Outputs
 

@@ -58,7 +58,6 @@ pub(crate) fn decode_request<T: DeserializeOwned>(request: Value) -> Result<T> {
 pub struct Raw {
     pub kind: String,
     pub inputs: Map<String, Value>,
-    pub params: Map<String, Value>,
     pub formats: Option<Map<String, Value>>,
     pub components: Option<Map<String, Value>>,
 }
@@ -94,7 +93,6 @@ impl Request for Raw {
         let mut request = Map::new();
         request.insert("kind".into(), Value::String(self.kind.clone()));
         request.insert("inputs".into(), Value::Object(inputs));
-        request.insert("params".into(), Value::Object(self.params.clone()));
         if let Some(formats) = &self.formats {
             request.insert("formats".into(), Value::Object(formats.clone()));
         }

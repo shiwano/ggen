@@ -1299,7 +1299,7 @@ fn session_release_keeps_job_state_accessible() {
             file,
             json!({"kind":"krea2/image.generate",
                 "components":{"diffusionModel":component,"llm":component,"vae":component},
-                "inputs":{"width":256,"height":256,"prompt":"test"},"params":{"seed":1}}),
+                "inputs":{"width":256,"height":256,"prompt":"test","seed":1}}),
         )
         .unwrap();
     };
@@ -1442,7 +1442,7 @@ fn drama_queue_prioritizes_only_jobs_that_can_reuse_the_speech_session() {
     let mut body = json!({
         "kind":"fish_drama3/audio.speech",
         "components":{"model":{"file":"older.gguf"}},
-        "inputs":{"prompt":"Hello."}, "params":{}
+        "inputs":{"prompt":"Hello."}
     });
     jobs.submit("older", body.clone()).unwrap();
     body["components"]["model"]["file"] = json!("speech.gguf");
@@ -1478,7 +1478,7 @@ fn stopping_when_idle_waits_for_jobs_and_refuses_later_submissions() {
     let (jobs, worker) = Jobs::fake(vec![dir.path().into()]);
     let request = |prompt: &str| {
         json!({"kind": "krea2/image.generate",
-            "inputs": {"prompt": prompt, "width": 256, "height": 256}, "params": {"steps": 50}})
+            "inputs": {"prompt": prompt, "width": 256, "height": 256, "steps": 50}})
     };
     jobs.submit("first", request("first")).unwrap();
     assert!(!jobs.stop_if_idle(0));

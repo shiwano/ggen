@@ -26,7 +26,6 @@
       "description": "One speaker's speech, resynthesized to remove noise and reverberation and restore bandwidth; the output is 48 kHz mono."
     }
   },
-  "params": {},
   "outputs": {
     "audio": {
       "type": "audio"

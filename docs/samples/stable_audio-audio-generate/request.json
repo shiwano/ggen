@@ -1,9 +1,7 @@
 {
   "kind": "stable_audio/audio.generate",
   "inputs": {
-    "prompt": "Deep ambient techno, analog synth pads, slow evolving bassline, 110 BPM"
-  },
-  "params": {
+    "prompt": "Deep ambient techno, analog synth pads, slow evolving bassline, 110 BPM",
     "seed": 7,
     "duration": 20
   }

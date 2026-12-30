@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code beat_this/audio.beats}. */
 public final class BeatThisAudioBeats extends GGenRequest<BeatThisAudioBeats.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private Components components;
 
   /** An empty request. */
@@ -22,17 +21,6 @@ public final class BeatThisAudioBeats extends GGenRequest<BeatThisAudioBeats.Res
   /** Sets the inputs. */
   public BeatThisAudioBeats inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public BeatThisAudioBeats params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -59,7 +47,7 @@ public final class BeatThisAudioBeats extends GGenRequest<BeatThisAudioBeats.Res
         Json.convert(result.request(), BeatThisAudioBeats.class));
   }
 
-  /** The inputs of {@code beat_this/audio.beats}. */
+  /** The inputs of {@code beat_this/audio.beats}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> audios;
 
@@ -88,13 +76,6 @@ public final class BeatThisAudioBeats extends GGenRequest<BeatThisAudioBeats.Res
       this.audios = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code beat_this/audio.beats}; null takes the default. */
-  public static final class Params {
-
-    /** No values. */
-    public Params() {}
   }
 
   /** The components of {@code beat_this/audio.beats}; null takes the default. */

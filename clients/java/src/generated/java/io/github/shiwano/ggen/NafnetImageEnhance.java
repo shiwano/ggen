@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 /** A request of {@code nafnet/image.enhance}. */
 public final class NafnetImageEnhance extends GGenRequest<NafnetImageEnhance.Result> {
   private Inputs inputs = new Inputs();
-  private Params params = new Params();
   private GGenImageFormats formats;
   private Components components;
 
@@ -23,17 +22,6 @@ public final class NafnetImageEnhance extends GGenRequest<NafnetImageEnhance.Res
   /** Sets the inputs. */
   public NafnetImageEnhance inputs(Inputs inputs) {
     this.inputs = inputs;
-    return this;
-  }
-
-  /** The params. */
-  public Params params() {
-    return params;
-  }
-
-  /** Sets the params. */
-  public NafnetImageEnhance params(Params params) {
-    this.params = params;
     return this;
   }
 
@@ -71,7 +59,7 @@ public final class NafnetImageEnhance extends GGenRequest<NafnetImageEnhance.Res
         Json.convert(result.request(), NafnetImageEnhance.class));
   }
 
-  /** The inputs of {@code nafnet/image.enhance}. */
+  /** The inputs of {@code nafnet/image.enhance}; null takes the default. */
   public static final class Inputs {
     private List<GGenMedia> images;
 
@@ -100,13 +88,6 @@ public final class NafnetImageEnhance extends GGenRequest<NafnetImageEnhance.Res
       this.images = Stream.of(paths).map(GGenInputs::media).toList();
       return this;
     }
-  }
-
-  /** The params of {@code nafnet/image.enhance}; null takes the default. */
-  public static final class Params {
-
-    /** No values. */
-    public Params() {}
   }
 
   /** The components of {@code nafnet/image.enhance}; null takes the default. */
