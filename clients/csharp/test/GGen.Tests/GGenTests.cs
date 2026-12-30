@@ -596,6 +596,20 @@ public class GGenTests
         await server.CloseAsync();
     }
 
+    [Fact]
+    public async Task AJobIdThatIsNotUtf8IsRefused()
+    {
+        using var dirs = new Dirs();
+        await using var ggen = await GGenSession.OpenAsync(dirs.Fake(), Token);
+        foreach (var id in new[] { "\ud800", "a\udc00", "\udc00\ud800" })
+        {
+            var e = await Support.Code(ggen.RunAsync(Image(1), new GGenJobOptions { Id = id }, Token), GGenErrorCode.InputInvalid);
+            Assert.Equal("id", e.Field);
+        }
+        var refused = await Support.Code(ggen.RunAsync(Image(1), new GGenJobOptions { Id = "\ud83c\udf27" }, Token), GGenErrorCode.InputInvalid);
+        Assert.Equal("invalid jobId", refused.Message);
+    }
+
     private static bool Alive(int pid)
     {
         try

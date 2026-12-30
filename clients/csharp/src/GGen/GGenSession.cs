@@ -386,6 +386,10 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
     {
         cancellationToken.ThrowIfCancellationRequested();
         var id = string.IsNullOrEmpty(options.Id) ? Guid.NewGuid().ToString() : options.Id!;
+        if (!Json.WellFormed(id))
+        {
+            throw new GGenException(GGenErrorCode.InputInvalid, "id: not UTF-8", "id");
+        }
         byte[] line;
         try
         {

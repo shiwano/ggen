@@ -4,6 +4,23 @@ namespace GGen;
 
 internal static class Json
 {
+    /// <summary>Whether every surrogate of <paramref name="text"/> is in a pair, so that it has a UTF-8 form.</summary>
+    public static bool WellFormed(string text)
+    {
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (char.IsSurrogatePair(text, i))
+            {
+                i++;
+            }
+            else if (char.IsSurrogate(text[i]))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public static bool TryGet(JsonElement e, string key, out JsonElement value)
     {
         if (e.ValueKind == JsonValueKind.Object && e.TryGetProperty(key, out value) && value.ValueKind != JsonValueKind.Null)
