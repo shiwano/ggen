@@ -195,24 +195,9 @@ def resolve(
     idle_timeout: float = IDLE_TIMEOUT,
 ) -> Resolved:
     """Returns the `ggen` executable and its backend, downloading it unless `download` is false."""
-    return handler_errors(
-        lambda: _resolve(binary_dir, prune_binaries, backend, download, on_download, releases, stop, idle_timeout)
-    )
-
-
-def _resolve(
-    binary_dir: str | None,
-    prune_binaries: bool,
-    backend: str | None,
-    download: bool,
-    on_download: OnDownload | None,
-    releases: str | None,
-    stop: threading.Event | None = None,
-    idle_timeout: float = IDLE_TIMEOUT,
-) -> Resolved:
     from ._resolver import Resolver
 
-    return Resolver(
+    resolver = Resolver(
         binary_dir=binary_dir,
         prune_binaries=prune_binaries,
         download=download,
@@ -220,7 +205,8 @@ def _resolve(
         releases=releases,
         stop=stop,
         idle_timeout=idle_timeout,
-    ).resolve(backend)
+    )
+    return handler_errors(lambda: resolver.resolve(backend))
 
 
 def list_devices(
@@ -234,64 +220,16 @@ def list_devices(
     """`ggen devices`, run by the first binary in `<binary_dir>/<version>` that runs, the fallback's first,
     else by `ggen-probe`, else, when the manifest has none for the platform,
     by the downloaded fallback: Metal on macOS arm64, CPU elsewhere."""
-    root = binary_dir or default_binary_dir()
-    binary_dir = os.path.join(root, SERVER_VERSION)
+    from ._resolver import Resolver
 
-    def find() -> list[Device]:
-        with io_unavailable(binary_dir):
-            return _find_devices(root, binary_dir, prune_binaries, download, on_download, releases or RELEASES)
-
-    return handler_errors(find)
-
-
-def _find_devices(
-    root: str, binary_dir: str, prune_binaries: bool, download: bool, on_download: OnDownload | None, releases: str
-) -> list[Device]:
-    version = SERVER_VERSION
-    fallback = relay_backend()
-    order = [fallback, *(b for b in BACKENDS if b != fallback)]
-    installed = [b for b in order if os.path.exists(executable(binary_dir, b))]
-    errors: list[Exception] = []
-    for backend in installed:
-        try:
-            resolved = resolve(binary_dir=root, backend=backend, download=False, releases=releases)
-            return devices(resolved.path)
-        except Exception as e:
-            errors.append(e)
-    tried = list(installed)
-    source: Manifest | None
-    try:
-        source = saved_manifest(binary_dir, version)
-    except Exception:
-        source = None
-    if source is None and download:
-        try:
-            source = release_manifest(binary_dir, version, releases)
-        except Exception:
-            source = None
-    probe = (source or {}).get("probes", {}).get(platform())
-    if probe and (download or os.path.exists(probe_path(binary_dir, probe))):
-        tried.append("ggen-probe")
-        try:
-            return probe_devices(ensure_probe(binary_dir, probe))
-        except Exception as e:
-            errors.append(e)
-    if not probe and download and fallback not in installed:
-        tried.append(fallback)
-        try:
-            resolved = _resolve(root, prune_binaries, fallback, True, on_download, releases)
-            return devices(resolved.path)
-        except HandlerFailure:
-            raise
-        except Exception as e:
-            errors.append(e)
-    if len(errors) == 1:
-        raise errors[0]
-    if not errors:
-        raise GGenError("BINARY_UNAVAILABLE", f"no ggen binary for {platform()} in {binary_dir} and download is false")
-    last = errors[-1]
-    message = "; ".join(f"{name}: {error}" for name, error in zip(tried, errors, strict=False))
-    raise GGenError(last.code if isinstance(last, GGenError) else "BINARY_UNAVAILABLE", message)
+    resolver = Resolver(
+        binary_dir=binary_dir,
+        prune_binaries=prune_binaries,
+        download=download,
+        on_download=on_download,
+        releases=releases,
+    )
+    return handler_errors(resolver.find_devices)
 
 
 def _valid_entry(entry: Any) -> bool:
