@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// Generated from openapi.json by scripts/generate.php.
+
 namespace GGen;
 
 use GGen\Internal\Json;
@@ -19,9 +21,9 @@ final class Raster extends Output
     public readonly string $byteOrder;
     /** @var 'hwc' */
     public readonly string $layout;
-    /** The number of frames, for video. */
+    /** The number of frames. Present for video. */
     public readonly ?int $count;
-    /** For video. */
+    /** Present for video. */
     public readonly int|float|null $fps;
 
     /**

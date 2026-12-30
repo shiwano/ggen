@@ -2,15 +2,29 @@
 
 declare(strict_types=1);
 
+// Generated from openapi.json by scripts/generate.php.
+
 namespace GGen;
 
-/** The contents of a caption. */
+use GGen\Internal\Json;
+
+/** The contents of `Caption`. */
 final readonly class CaptionContent
 {
-    /**
-     * @param string $text what the image or video shows, in English
-     */
+    /** @param string $text What the image or video shows, in English. */
     public function __construct(
         public string $text,
     ) {}
+
+    /**
+     * @internal
+     *
+     * @param array<mixed> $value
+     */
+    public static function from(array $value): self
+    {
+        return new self(
+            Json::toString($value['text'] ?? null) ?? '',
+        );
+    }
 }

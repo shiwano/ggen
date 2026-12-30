@@ -579,4 +579,26 @@ final class Kinds
         'zonos2/audio.speech' => ['references'],
         'zonos3/audio.speech' => ['references'],
     ];
+
+    /** The class of each output type. */
+    public const OUTPUT_CLASSES = [
+        'audio' => Audio::class,
+        'beats' => Beats::class,
+        'cameras' => Cameras::class,
+        'caption' => Caption::class,
+        'classes' => Classes::class,
+        'detections' => Detections::class,
+        'embedding' => Embedding::class,
+        'faces' => Faces::class,
+        'image' => Image::class,
+        'images' => Images::class,
+        'intrinsics' => Intrinsics::class,
+        'poses' => Poses::class,
+        'raster' => Raster::class,
+        'shots' => Shots::class,
+        'tracks' => Tracks::class,
+        'trajectories' => Trajectories::class,
+        'transcript' => Transcript::class,
+        'video' => Video::class,
+    ];
 }

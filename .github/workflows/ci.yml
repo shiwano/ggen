@@ -326,7 +326,7 @@ jobs:
           composer validate --strict
           composer validate --strict --no-check-lock ../../composer.json
           composer generate
-          git diff --exit-code src/Kinds.php
+          git diff --exit-code src
           composer typecheck
           composer lint
       - uses: actions/download-artifact@v8.0.2

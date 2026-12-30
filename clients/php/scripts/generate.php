@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
+require __DIR__ . '/outputs.php';
+
 $root = dirname(__DIR__, 3);
 $openapi = json_decode((string) file_get_contents("{$root}/openapi.json"), true, 512, JSON_THROW_ON_ERROR);
 $schemas = $openapi['components']['schemas'];
-
-const OUTPUT_CLASSES = ['image' => 'Image', 'images' => 'Images', 'audio' => 'Audio', 'video' => 'Video', 'transcript' => 'Transcript', 'beats' => 'Beats', 'raster' => 'Raster', 'intrinsics' => 'Intrinsics', 'embedding' => 'Embedding', 'detections' => 'Detections', 'shots' => 'Shots', 'tracks' => 'Tracks', 'poses' => 'Poses', 'faces' => 'Faces', 'caption' => 'Caption', 'classes' => 'Classes', 'trajectories' => 'Trajectories', 'cameras' => 'Cameras'];
-const FORMAT_KEYS = ['frames', 'images', 'image', 'audio', 'raster'];
 
 function refName(string $ref): string
 {
@@ -75,13 +74,16 @@ function shape(string $path, array $schema, bool $optional = false, array $exclu
     return 'array{' . implode(', ', $fields) . '}';
 }
 
-/** @param array<string, array{required: bool, type: string}> $outputs */
-function resultType(array $outputs): string
+/**
+ * @param array<string, array{required: bool, type: string}> $outputs
+ * @param array<string, string>                              $classes
+ */
+function resultType(array $outputs, array $classes): string
 {
     ksort($outputs);
     $fields = [];
     foreach ($outputs as $key => $output) {
-        $fields[] = $key . ($output['required'] ? '' : '?') . ': ' . OUTPUT_CLASSES[$output['type']];
+        $fields[] = $key . ($output['required'] ? '' : '?') . ': ' . $classes[$output['type']];
     }
 
     return 'Result<array{' . implode(', ', $fields) . '}>';
@@ -102,9 +104,18 @@ function formatsType(string $kind, array $schema): string
     ));
 }
 
+$outputClasses = generateOutputs($schemas, dirname(__DIR__) . '/src');
+
 $mapping = $schemas['JobRequest']['discriminator']['mapping'];
 $kinds = array_values(array_filter(array_keys($mapping), static fn(string $kind): bool => $kind !== 'fetch'));
 sort($kinds);
+
+$formatKeys = [];
+foreach ($kinds as $kind) {
+    foreach ($schemas[refName($mapping[$kind])]['x-format-outputs'] ?? [] as $variant) {
+        $formatKeys[$variant['key']] = $variant['key'];
+    }
+}
 
 $media = [];
 $aliases = [];
@@ -121,10 +132,10 @@ foreach ($kinds as $kind) {
     $aliases[] = " * @phpstan-type {$name}Inputs " . shape("{$kind}: inputs", $props['inputs']);
     $aliases[] = " * @phpstan-type {$name}Formats " . formatsType($kind, $props['formats']);
     $aliases[] = " * @phpstan-type {$name}Components " . shape("{$kind}: components", $props['components'], optional: true);
-    $aliases[] = " * @phpstan-type {$name}Result " . resultType($schema['x-outputs']);
-    $results = array_fill_keys(FORMAT_KEYS, "{$name}Result");
+    $aliases[] = " * @phpstan-type {$name}Result " . resultType($schema['x-outputs'], $outputClasses);
+    $results = array_fill_keys($formatKeys, "{$name}Result");
     foreach ($schema['x-format-outputs'] ?? [] as $variant) {
-        $aliases[] = " * @phpstan-type {$name}{$variant['name']}Result " . resultType($variant['outputs']);
+        $aliases[] = " * @phpstan-type {$name}{$variant['name']}Result " . resultType($variant['outputs'], $outputClasses);
         $results[$variant['key']] = "{$name}{$variant['name']}Result";
     }
     $byFormat = implode('', array_map(static fn(string $key, string $type): string => ", {$key}Result: {$type}", array_keys($results), $results));
@@ -137,6 +148,10 @@ $mediaEntries = implode("\n", $media);
 $aliasLines = implode("\n", $aliases);
 $entryLines = implode("\n", $entries);
 $modelType = implode('|', $models);
+$classEntries = '';
+foreach ($outputClasses as $type => $class) {
+    $classEntries .= '        ' . var_export($type, true) . " => {$class}::class,\n";
+}
 file_put_contents(dirname(__DIR__) . '/src/Kinds.php', <<<PHP
 <?php
 
@@ -176,6 +191,10 @@ final class Kinds
     public const MEDIA_INPUTS = [
 {$mediaEntries}
     ];
+
+    /** The class of each output type. */
+    public const OUTPUT_CLASSES = [
+{$classEntries}    ];
 }
 
 PHP);

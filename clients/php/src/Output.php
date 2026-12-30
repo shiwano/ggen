@@ -75,6 +75,16 @@ abstract class Output
         return $stream;
     }
 
+    /**
+     * The parsed contents of a file of JSON.
+     *
+     * @return array<mixed>
+     */
+    protected function json(): array
+    {
+        return Json::decode($this->bytes()) ?? throw new \RuntimeException("{$this->file()}: not JSON");
+    }
+
     /** Moves the file to `path` and returns its absolute path; `file()` is that path afterwards, also in a resubmitted job's result. */
     public function save(string $path): string
     {

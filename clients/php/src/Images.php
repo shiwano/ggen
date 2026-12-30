@@ -38,8 +38,8 @@ final class Images implements \IteratorAggregate, \Countable
         $this->fps = Json::number($output, 'fps');
         $items = [];
         foreach (\is_array($output['items'] ?? null) ? $output['items'] : [] as $index => $item) {
-            if (!\is_array($item)) {
-                continue;
+            if (!\is_array($item) || !\is_string($item['file'] ?? null)) {
+                throw new GGenException('INTERNAL', "output {$this->name} has an item without a file");
             }
             $items[] = new Image([
                 ...$item,

@@ -41,6 +41,54 @@ final class Json
         return \is_int($value) || \is_float($value) ? $value : 0;
     }
 
+    public static function toFloat(mixed $value): float
+    {
+        return \is_int($value) || \is_float($value) ? (float) $value : 0.0;
+    }
+
+    public static function toInt(mixed $value): int
+    {
+        return \is_int($value) ? $value : 0;
+    }
+
+    public static function toString(mixed $value): ?string
+    {
+        return \is_string($value) ? $value : null;
+    }
+
+    /** @return array<mixed> */
+    public static function toArray(mixed $value): array
+    {
+        return \is_array($value) ? $value : [];
+    }
+
+    /**
+     * Each item of `value` through `item`.
+     *
+     * @template T
+     *
+     * @param callable(mixed): T $item
+     *
+     * @return list<T>
+     */
+    public static function list(mixed $value, callable $item): array
+    {
+        return array_values(array_map($item, self::toArray($value)));
+    }
+
+    /** @return array{x0: int, y0: int, x1: int, y1: int} */
+    public static function box(mixed $value): array
+    {
+        $box = self::toArray($value);
+
+        return [
+            'x0' => self::toInt($box['x0'] ?? null),
+            'y0' => self::toInt($box['y0'] ?? null),
+            'x1' => self::toInt($box['x1'] ?? null),
+            'y1' => self::toInt($box['y1'] ?? null),
+        ];
+    }
+
     /** One line of JSON. */
     public static function encode(mixed $value): string
     {

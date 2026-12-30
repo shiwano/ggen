@@ -2,23 +2,37 @@
 
 declare(strict_types=1);
 
+// Generated from openapi.json by scripts/generate.php.
+
 namespace GGen;
 
-/**
- * An object found in an image.
- *
- * @phpstan-import-type Box from Kinds
- */
+use GGen\Internal\Json;
+
+/** @phpstan-import-type Box from Kinds */
 final readonly class Detection
 {
     /**
-     * @param Box    $box   the region [x0, x1) × [y0, y1), in pixels
-     * @param string $label the name of the object's class
-     * @param float  $score from 0 to 1
+     * @param Box $box
+     * @param string $label The name of the object's class, or the prompt that names it.
+     * @param float $score From 0 to 1.
      */
     public function __construct(
         public array $box,
         public string $label,
         public float $score,
     ) {}
+
+    /**
+     * @internal
+     *
+     * @param array<mixed> $value
+     */
+    public static function from(array $value): self
+    {
+        return new self(
+            Json::box($value['box'] ?? null),
+            Json::toString($value['label'] ?? null) ?? '',
+            Json::toFloat($value['score'] ?? null),
+        );
+    }
 }

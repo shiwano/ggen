@@ -4,26 +4,10 @@ declare(strict_types=1);
 
 namespace GGen\Tests;
 
-use GGen\Audio;
-use GGen\Beats;
-use GGen\Cameras;
-use GGen\Caption;
-use GGen\Classes;
-use GGen\Detections;
-use GGen\Embedding;
-use GGen\Faces;
-use GGen\Image;
 use GGen\Images;
-use GGen\Intrinsics;
+use GGen\Kinds;
 use GGen\Output;
-use GGen\Poses;
-use GGen\Raster;
 use GGen\Result;
-use GGen\Shots;
-use GGen\Tracks;
-use GGen\Trajectories;
-use GGen\Transcript;
-use GGen\Video;
 
 /** Matching of the expectations of the conformance cases. */
 trait ChecksOutputs
@@ -71,31 +55,6 @@ trait ChecksOutputs
         self::assertEquals($expected, $actual, $path);
     }
 
-    private static function typeOf(Output|Images $output): string
-    {
-        return match (true) {
-            $output instanceof Images => 'images',
-            $output instanceof Image => 'image',
-            $output instanceof Audio => 'audio',
-            $output instanceof Video => 'video',
-            $output instanceof Transcript => 'transcript',
-            $output instanceof Beats => 'beats',
-            $output instanceof Raster => 'raster',
-            $output instanceof Intrinsics => 'intrinsics',
-            $output instanceof Embedding => 'embedding',
-            $output instanceof Detections => 'detections',
-            $output instanceof Shots => 'shots',
-            $output instanceof Tracks => 'tracks',
-            $output instanceof Poses => 'poses',
-            $output instanceof Faces => 'faces',
-            $output instanceof Caption => 'caption',
-            $output instanceof Classes => 'classes',
-            $output instanceof Trajectories => 'trajectories',
-            $output instanceof Cameras => 'cameras',
-            default => 'unknown',
-        };
-    }
-
     private function checkFile(Output $file): void
     {
         $bytes = (string) file_get_contents($file->file());
@@ -117,7 +76,7 @@ trait ChecksOutputs
         self::assertSame($names, $actual);
         foreach ($expected as $name => $metadata) {
             $output = $result[$name];
-            self::assertSame($metadata['type'], self::typeOf($output), "{$name}: type");
+            self::assertInstanceOf(Kinds::OUTPUT_CLASSES[$metadata['type']], $output, "{$name}: type");
             unset($metadata['type']);
             if ($metadata !== []) {
                 $this->contains($output, $metadata, $name);

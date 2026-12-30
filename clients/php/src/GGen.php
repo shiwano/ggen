@@ -525,27 +525,12 @@ final class GGen
     /** @param array<mixed> $output */
     private function output(array $output): Output|Images
     {
-        return match ($output['type'] ?? null) {
-            'image' => new Image($output, $this->moves),
-            'images' => new Images($output, $this->moves),
-            'audio' => new Audio($output, $this->moves),
-            'video' => new Video($output, $this->moves),
-            'transcript' => new Transcript($output, $this->moves),
-            'beats' => new Beats($output, $this->moves),
-            'raster' => new Raster($output, $this->moves),
-            'intrinsics' => new Intrinsics($output, $this->moves),
-            'embedding' => new Embedding($output, $this->moves),
-            'detections' => new Detections($output, $this->moves),
-            'shots' => new Shots($output, $this->moves),
-            'tracks' => new Tracks($output, $this->moves),
-            'poses' => new Poses($output, $this->moves),
-            'faces' => new Faces($output, $this->moves),
-            'caption' => new Caption($output, $this->moves),
-            'classes' => new Classes($output, $this->moves),
-            'trajectories' => new Trajectories($output, $this->moves),
-            'cameras' => new Cameras($output, $this->moves),
-            default => throw new GGenException('INTERNAL', 'an output of an unknown type ' . json_encode($output['type'] ?? null)),
-        };
+        $class = Kinds::OUTPUT_CLASSES[Json::string($output, 'type')] ?? null;
+        if ($class === null) {
+            throw new GGenException('INTERNAL', 'an output of an unknown type ' . json_encode($output['type'] ?? null));
+        }
+
+        return new $class($output, $this->moves);
     }
 
     /**

@@ -11,6 +11,7 @@ use GGen\GGenException;
 use GGen\Image;
 use GGen\Images;
 use GGen\Internal\Binary;
+use GGen\Internal\Moves;
 use GGen\Internal\Paths;
 use GGen\Internal\StderrFile;
 use GGen\Progress;
@@ -345,6 +346,18 @@ final class GGenTest extends TestCase
         self::assertSame('INPUT_INVALID', $error->errorCode);
         self::image($ggen);
         $ggen->close();
+    }
+
+    public function testAnImageWithoutAFileIsRefused(): void
+    {
+        foreach ([null, ['size' => 1]] as $item) {
+            try {
+                new Images(['name' => 'frames', 'items' => [$item]], new Moves());
+                self::fail('the item was accepted');
+            } catch (GGenException $e) {
+                self::assertSame('INTERNAL', $e->errorCode);
+            }
+        }
     }
 
     public function testEmptyFormatsAreSentAsAnObject(): void

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// Generated from openapi.json by scripts/generate.php.
+
 namespace GGen;
 
 use GGen\Internal\Json;
