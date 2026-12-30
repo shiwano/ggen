@@ -562,16 +562,15 @@ struct EarlyInput {
 
 impl EarlyInput {
     fn start(ended: Arc<AtomicBool>) -> Self {
-        let (send, chunks) = std::sync::mpsc::sync_channel(4);
+        let (send, chunks) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
             let mut stdin = io::stdin();
+            let mut buffer = vec![0; 64 << 10];
             loop {
-                let mut chunk = vec![0; 64 << 10];
-                match stdin.read(&mut chunk) {
+                match stdin.read(&mut buffer) {
                     Ok(0) | Err(_) => break,
                     Ok(read) => {
-                        chunk.truncate(read);
-                        if send.send(chunk).is_err() {
+                        if send.send(buffer[..read].to_vec()).is_err() {
                             break;
                         }
                     }

@@ -556,6 +556,10 @@ fn the_end_of_input_while_the_pod_starts_terminates_it() {
     runpod.set(json!({"starting": true}));
     let mut session = runpod.session("eof", &["A"], Some(KEY));
     while session.next()["status"] != "starting" {}
+    for i in 0..8 {
+        session.run(&format!("job-{i}"), 1);
+        std::thread::sleep(Duration::from_millis(20));
+    }
     drop(session.stdin.take());
     assert_eq!(session.next()["error"]["code"], "PROVIDER_FAILED");
     session.child.wait().unwrap();
