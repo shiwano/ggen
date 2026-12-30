@@ -1,4 +1,4 @@
-use super::{Backend, Upload};
+use super::{Backend, Upload, Wait};
 use crate::error::{Code, Error};
 use serde_json::Value;
 use std::{io::Read, time::Duration};
@@ -148,19 +148,29 @@ impl Backend for Relay {
         let path = format!("{}/cancel", job(id));
         self.json(self.checked(self.with_body("POST", &path).send_empty()))
     }
-    fn wait(&self, id: &str, since: u64) -> Result<Option<Value>, Error> {
+    fn wait(&self, id: &str, since: u64) -> Result<Wait, Error> {
         let path = format!("{}?since={since}&waitMs={}", job(id), super::WAIT_MS);
-        let Ok(response) = self.request("GET", &path).call() else {
-            return Ok(None);
+        let request = self
+            .request("GET", &path)
+            .config()
+            .timeout_recv_body(Some(super::NO_ANSWER_LIMIT))
+            .build();
+        let response = match request.call() {
+            Ok(response) => response,
+            Err(error) => return Ok(Wait::NoAnswer(unreachable(error))),
         };
-        if matches!(response.status().as_u16(), 408 | 429 | 500..=599) {
-            return Ok(None);
+        let status = response.status();
+        if matches!(status.as_u16(), 408 | 429 | 500..=599) {
+            return Ok(Wait::NoAnswer(Error::internal(format!(
+                "relay: HTTP {status}"
+            ))));
         }
-        let Ok(text) = read_json(self.checked(Ok(response))?) else {
-            return Ok(None);
+        let text = match read_json(self.checked(Ok(response))?) {
+            Ok(text) => text,
+            Err(error) => return Ok(Wait::NoAnswer(unreachable(error))),
         };
         serde_json::from_str(&text)
-            .map(Some)
+            .map(Wait::Job)
             .map_err(|e| Error::internal(format!("relay: {e}")))
     }
     fn output(&self, id: &str, name: &str, index: Option<usize>) -> Result<Box<dyn Read>, Error> {

@@ -23,6 +23,14 @@ use std::{
 
 const WAIT_MS: u64 = 30000;
 const CANCEL_WAIT: Duration = Duration::from_secs(10);
+/// How long the waits for a job may go without an answer before it fails.
+const NO_ANSWER_LIMIT: Duration = Duration::from_secs(300);
+
+pub enum Wait {
+    Job(Value),
+    /// The server did not answer, and may answer a later wait.
+    NoAnswer(Error),
+}
 
 pub trait Backend: Send + Sync + 'static {
     fn health(&self) -> Result<Value, Error>;
@@ -30,7 +38,7 @@ pub trait Backend: Send + Sync + 'static {
     fn submitted(&self, _uploads: &[String]) {}
     fn submit(&self, id: &str, body: &Value) -> Result<Value, Error>;
     fn cancel(&self, id: &str) -> Result<Value, Error>;
-    fn wait(&self, id: &str, since: u64) -> Result<Option<Value>, Error>;
+    fn wait(&self, id: &str, since: u64) -> Result<Wait, Error>;
     fn output(&self, id: &str, name: &str, index: Option<usize>) -> Result<Box<dyn Read>, Error>;
     /// The log records from `start`.
     fn log(&self, id: &str, start: usize) -> Result<Vec<Value>, Error>;
@@ -162,6 +170,7 @@ struct Shared<B> {
     queued: Condvar,
     watchers: Mutex<Vec<JoinHandle<()>>>,
     closing: AtomicBool,
+    no_answer_limit: Duration,
 }
 
 fn terminal(info: &Value) -> bool {
@@ -508,6 +517,12 @@ impl<B: Backend> Shared<B> {
             Some("failed") => failed(info["error"].clone()),
             _ => json!({"type": "cancelled", "id": id}),
         };
+        self.settle(id, message, unsaved.then_some(info));
+    }
+
+    /// Ends a job with its final `message`, keeping `unsaved` to save its outputs
+    /// on a resubmission.
+    fn settle(&self, id: &str, message: Value, unsaved: Option<&Value>) {
         let mut entries = self.entries.lock().unwrap();
         let Some(entry) = entries
             .get_mut(id)
@@ -516,7 +531,7 @@ impl<B: Backend> Shared<B> {
             return;
         };
         entry.expires = self.ttl.and_then(|ttl| Instant::now().checked_add(ttl));
-        if unsaved {
+        if let Some(info) = unsaved {
             entry.unsaved = Some(info.clone());
             return self.emit(message);
         }
@@ -563,15 +578,30 @@ impl<B: Backend> Shared<B> {
 
     fn watch(self: Arc<Self>, id: String, mut info: Value, mut reported: Reported) {
         let mut delay = Duration::from_millis(500);
+        let mut unanswered: Option<Instant> = None;
         while !terminal(&info) {
             let revision = info["revision"].as_u64().unwrap_or(0);
             info = match self.backend.wait(&id, revision) {
-                Ok(Some(info)) => {
+                Ok(Wait::Job(info)) => {
                     delay = Duration::from_millis(500);
+                    unanswered = None;
                     info
                 }
-                Ok(None) if self.closing.load(Ordering::Relaxed) => json!({"status": "cancelled"}),
-                Ok(None) => {
+                Ok(Wait::NoAnswer(_)) if self.closing.load(Ordering::Relaxed) => {
+                    json!({"status": "cancelled"})
+                }
+                Ok(Wait::NoAnswer(mut error)) => {
+                    let since = *unanswered.get_or_insert_with(Instant::now);
+                    if since.elapsed() >= self.no_answer_limit {
+                        error.message += &format!(
+                            "; the server did not answer for {} seconds",
+                            self.no_answer_limit.as_secs()
+                        );
+                        // Reading the log would wait for the same server.
+                        let message = json!({"type": "failed", "id": id,
+                            "error": error.detail(), "log": []});
+                        return self.settle(&id, message, None);
+                    }
                     std::thread::sleep(delay);
                     delay = (delay * 2).min(Duration::from_secs(5));
                     continue;
@@ -952,6 +982,7 @@ pub fn run(
         queued: Condvar::new(),
         watchers: Mutex::default(),
         closing: AtomicBool::new(false),
+        no_answer_limit: NO_ANSWER_LIMIT,
     });
     shared.emit(json!({"type": "ready", "health": health}));
     let submitter = std::thread::spawn({
@@ -1056,6 +1087,7 @@ pub fn run_once(
         queued: Condvar::new(),
         watchers: Mutex::default(),
         closing: AtomicBool::new(false),
+        no_answer_limit: NO_ANSWER_LIMIT,
     });
     shared.submit(&Submission::new(id, request));
     let mut cancelled = None;
@@ -1146,7 +1178,7 @@ fn outputs_that_failed_to_save_are_fetched_again_on_resubmit() {
         fn cancel(&self, _: &str) -> Result<Value, Error> {
             unreachable!()
         }
-        fn wait(&self, _: &str, _: u64) -> Result<Option<Value>, Error> {
+        fn wait(&self, _: &str, _: u64) -> Result<Wait, Error> {
             unreachable!()
         }
         fn output(&self, _: &str, _: &str, _: Option<usize>) -> Result<Box<dyn Read>, Error> {
@@ -1182,6 +1214,7 @@ fn outputs_that_failed_to_save_are_fetched_again_on_resubmit() {
         queued: Condvar::new(),
         watchers: Mutex::default(),
         closing: AtomicBool::new(false),
+        no_answer_limit: NO_ANSWER_LIMIT,
     });
     let request = json!({"kind": "a/audio.speech"});
     let files = || std::fs::read_dir(dir.path().join("a")).unwrap().count();
@@ -1240,7 +1273,7 @@ fn a_job_run_again_after_it_expired_writes_to_another_path() {
         fn cancel(&self, _: &str) -> Result<Value, Error> {
             unreachable!()
         }
-        fn wait(&self, _: &str, _: u64) -> Result<Option<Value>, Error> {
+        fn wait(&self, _: &str, _: u64) -> Result<Wait, Error> {
             unreachable!()
         }
         fn output(&self, _: &str, _: &str, _: Option<usize>) -> Result<Box<dyn Read>, Error> {
@@ -1267,6 +1300,7 @@ fn a_job_run_again_after_it_expired_writes_to_another_path() {
         queued: Condvar::new(),
         watchers: Mutex::default(),
         closing: AtomicBool::new(false),
+        no_answer_limit: NO_ANSWER_LIMIT,
     });
     let run = |id: &str| {
         shared.submit(&Submission::new(id, &json!({"kind": "a/audio.speech"})));
@@ -1304,7 +1338,7 @@ fn malformed_outputs_fail_the_job() {
         fn cancel(&self, _: &str) -> Result<Value, Error> {
             unreachable!()
         }
-        fn wait(&self, _: &str, _: u64) -> Result<Option<Value>, Error> {
+        fn wait(&self, _: &str, _: u64) -> Result<Wait, Error> {
             unreachable!()
         }
         fn output(&self, _: &str, _: &str, _: Option<usize>) -> Result<Box<dyn Read>, Error> {
@@ -1339,6 +1373,7 @@ fn malformed_outputs_fail_the_job() {
             queued: Condvar::new(),
             watchers: Mutex::default(),
             closing: AtomicBool::new(false),
+            no_answer_limit: NO_ANSWER_LIMIT,
         });
         shared.submit(&Submission::new("a", &json!({"kind": "a/image.generate"})));
         let message = messages.lock().unwrap().pop().unwrap();
@@ -1377,8 +1412,11 @@ impl<F: Fn(&str, &str) -> Option<Value> + Send + Sync + 'static> Backend for Gat
         (self.0)("cancel", id);
         Ok(json!({}))
     }
-    fn wait(&self, id: &str, _: u64) -> Result<Option<Value>, Error> {
-        Ok((self.0)("wait", id))
+    fn wait(&self, id: &str, _: u64) -> Result<Wait, Error> {
+        Ok((self.0)("wait", id).map_or_else(
+            || Wait::NoAnswer(Error::internal("relay: HTTP 503")),
+            Wait::Job,
+        ))
     }
     fn output(&self, _: &str, _: &str, _: Option<usize>) -> Result<Box<dyn Read>, Error> {
         unreachable!()
@@ -1411,6 +1449,7 @@ fn gated<F: Fn(&str, &str) -> Option<Value> + Send + Sync + 'static>(
         queued: Condvar::new(),
         watchers: Mutex::default(),
         closing: AtomicBool::new(false),
+        no_answer_limit: NO_ANSWER_LIMIT,
     });
     (shared, messages)
 }
@@ -1462,6 +1501,46 @@ fn other_jobs_report_while_a_submit_waits_for_the_backend() {
     );
     release.send(()).unwrap();
     slow.join().unwrap();
+    shared.close();
+}
+
+#[test]
+fn a_job_fails_once_its_server_stops_answering() {
+    let (mut shared, messages) = gated(|method, _| {
+        (method == "submit").then(|| json!({"status": "running", "revision": 1}))
+    });
+    Arc::get_mut(&mut shared).unwrap().no_answer_limit = Duration::from_secs(1);
+    let timeout = Duration::from_secs(10);
+    shared.submit(&Submission::new("a", &json!({"kind": "a/audio.speech"})));
+    assert_eq!(messages.recv_timeout(timeout).unwrap()["type"], "status");
+    let failed = messages.recv_timeout(timeout).unwrap();
+    assert_eq!(failed["type"], "failed", "{failed}");
+    assert_eq!(failed["error"]["code"], Code::Internal.as_str(), "{failed}");
+    assert_eq!(
+        failed["error"]["message"],
+        "relay: HTTP 503; the server did not answer for 1 seconds"
+    );
+    shared.close();
+}
+
+#[test]
+fn an_answer_restarts_the_limit_on_unanswered_waits() {
+    let waits = AtomicU64::new(0);
+    let (mut shared, messages) = gated(move |method, _| match method {
+        "submit" => Some(json!({"status": "running", "revision": 1})),
+        "wait" => match waits.fetch_add(1, Ordering::Relaxed) {
+            1 => Some(json!({"status": "running", "revision": 1})),
+            4 => Some(json!({"status": "cancelled", "revision": 2})),
+            _ => None,
+        },
+        _ => None,
+    });
+    Arc::get_mut(&mut shared).unwrap().no_answer_limit = Duration::from_secs(1);
+    shared.submit(&Submission::new("a", &json!({"kind": "a/audio.speech"})));
+    let last = std::iter::repeat_with(|| messages.recv_timeout(Duration::from_secs(10)).unwrap())
+        .find(|message| message["type"] != "status")
+        .unwrap();
+    assert_eq!(last["type"], "cancelled", "{last}");
     shared.close();
 }
 
@@ -1673,12 +1752,12 @@ fn closing_stdin_during_an_upload_cancels_the_pending_jobs() {
             self.cancelled.lock().unwrap().push(id.into());
             Ok(json!({}))
         }
-        fn wait(&self, id: &str, _: u64) -> Result<Option<Value>, Error> {
+        fn wait(&self, id: &str, _: u64) -> Result<Wait, Error> {
             if self.cancelled.lock().unwrap().iter().any(|c| c == id) {
-                return Ok(Some(json!({"status": "cancelled", "revision": 2})));
+                return Ok(Wait::Job(json!({"status": "cancelled", "revision": 2})));
             }
             std::thread::sleep(Duration::from_millis(10));
-            Ok(Some(json!({"status": "running", "revision": 1})))
+            Ok(Wait::Job(json!({"status": "running", "revision": 1})))
         }
         fn output(&self, _: &str, _: &str, _: Option<usize>) -> Result<Box<dyn Read>, Error> {
             unreachable!()

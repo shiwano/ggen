@@ -44,8 +44,10 @@ impl Backend for Local {
     fn cancel(&self, id: &str) -> Result<Value, Error> {
         self.jobs.cancel(id)
     }
-    fn wait(&self, id: &str, since: u64) -> Result<Option<Value>, Error> {
-        self.jobs.get(id, Some(since), super::WAIT_MS).map(Some)
+    fn wait(&self, id: &str, since: u64) -> Result<super::Wait, Error> {
+        self.jobs
+            .get(id, Some(since), super::WAIT_MS)
+            .map(super::Wait::Job)
     }
     fn output(&self, id: &str, name: &str, index: Option<usize>) -> Result<Box<dyn Read>, Error> {
         let (reader, _, _) = self.jobs.output(id, name, index)?;

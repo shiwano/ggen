@@ -1,6 +1,6 @@
 use crate::{
     error::{Code, Error},
-    stdio::{Backend, Relay, Upload},
+    stdio::{Backend, Relay, Upload, Wait},
 };
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -728,7 +728,7 @@ fn interrupted(started: Instant, stopped: &dyn Fn() -> bool) -> Option<Error> {
 
 /// A relay to a Pod, which points a job that ran out of disk at
 /// `--runpod-container-disk`. A wait without an answer from the server, such as
-/// the empty 404 of the Pod's proxy while it starts, fails only once Runpod
+/// the empty 404 of the Pod's proxy while it starts, fails at once when Runpod
 /// reports the Pod as gone.
 pub struct PodRelay {
     relay: Relay,
@@ -807,14 +807,18 @@ impl Backend for PodRelay {
     fn cancel(&self, id: &str) -> Result<Value, Error> {
         self.relay.cancel(id)
     }
-    fn wait(&self, id: &str, since: u64) -> Result<Option<Value>, Error> {
-        let answer = match self.relay.wait(id, since) {
-            Err(error) if from_proxy(&error) => None,
-            result => result?,
-        };
-        let Some(mut info) = answer else {
-            self.check_pod()?;
-            return Ok(None);
+    fn wait(&self, id: &str, since: u64) -> Result<Wait, Error> {
+        let mut info = match self.relay.wait(id, since) {
+            Ok(Wait::Job(info)) => info,
+            Ok(Wait::NoAnswer(error)) => {
+                self.check_pod()?;
+                return Ok(Wait::NoAnswer(error));
+            }
+            Err(error) if from_proxy(&error) => {
+                self.check_pod()?;
+                return Ok(Wait::NoAnswer(error));
+            }
+            Err(error) => return Err(error),
         };
         if info["status"] == "failed"
             && let Some(message) = info["error"]["message"].as_str()
@@ -822,7 +826,7 @@ impl Backend for PodRelay {
         {
             info["error"]["message"] = json!(format!("{message}; raise --runpod-container-disk"));
         }
-        Ok(Some(info))
+        Ok(Wait::Job(info))
     }
     fn output(&self, id: &str, name: &str, index: Option<usize>) -> Result<Box<dyn Read>, Error> {
         self.retried(|| self.relay.output(id, name, index))
