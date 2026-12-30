@@ -302,7 +302,7 @@ function parseDevices(text: string): GGenDevice[] {
   try {
     devices = (JSON.parse(text) as { devices?: unknown } | null)?.devices;
   } catch {}
-  if (!Array.isArray(devices)) {
+  if (!Array.isArray(devices) || !devices.every(isObject)) {
     throw new GGenError("BINARY_UNAVAILABLE", "no devices in the output");
   }
   return devices as GGenDevice[];

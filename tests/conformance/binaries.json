@@ -252,6 +252,9 @@
     },
     "no-list": {
       "print": "{\"other\": []}"
+    },
+    "null-device": {
+      "print": "{\"devices\": [null]}"
     }
   },
   "archives": {
@@ -334,6 +337,9 @@
       "..\\escaped": {
         "text": "x"
       }
+    },
+    "null-device": {
+      "bin/ggen": "null-device"
     }
   },
   "cases": [
@@ -944,6 +950,31 @@
           "release": {
             "archives": {
               "cuda": "failing",
+              "vulkan": "vulkan-cpu"
+            }
+          }
+        },
+        {
+          "resolve": {
+            "backend": "auto"
+          },
+          "expect": {
+            "backend": "vulkan"
+          }
+        }
+      ]
+    },
+    {
+      "name": "auto probes the next backend when one lists something else than devices",
+      "skip": [
+        "windows",
+        "darwin-arm64"
+      ],
+      "steps": [
+        {
+          "release": {
+            "archives": {
+              "cuda": "null-device",
               "vulkan": "vulkan-cpu"
             }
           }
