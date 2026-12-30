@@ -255,3 +255,39 @@ fn run_takes_component_files_and_loras_as_flags() {
         ])
     );
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn an_unwritable_stdout_fails_the_command_and_a_closed_one_does_not() {
+    let (dir, models) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let run = |args: &[&str], stdout: Stdio| {
+        Command::new(env!("CARGO_BIN_EXE_ggen"))
+            .current_dir(dir.path())
+            .args(args)
+            .stdin(Stdio::null())
+            .stdout(stdout)
+            .stderr(Stdio::piped())
+            .output()
+            .unwrap()
+    };
+    let models = models.path().to_str().unwrap();
+    let engine = ["--engine", "fake", "--model-dir", models];
+    let job = [&["run"], &engine[..], &IMAGE, &["-o", "teapot.png"]].concat();
+    let serve = [&["serve", "--port", "0"], &engine[..]].concat();
+    let full = || Stdio::from(std::fs::File::create("/dev/full").unwrap());
+    for args in [&job[..], &serve, &["devices"], &["licenses"]] {
+        let output = run(args, full());
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(1), "{args:?}: {stderr}");
+        assert!(stderr.contains("No space left"), "{args:?}: {stderr}");
+        assert!(!stderr.contains("panicked"), "{args:?}: {stderr}");
+    }
+    assert!(dir.path().join("teapot.png").exists());
+    for args in [&job[..], &["devices"], &["licenses"]] {
+        let (reader, writer) = std::io::pipe().unwrap();
+        drop(reader);
+        let output = run(args, writer.into());
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{args:?}: {stderr}");
+    }
+}

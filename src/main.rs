@@ -407,11 +407,8 @@ fn serve(args: ServeArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>
     let watched = context.clone();
     context.sweep_uploads();
     runtime.spawn(http::serve(listener, context));
-    println!(
-        "{}",
-        json!({"event":"listening","host":args.host,"port":port})
-    );
-    let flushed = io::stdout().flush();
+    let listening = json!({"event":"listening","host":args.host,"port":port});
+    let flushed = writeln!(io::stdout(), "{listening}").and_then(|()| io::stdout().flush());
     if flushed.is_ok() {
         watch_stop_signals();
         if args.exit_on_stdin_eof {
@@ -440,7 +437,7 @@ fn serve(args: ServeArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>
 fn session(args: SessionArgs) -> i32 {
     let fail = |message: String| {
         let error = Error::internal(message);
-        println!("{}", error.event());
+        let _ = writeln!(io::stdout(), "{}", error.event());
         1
     };
     let parent = match parent::Parent::current() {
@@ -645,12 +642,29 @@ fn runpod_session(
 
 fn instances(command: InstancesCommand) -> i32 {
     match list_instances(command) {
-        Ok(entries) => {
-            println!("{}", Value::Array(entries));
-            0
-        }
+        Ok(entries) => print_result(&Value::Array(entries)),
         Err(error) => {
-            println!("{}", error.to_json());
+            print_result(&error.to_json());
+            1
+        }
+    }
+}
+
+/// Prints to stdout; a reader that has gone is no error.
+fn print(text: impl std::fmt::Display) -> io::Result<()> {
+    let mut stdout = io::stdout();
+    match write!(stdout, "{text}").and_then(|()| stdout.flush()) {
+        Err(error) if error.kind() != io::ErrorKind::BrokenPipe => Err(error),
+        _ => Ok(()),
+    }
+}
+
+/// Prints a line and returns the exit status.
+fn print_result(line: &impl std::fmt::Display) -> i32 {
+    match print(format_args!("{line}\n")) {
+        Ok(()) => 0,
+        Err(error) => {
+            eprintln!("Error: stdout: {error}");
             1
         }
     }
@@ -845,13 +859,7 @@ fn run_status(
         Some("succeeded") => {
             let mut outputs = message["outputs"].clone();
             match run::place(&mut outputs, staging, output, dir, keep_existing) {
-                Ok(()) => {
-                    println!(
-                        "{}",
-                        json!({"request": message["request"], "outputs": outputs})
-                    );
-                    0
-                }
+                Ok(()) => print_result(&json!({"request": message["request"], "outputs": outputs})),
                 Err(error) => {
                     eprintln!("Error: {error}");
                     1
@@ -1020,17 +1028,14 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         }
         Cli::Fetch(args) => fetch(args),
         Cli::Devices => {
-            println!("{}", ggen_probe::devices());
+            print(format_args!("{}\n", ggen_probe::devices()))?;
             Ok(())
         }
         Cli::Bundle(args) => bundle(args),
         Cli::Instances(command) => std::process::exit(instances(command)),
         Cli::Licenses => {
-            let licenses = include_str!(concat!(env!("OUT_DIR"), "/licenses.txt"));
-            match io::stdout().write_all(licenses.as_bytes()) {
-                Err(error) if error.kind() != io::ErrorKind::BrokenPipe => Err(error.into()),
-                _ => Ok(()),
-            }
+            print(include_str!(concat!(env!("OUT_DIR"), "/licenses.txt")))?;
+            Ok(())
         }
     }
 }
