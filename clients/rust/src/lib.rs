@@ -24,6 +24,7 @@
 //! ```
 
 mod binary;
+mod child;
 mod error;
 mod kinds;
 mod outputs;

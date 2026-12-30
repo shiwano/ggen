@@ -1,5 +1,5 @@
 use std::collections::BTreeMap;
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::fmt;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -12,7 +12,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use crate::error::{Code, Error, ErrorDetail};
+use crate::child::run;
+use crate::error::{Code, Error};
 use crate::new_id;
 use crate::resolver::BinaryOptions;
 
@@ -417,54 +418,6 @@ pub(crate) async fn check_version(binary: &Path, version: &str) -> Result<(), Fa
         )));
     }
     Ok(())
-}
-
-/// Runs `binary` with `env` set, or removed where it is `None`, and gives its stdout, or the
-/// error it printed there.
-pub(crate) async fn run(
-    binary: &Path,
-    args: &[impl AsRef<OsStr>],
-    env: &[(&str, Option<&str>)],
-) -> Result<Vec<u8>, Error> {
-    let command = std::iter::once(binary.display().to_string())
-        .chain(
-            args.iter()
-                .map(|a| a.as_ref().to_string_lossy().into_owned()),
-        )
-        .collect::<Vec<_>>()
-        .join(" ");
-    let mut process = tokio::process::Command::new(binary);
-    process
-        .args(args)
-        .stdin(std::process::Stdio::null())
-        .kill_on_drop(true);
-    for (name, value) in env {
-        match value {
-            Some(value) => process.env(name, value),
-            None => process.env_remove(name),
-        };
-    }
-    let output = process
-        .output()
-        .await
-        .map_err(|e| Error::new(Code::ProcessExited, format!("{command}: {e}")))?;
-    if output.status.success() {
-        return Ok(output.stdout);
-    }
-    let tail = &output.stderr[output.stderr.len().saturating_sub(8192)..];
-    let stderr = String::from_utf8_lossy(tail).into_owned();
-    #[derive(Deserialize)]
-    struct Printed {
-        error: Option<ErrorDetail>,
-    }
-    if let Ok(Printed { error: Some(error) }) = serde_json::from_slice(&output.stdout) {
-        return Err(ErrorDetail::into_error(Some(error)).with_stderr(stderr));
-    }
-    let code = output.status.code().unwrap_or(-1);
-    Err(
-        Error::new(Code::ProcessExited, format!("{command} exited with {code}"))
-            .with_stderr(stderr),
-    )
 }
 
 /// Runs `ggen bundle` with `runner`, taking the archives from the release manifest at `releases`.

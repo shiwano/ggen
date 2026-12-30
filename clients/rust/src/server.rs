@@ -1,27 +1,18 @@
 use std::ffi::OsString;
 use std::fmt;
 use std::net::Ipv6Addr;
-use std::path::{Path, PathBuf};
-use std::process::Stdio;
-use std::sync::Arc;
+use std::path::Path;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde_json::Value;
 use tokio::io::{AsyncBufReadExt, BufReader};
-use tokio::process::{Child, ChildStdin, ChildStdout, Command};
-use tokio::sync::{Notify, oneshot, watch};
-use tokio::task::JoinHandle;
+use tokio::process::{ChildStdin, ChildStdout};
+use tokio::sync::oneshot;
 
 use crate::binary::Backend;
+use crate::child::{self, Exited, KillOnDrop};
 use crate::error::{Code, Error, Result};
-use crate::session::{KillOnDrop, Tail, read_stderr, tail_text};
-
-#[derive(Clone)]
-struct Exit {
-    success: bool,
-    error: Error,
-}
 
 /// One `ggen serve` process, from [`Builder::serve`](crate::Builder::serve). It lives until
 /// [`Server::close`], or until it is dropped, which ends the process without waiting for it.
@@ -33,55 +24,24 @@ pub struct Server {
     pid: Option<u32>,
     stdin: Mutex<Option<ChildStdin>>,
     closing: AtomicBool,
-    exit: watch::Receiver<Option<Exit>>,
+    exited: Exited,
 }
 
 impl Server {
     pub(crate) async fn start(
         binary: &Path,
         backend: Backend,
-        args: Vec<OsString>,
+        mut args: Vec<OsString>,
         env: Vec<(&'static str, String)>,
     ) -> Result<Self> {
-        let mut child = Command::new(binary)
-            .arg("serve")
-            .args(args)
-            .arg("--exit-on-stdin-eof")
-            .env_remove("GGEN_API_KEY")
-            .envs(env)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .kill_on_drop(true)
-            .spawn()
-            .map_err(|e| Error::new(Code::ProcessExited, format!("{}: {e}", binary.display())))?;
-        let pid = child.id();
-        let stdin = child.stdin.take().expect("piped stdin");
-        let stdout = child.stdout.take().expect("piped stdout");
-        let stderr = child.stderr.take().expect("piped stderr");
-
-        let tail = Tail::default();
-        let kill = Arc::new(Notify::new());
+        args.push("--exit-on-stdin-eof".into());
+        let child = child::start(binary, "serve", args, env)?;
         let (first_tx, first) = oneshot::channel();
-        let (exit_tx, exit) = watch::channel(None);
-        tokio::spawn(read_stdout(stdout, first_tx));
-        let stderr = tokio::spawn(read_stderr(stderr, tail.clone()));
-        tokio::spawn(wait(
-            child,
-            kill.clone(),
-            stderr,
-            tail,
-            binary.to_path_buf(),
-            exit_tx,
-        ));
+        tokio::spawn(read_stdout(child.stdout, first_tx));
 
-        let mut abandon = KillOnDrop(Some(kill));
+        let mut abandon = KillOnDrop(Some(child.kill));
         let Ok(line) = first.await else {
-            let mut exit = exit.clone();
-            let Ok(exit) = exit.wait_for(Option::is_some).await else {
-                return Err(Error::new(Code::ProcessExited, "the server ended"));
-            };
-            return Err(exit.as_ref().expect("an exit").error.clone());
+            return Err(child.exited.wait().await.error);
         };
         let Some((host, port)) = listening(&line) else {
             return Err(Error::new(
@@ -99,10 +59,10 @@ impl Server {
             url: format!("http://{}:{port}", url_host(&host)),
             host,
             port,
-            pid,
-            stdin: Mutex::new(Some(stdin)),
+            pid: child.pid,
+            stdin: Mutex::new(Some(child.stdin)),
             closing: AtomicBool::new(false),
-            exit,
+            exited: child.exited,
         })
     }
 
@@ -134,11 +94,7 @@ impl Server {
     /// Waits for the process to exit: `Ok` after [`Server::close`] or a clean exit,
     /// [`Code::ProcessExited`] otherwise.
     pub async fn wait(&self) -> Result<()> {
-        let mut exit = self.exit.clone();
-        let exit = match exit.wait_for(Option::is_some).await {
-            Ok(exit) => exit.clone().expect("an exit"),
-            Err(_) => return Err(Error::new(Code::ProcessExited, "the server ended")),
-        };
+        let exit = self.exited.wait().await;
         if exit.success || self.closing.load(Ordering::SeqCst) {
             Ok(())
         } else {
@@ -183,34 +139,6 @@ async fn read_stdout(stdout: ChildStdout, first: oneshot::Sender<Vec<u8>>) {
         _ => return,
     }
     let _ = tokio::io::copy_buf(&mut stdout, &mut tokio::io::sink()).await;
-}
-
-async fn wait(
-    mut child: Child,
-    kill: Arc<Notify>,
-    stderr: JoinHandle<()>,
-    tail: Tail,
-    binary: PathBuf,
-    exit: watch::Sender<Option<Exit>>,
-) {
-    let status = tokio::select! {
-        status = child.wait() => status,
-        () = kill.notified() => {
-            let _ = child.start_kill();
-            child.wait().await
-        }
-    };
-    let _ = stderr.await;
-    let (success, how) = match status {
-        Ok(status) => (status.success(), status.to_string()),
-        Err(e) => (false, e.to_string()),
-    };
-    let error = Error::new(
-        Code::ProcessExited,
-        format!("{} exited ({how})", binary.display()),
-    )
-    .with_stderr(tail_text(&tail));
-    let _ = exit.send(Some(Exit { success, error }));
 }
 
 /// The host and port of the `listening` event.

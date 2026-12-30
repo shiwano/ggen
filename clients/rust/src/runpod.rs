@@ -174,7 +174,7 @@ pub(crate) async fn instances(
         env.as_ref()
             .map(|(name, value)| (*name, Some(value.as_str()))),
     );
-    let stdout = crate::binary::run(binary, &args, &envs).await?;
+    let stdout = crate::child::run(binary, &args, &envs).await?;
     serde_json::from_slice(&stdout).map_err(|e| {
         Error::new(
             Code::ProcessExited,

@@ -1,23 +1,22 @@
 use std::collections::HashMap;
 use std::ffi::OsString;
-use std::path::{Path, PathBuf};
-use std::process::Stdio;
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use serde::Deserialize;
 use serde_json::Value;
-use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
-use tokio::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command};
-use tokio::sync::{Notify, mpsc, oneshot, watch};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::process::{ChildStdin, ChildStdout};
+use tokio::sync::{mpsc, oneshot, watch};
 
 use crate::binary::Backend;
+use crate::child::{self, Exited, KillOnDrop, Tail};
 use crate::error::{Code, Error, ErrorDetail, Result};
 use crate::kinds::LogRecord;
 use crate::outputs::SessionOutput;
 use crate::runpod::{OnProvision, Provision};
 use crate::{Health, new_id};
 
-const STDERR_TAIL: usize = 16 * 1024;
 /// The default `--max-job-bytes` of `ggen session`.
 const MAX_LINE_BYTES: usize = 16 << 20;
 
@@ -95,23 +94,6 @@ pub(crate) struct Session {
     pub(crate) pid: Option<u32>,
 }
 
-pub(crate) type Tail = Arc<Mutex<Vec<u8>>>;
-
-pub(crate) fn tail_text(tail: &Tail) -> String {
-    String::from_utf8_lossy(&tail.lock().unwrap()).into_owned()
-}
-
-/// Kills the process when the start is abandoned.
-pub(crate) struct KillOnDrop(pub(crate) Option<Arc<Notify>>);
-
-impl Drop for KillOnDrop {
-    fn drop(&mut self) {
-        if let Some(kill) = &self.0 {
-            kill.notify_one();
-        }
-    }
-}
-
 /// How [`Session::start`] treats a session before it is ready.
 #[derive(Default)]
 pub(crate) struct Start {
@@ -129,57 +111,34 @@ impl Session {
         env: Vec<(&'static str, String)>,
         start: Start,
     ) -> Result<Self> {
-        let mut command = Command::new(binary);
-        command
-            .arg("session")
-            .args(args)
-            .env_remove("GGEN_API_KEY")
-            .envs(env)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .kill_on_drop(true);
-        let mut child = command
-            .spawn()
-            .map_err(|e| Error::new(Code::ProcessExited, format!("{}: {e}", binary.display())))?;
-        let pid = child.id();
-        let stdin = child.stdin.take().expect("piped stdin");
-        let stdout = child.stdout.take().expect("piped stdout");
-        let stderr = child.stderr.take().expect("piped stderr");
-
+        let child = child::start(binary, "session", args, env)?;
         let (out, outbox) = mpsc::unbounded_channel();
         let inner = Arc::new(Inner {
             out,
             state: Mutex::new(State::default()),
         });
-        let tail = Tail::default();
-        let kill = Arc::new(Notify::new());
         let (ready_tx, mut ready) = oneshot::channel();
         let (provision_tx, mut provisions) = mpsc::unbounded_channel();
         let (done_tx, done) = watch::channel(false);
-        tokio::spawn(write(stdin, outbox));
-        let stderr = tokio::spawn(read_stderr(stderr, tail.clone()));
-        let waiter = tokio::spawn(wait(child, kill.clone()));
+        tokio::spawn(write(child.stdin, outbox));
         tokio::spawn(read(
             Reader {
                 inner: inner.clone(),
-                binary: binary.to_path_buf(),
                 ready: Some(ready_tx),
                 provisions: start.on_provision.is_some().then_some(provision_tx),
-                stderr,
-                waiter,
-                tail,
+                stderr: child.stderr,
+                exited: child.exited,
                 done: done_tx,
             },
-            stdout,
+            child.stdout,
         ));
 
-        let mut abandon = KillOnDrop((!start.end_input).then_some(kill));
+        let mut abandon = KillOnDrop((!start.end_input).then_some(child.kill));
         let mut session = Self {
             inner,
             done,
             backend: Backend::Cpu,
-            pid,
+            pid: child.pid,
         };
         let started = loop {
             tokio::select! {
@@ -389,43 +348,12 @@ async fn write(mut stdin: ChildStdin, mut outbox: mpsc::UnboundedReceiver<Out>) 
     }
 }
 
-pub(crate) async fn read_stderr(mut stderr: ChildStderr, tail: Tail) {
-    let mut buf = vec![0; 8192];
-    while let Ok(n) = stderr.read(&mut buf).await {
-        if n == 0 {
-            return;
-        }
-        let mut tail = tail.lock().unwrap();
-        tail.extend_from_slice(&buf[..n]);
-        if tail.len() > STDERR_TAIL {
-            let excess = tail.len() - STDERR_TAIL;
-            tail.drain(..excess);
-        }
-    }
-}
-
-async fn wait(mut child: Child, kill: Arc<Notify>) -> String {
-    let status = tokio::select! {
-        status = child.wait() => status,
-        () = kill.notified() => {
-            let _ = child.start_kill();
-            child.wait().await
-        }
-    };
-    match status {
-        Ok(status) => format!(" ({status})"),
-        Err(e) => format!(" ({e})"),
-    }
-}
-
 struct Reader {
     inner: Arc<Inner>,
-    binary: PathBuf,
     ready: Option<oneshot::Sender<Result<Backend>>>,
     provisions: Option<mpsc::UnboundedSender<Provision>>,
-    stderr: tokio::task::JoinHandle<()>,
-    waiter: tokio::task::JoinHandle<String>,
-    tail: Tail,
+    stderr: Tail,
+    exited: Exited,
     done: watch::Sender<bool>,
 }
 
@@ -480,17 +408,11 @@ async fn read(mut r: Reader, stdout: ChildStdout) {
         } else if event.kind == "error"
             && let Some(started) = r.ready.take()
         {
-            let failure = ErrorDetail::into_error(event.error).with_stderr(tail_text(&r.tail));
+            let failure = ErrorDetail::into_error(event.error).with_stderr(r.stderr.text());
             let _ = started.send(Err(failure));
         }
     }
-    let _ = r.stderr.await;
-    let how = r.waiter.await.unwrap_or_default();
-    let failure = Error::new(
-        Code::ProcessExited,
-        format!("{} exited{how}", r.binary.display()),
-    )
-    .with_stderr(tail_text(&r.tail));
+    let failure = r.exited.wait().await.error;
     let (pending, queries, closing) = {
         let mut state = r.inner.state.lock().unwrap();
         state.exit = Some(failure.clone());
