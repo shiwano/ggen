@@ -73,12 +73,7 @@ module Support
   module Outputs
     include Contains
 
-    TYPES = { GGen::Images => "images", GGen::Image => "image", GGen::Audio => "audio", GGen::Video => "video",
-              GGen::Transcript => "transcript", GGen::Beats => "beats", GGen::Raster => "raster",
-              GGen::Intrinsics => "intrinsics", GGen::Embedding => "embedding",
-              GGen::Detections => "detections", GGen::Shots => "shots", GGen::Tracks => "tracks",
-              GGen::Poses => "poses", GGen::Faces => "faces", GGen::Caption => "caption",
-              GGen::Classes => "classes", GGen::Trajectories => "trajectories", GGen::Cameras => "cameras" }.freeze
+    TYPES = GGen.const_get(:OUTPUT_CLASSES).invert.freeze
 
     def files(output) = output.is_a?(GGen::Images) ? output.items : [output]
 

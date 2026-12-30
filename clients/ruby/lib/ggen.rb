@@ -391,11 +391,8 @@ class GGen
     return Result unless results
 
     formats = request.is_a?(Hash) ? request[:formats] : nil
-    variant = if formats.is_a?(Hash)
-                variants = { frames: :videoframes, images: :frames, image: :frame, audio: :audio, raster: :raster }
-                variants.find { |key, _| formats.key?(key) }&.last
-              end
-    results.fetch(variant || :default) { results.fetch(:default) }
+    key = results.keys.find { |k| formats.key?(k) } if formats.is_a?(Hash)
+    results.fetch(key || :default)
   end
 
   def media_refs(kind, inputs)

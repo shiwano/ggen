@@ -88,6 +88,284 @@ class GGen
     "zonos3/audio.speech" => ["references"].freeze,
   }.freeze
 
+  class Audio < Output
+    attr_reader :sample_rate
+    attr_reader :channels
+
+    def initialize(output, moves)
+      super
+      @sample_rate = output[:sampleRate]
+      @channels = output[:channels]
+    end
+  end
+
+  # `Beats` as JSON.
+  class Beats < JsonOutput
+    # `beats`: Each beat's time in seconds from the start of the audio, in order.
+    # `downbeats`: The beats that start a bar, in order.
+    Content = Data.define(:beats, :downbeats) do
+      def self.from_json(json) = new(beats: json[:beats], downbeats: json[:downbeats])
+    end
+  end
+
+  # `Cameras` as JSON.
+  class Cameras < JsonOutput
+    # The camera that a frame of a video was taken with.
+    # `intrinsics`: The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).
+    # `extrinsics`: The 3×4 matrix [R | t], row by row: the point p of the world is at R p + t from the camera, X to the right, Y down and Z forward.
+    Camera = Data.define(:intrinsics, :extrinsics) do
+      def self.from_json(json) = new(intrinsics: json[:intrinsics], extrinsics: json[:extrinsics])
+    end
+    # `fps`: The frame rate of the video.
+    # `cameras`: One for each frame.
+    Content = Data.define(:fps, :cameras) do
+      def self.from_json(json) = new(fps: json[:fps], cameras: json[:cameras].map { |v| Camera.from_json(v) })
+    end
+  end
+
+  # `Caption` as JSON.
+  class Caption < JsonOutput
+    # `text`: What the image or video shows, in English.
+    Content = Data.define(:text) do
+      def self.from_json(json) = new(text: json[:text])
+    end
+  end
+
+  # `Classes` as JSON.
+  class Classes < JsonOutput
+    # How likely a class is.
+    # `label`: The name of the class.
+    # `score`: From 0 to 1. Those of all classes add up to 1.
+    ClassScore = Data.define(:label, :score) do
+      def self.from_json(json) = new(label: json[:label], score: json[:score])
+    end
+    # `classes`: Every class of the model, by descending score.
+    Content = Data.define(:classes) do
+      def self.from_json(json) = new(classes: json[:classes].map { |v| ClassScore.from_json(v) })
+    end
+  end
+
+  # `Detections` as JSON.
+  class Detections < JsonOutput
+    # `label`: The name of the object's class, or the prompt that names it.
+    # `score`: From 0 to 1.
+    Detection = Data.define(:box, :label, :score) do
+      def self.from_json(json) = new(box: json[:box], label: json[:label], score: json[:score])
+    end
+    # `detections`: The objects found, by descending score.
+    Content = Data.define(:detections) do
+      def self.from_json(json) = new(detections: json[:detections].map { |v| Detection.from_json(v) })
+    end
+  end
+
+  # `Embedding` as JSON.
+  class Embedding < JsonOutput
+    # `vector`: Unit length: the dot product of two vectors is their cosine similarity.
+    Content = Data.define(:vector) do
+      def self.from_json(json) = new(vector: json[:vector])
+    end
+  end
+
+  # `Faces` as JSON.
+  class Faces < JsonOutput
+    # A point of a face.
+    # `x`: In pixels from the left edge of the image, which it can lie outside of.
+    # `y`: In pixels from the top edge of the image, which it can lie outside of.
+    Landmark = Data.define(:x, :y) do
+      def self.from_json(json) = new(x: json[:x], y: json[:y])
+    end
+    # A face found in an image.
+    # `landmarks`: The five of the face, in order: the subject's right eye, left eye, nose tip, right mouth corner and left mouth corner.
+    # `score`: From 0 to 1.
+    Face = Data.define(:box, :landmarks, :score) do
+      def self.from_json(json) = new(box: json[:box], landmarks: json[:landmarks].map { |v| Landmark.from_json(v) }, score: json[:score])
+    end
+    # `faces`: The faces found, by descending score.
+    Content = Data.define(:faces) do
+      def self.from_json(json) = new(faces: json[:faces].map { |v| Face.from_json(v) })
+    end
+  end
+
+  class Image < Output
+    attr_reader :width
+    attr_reader :height
+
+    def initialize(output, moves)
+      super
+      @width = output[:width]
+      @height = output[:height]
+    end
+  end
+
+  # `Intrinsics` as JSON.
+  class Intrinsics < JsonOutput
+    # `matrix`: The 3×3 camera matrix in pixels, row by row, with the center of the top-left pixel at (0.5, 0.5).
+    Content = Data.define(:matrix) do
+      def self.from_json(json) = new(matrix: json[:matrix])
+    end
+  end
+
+  # `Poses` as JSON.
+  class Poses < JsonOutput
+    # A point of a body.
+    # `x`: In pixels from the left edge of the image, which it can lie outside of.
+    # `y`: In pixels from the top edge of the image, which it can lie outside of.
+    # `score`: How sure the model is of the point. At 0 or below, `x` and `y` have no meaning.
+    Keypoint = Data.define(:x, :y, :score) do
+      def self.from_json(json) = new(x: json[:x], y: json[:y], score: json[:score])
+    end
+    # A person in an image.
+    # `keypoints`: The 133 keypoints of COCO-WholeBody in its order: 17 of the body from the nose down, 6 of the feet, 68 of the face, 21 of the left hand and 21 of the right.
+    Pose = Data.define(:keypoints) do
+      def self.from_json(json) = new(keypoints: json[:keypoints].map { |v| Keypoint.from_json(v) })
+    end
+    # `poses`: The people, in the order of `boxes`.
+    Content = Data.define(:poses) do
+      def self.from_json(json) = new(poses: json[:poses].map { |v| Pose.from_json(v) })
+    end
+  end
+
+  # Float32 values without a header, `channels` per pixel, row by row from the top left; for video, frame after frame.
+  class Raster < Output
+    attr_reader :width
+    attr_reader :height
+    attr_reader :channels
+    attr_reader :dtype
+    attr_reader :byte_order
+    attr_reader :layout
+    # The number of frames. Present for video.
+    attr_reader :count
+    # Present for video.
+    attr_reader :fps
+
+    def initialize(output, moves)
+      super
+      @width = output[:width]
+      @height = output[:height]
+      @channels = output[:channels]
+      @dtype = output[:dtype]
+      @byte_order = output[:byteOrder]
+      @layout = output[:layout]
+      @count = output[:count]
+      @fps = output[:fps]
+    end
+  end
+
+  # `Shots` as JSON.
+  class Shots < JsonOutput
+    # The frames [start, end) of a video.
+    Shot = Data.define(:start, :end) do
+      def self.from_json(json) = new(start: json[:start], end: json[:end])
+    end
+    # `fps`: The frame rate of the video.
+    # `shots`: The shots, in order.
+    Content = Data.define(:fps, :shots) do
+      def self.from_json(json) = new(fps: json[:fps], shots: json[:shots].map { |v| Shot.from_json(v) })
+    end
+  end
+
+  # `Tracks` as JSON.
+  class Tracks < JsonOutput
+    # Where an object is in a frame of a video.
+    # `frame`: 0-based.
+    # `score`: From 0 to 1.
+    TrackedBox = Data.define(:frame, :score, :box) do
+      def self.from_json(json) = new(frame: json[:frame], score: json[:score], box: json[:box])
+    end
+    # An object followed through a video.
+    # `label`: The name of the object's class, or the prompt that names it.
+    # `boxes`: Where the object is, by frame.
+    ObjectTrack = Data.define(:id, :label, :boxes) do
+      def self.from_json(json) = new(id: json[:id], label: json[:label], boxes: json[:boxes].map { |v| TrackedBox.from_json(v) })
+    end
+    # `fps`: The frame rate of the video.
+    # `tracks`: The objects, by `id`.
+    Content = Data.define(:fps, :tracks) do
+      def self.from_json(json) = new(fps: json[:fps], tracks: json[:tracks].map { |v| ObjectTrack.from_json(v) })
+    end
+  end
+
+  # `Trajectories` as JSON.
+  class Trajectories < JsonOutput
+    # Where a point is in a frame of a video.
+    # `x`: In pixels from the left edge of the frame, which it can lie outside of.
+    # `y`: In pixels from the top edge of the frame, which it can lie outside of.
+    # `visible`: Whether the point is in sight. Where it is not, its place is a guess.
+    TrackedPoint = Data.define(:x, :y, :visible) do
+      def self.from_json(json) = new(x: json[:x], y: json[:y], visible: json[:visible])
+    end
+    # Where a point goes through a video.
+    # `positions`: One for each frame.
+    Trajectory = Data.define(:positions) do
+      def self.from_json(json) = new(positions: json[:positions].map { |v| TrackedPoint.from_json(v) })
+    end
+    # `fps`: The frame rate of the video.
+    # `trajectories`: One for each of `points`, in its order.
+    Content = Data.define(:fps, :trajectories) do
+      def self.from_json(json) = new(fps: json[:fps], trajectories: json[:trajectories].map { |v| Trajectory.from_json(v) })
+    end
+  end
+
+  # A `Transcript` as JSON.
+  class Transcript < JsonOutput
+    # `start`: Seconds from the start of the audio.
+    # `end`: Seconds from the start of the audio.
+    # `speaker`: The speaker's label, null when the family does not tell speakers apart.
+    Span = Data.define(:text, :start, :end, :speaker) do
+      def self.from_json(json) = new(text: json[:text], start: json[:start], end: json[:end], speaker: json[:speaker])
+    end
+    # `language`: The language's code, null when no speech was heard or the family did not identify it.
+    # `spans`: The transcript's parts in order, each a word, a character, a tokenizer piece or a speaker's turn by the family and the language.
+    Content = Data.define(:text, :language, :spans) do
+      def self.from_json(json) = new(text: json[:text], language: json[:language], spans: json[:spans].map { |v| Span.from_json(v) })
+    end
+  end
+
+  class Video < Output
+    Track = Data.define(:sample_rate, :channels) do
+      def self.from_json(json) = new(sample_rate: json[:sampleRate], channels: json[:channels])
+    end
+
+    # Number of frames.
+    attr_reader :count
+    attr_reader :width
+    attr_reader :height
+    attr_reader :fps
+    attr_reader :audio
+
+    def initialize(output, moves)
+      super
+      @count = output[:count]
+      @width = output[:width]
+      @height = output[:height]
+      @fps = output[:fps]
+      @audio = output[:audio] && Track.from_json(output[:audio])
+    end
+  end
+
+  # The class of each output type.
+  OUTPUT_CLASSES = {
+    "audio" => Audio,
+    "beats" => Beats,
+    "cameras" => Cameras,
+    "caption" => Caption,
+    "classes" => Classes,
+    "detections" => Detections,
+    "embedding" => Embedding,
+    "faces" => Faces,
+    "image" => Image,
+    "images" => Images,
+    "intrinsics" => Intrinsics,
+    "poses" => Poses,
+    "raster" => Raster,
+    "shots" => Shots,
+    "tracks" => Tracks,
+    "trajectories" => Trajectories,
+    "transcript" => Transcript,
+    "video" => Video,
+  }.freeze
+  private_constant :OUTPUT_CLASSES
+
   # The result of each kind, by its outputs.
   module Kinds
     class AceStepAudioGenerate < Result; end
@@ -228,8 +506,7 @@ class GGen
     class Zonos3AudioSpeech < Result; end
   end
 
-  # The result class of each kind under the default formats, and of a video under `frames`, `images`,
-  # `image`, `audio`, and `raster`.
+  # The result class of each kind under the default formats, and under each key of `formats` that changes it.
   RESULTS = {
     "ace_step/audio.generate" => { default: Kinds::AceStepAudioGenerate }.freeze,
     "anima/image.generate" => { default: Kinds::AnimaImageGenerate }.freeze,
@@ -246,7 +523,7 @@ class GGen
     "depth_anything3:video/video.geometry" => { default: Kinds::DepthAnything3VideoVideoGeometry }.freeze,
     "dinov2/image.embed" => { default: Kinds::Dinov2ImageEmbed }.freeze,
     "dwpose/image.pose" => { default: Kinds::DwposeImagePose }.freeze,
-    "fgt/video.inpaint" => { default: Kinds::FgtVideoInpaint, videoframes: Kinds::FgtVideoInpaintVideoFrames, frames: Kinds::FgtVideoInpaintFrames, frame: Kinds::FgtVideoInpaintFrame, audio: Kinds::FgtVideoInpaintAudio }.freeze,
+    "fgt/video.inpaint" => { default: Kinds::FgtVideoInpaint, frames: Kinds::FgtVideoInpaintVideoFrames, images: Kinds::FgtVideoInpaintFrames, image: Kinds::FgtVideoInpaintFrame, audio: Kinds::FgtVideoInpaintAudio }.freeze,
     "fibo2/image.edit" => { default: Kinds::Fibo2ImageEdit }.freeze,
     "fibo2/image.generate" => { default: Kinds::Fibo2ImageGenerate }.freeze,
     "fish_drama3/audio.speech" => { default: Kinds::FishDrama3AudioSpeech }.freeze,
@@ -260,12 +537,12 @@ class GGen
     "kandinsky_imagesr/image.upscale" => { default: Kinds::KandinskyImagesrImageUpscale }.freeze,
     "krea2/image.generate" => { default: Kinds::Krea2ImageGenerate }.freeze,
     "lama/image.inpaint" => { default: Kinds::LamaImageInpaint }.freeze,
-    "ltx2/video.generate" => { default: Kinds::Ltx2VideoGenerate, videoframes: Kinds::Ltx2VideoGenerateVideoFrames, frames: Kinds::Ltx2VideoGenerateFrames, frame: Kinds::Ltx2VideoGenerateFrame, audio: Kinds::Ltx2VideoGenerateAudio }.freeze,
-    "ltx2:base/video.generate" => { default: Kinds::Ltx2BaseVideoGenerate, videoframes: Kinds::Ltx2BaseVideoGenerateVideoFrames, frames: Kinds::Ltx2BaseVideoGenerateFrames, frame: Kinds::Ltx2BaseVideoGenerateFrame, audio: Kinds::Ltx2BaseVideoGenerateAudio }.freeze,
-    "minimax_h3/video.generate" => { default: Kinds::MinimaxH3VideoGenerate, videoframes: Kinds::MinimaxH3VideoGenerateVideoFrames, frames: Kinds::MinimaxH3VideoGenerateFrames, frame: Kinds::MinimaxH3VideoGenerateFrame, audio: Kinds::MinimaxH3VideoGenerateAudio }.freeze,
-    "minimax_h3:base/video.generate" => { default: Kinds::MinimaxH3BaseVideoGenerate, videoframes: Kinds::MinimaxH3BaseVideoGenerateVideoFrames, frames: Kinds::MinimaxH3BaseVideoGenerateFrames, frame: Kinds::MinimaxH3BaseVideoGenerateFrame, audio: Kinds::MinimaxH3BaseVideoGenerateAudio }.freeze,
-    "minimax_h3:ref2va/video.generate" => { default: Kinds::MinimaxH3Ref2vaVideoGenerate, videoframes: Kinds::MinimaxH3Ref2vaVideoGenerateVideoFrames, frames: Kinds::MinimaxH3Ref2vaVideoGenerateFrames, frame: Kinds::MinimaxH3Ref2vaVideoGenerateFrame, audio: Kinds::MinimaxH3Ref2vaVideoGenerateAudio }.freeze,
-    "minimax_h3:ref2va_base/video.generate" => { default: Kinds::MinimaxH3Ref2vaBaseVideoGenerate, videoframes: Kinds::MinimaxH3Ref2vaBaseVideoGenerateVideoFrames, frames: Kinds::MinimaxH3Ref2vaBaseVideoGenerateFrames, frame: Kinds::MinimaxH3Ref2vaBaseVideoGenerateFrame, audio: Kinds::MinimaxH3Ref2vaBaseVideoGenerateAudio }.freeze,
+    "ltx2/video.generate" => { default: Kinds::Ltx2VideoGenerate, frames: Kinds::Ltx2VideoGenerateVideoFrames, images: Kinds::Ltx2VideoGenerateFrames, image: Kinds::Ltx2VideoGenerateFrame, audio: Kinds::Ltx2VideoGenerateAudio }.freeze,
+    "ltx2:base/video.generate" => { default: Kinds::Ltx2BaseVideoGenerate, frames: Kinds::Ltx2BaseVideoGenerateVideoFrames, images: Kinds::Ltx2BaseVideoGenerateFrames, image: Kinds::Ltx2BaseVideoGenerateFrame, audio: Kinds::Ltx2BaseVideoGenerateAudio }.freeze,
+    "minimax_h3/video.generate" => { default: Kinds::MinimaxH3VideoGenerate, frames: Kinds::MinimaxH3VideoGenerateVideoFrames, images: Kinds::MinimaxH3VideoGenerateFrames, image: Kinds::MinimaxH3VideoGenerateFrame, audio: Kinds::MinimaxH3VideoGenerateAudio }.freeze,
+    "minimax_h3:base/video.generate" => { default: Kinds::MinimaxH3BaseVideoGenerate, frames: Kinds::MinimaxH3BaseVideoGenerateVideoFrames, images: Kinds::MinimaxH3BaseVideoGenerateFrames, image: Kinds::MinimaxH3BaseVideoGenerateFrame, audio: Kinds::MinimaxH3BaseVideoGenerateAudio }.freeze,
+    "minimax_h3:ref2va/video.generate" => { default: Kinds::MinimaxH3Ref2vaVideoGenerate, frames: Kinds::MinimaxH3Ref2vaVideoGenerateVideoFrames, images: Kinds::MinimaxH3Ref2vaVideoGenerateFrames, image: Kinds::MinimaxH3Ref2vaVideoGenerateFrame, audio: Kinds::MinimaxH3Ref2vaVideoGenerateAudio }.freeze,
+    "minimax_h3:ref2va_base/video.generate" => { default: Kinds::MinimaxH3Ref2vaBaseVideoGenerate, frames: Kinds::MinimaxH3Ref2vaBaseVideoGenerateVideoFrames, images: Kinds::MinimaxH3Ref2vaBaseVideoGenerateFrames, image: Kinds::MinimaxH3Ref2vaBaseVideoGenerateFrame, audio: Kinds::MinimaxH3Ref2vaBaseVideoGenerateAudio }.freeze,
     "minimax_h3_image/image.edit" => { default: Kinds::MinimaxH3ImageImageEdit }.freeze,
     "minimax_music3/audio.generate" => { default: Kinds::MinimaxMusic3AudioGenerate }.freeze,
     "moge2/image.geometry" => { default: Kinds::Moge2ImageGeometry }.freeze,
@@ -283,25 +560,25 @@ class GGen
     "real_cugan/image.upscale" => { default: Kinds::RealCuganImageUpscale }.freeze,
     "realesrgan/image.upscale" => { default: Kinds::RealesrganImageUpscale }.freeze,
     "realesrgan:animevideov3/image.upscale" => { default: Kinds::RealesrganAnimevideov3ImageUpscale }.freeze,
-    "relay_vsr/video.upscale" => { default: Kinds::RelayVsrVideoUpscale, videoframes: Kinds::RelayVsrVideoUpscaleVideoFrames, frames: Kinds::RelayVsrVideoUpscaleFrames, frame: Kinds::RelayVsrVideoUpscaleFrame, audio: Kinds::RelayVsrVideoUpscaleAudio }.freeze,
+    "relay_vsr/video.upscale" => { default: Kinds::RelayVsrVideoUpscale, frames: Kinds::RelayVsrVideoUpscaleVideoFrames, images: Kinds::RelayVsrVideoUpscaleFrames, image: Kinds::RelayVsrVideoUpscaleFrame, audio: Kinds::RelayVsrVideoUpscaleAudio }.freeze,
     "rf_detr/image.detect" => { default: Kinds::RfDetrImageDetect }.freeze,
     "rf_detr/video.track" => { default: Kinds::RfDetrVideoTrack }.freeze,
-    "rife/video.interpolate" => { default: Kinds::RifeVideoInterpolate, videoframes: Kinds::RifeVideoInterpolateVideoFrames, frames: Kinds::RifeVideoInterpolateFrames, frame: Kinds::RifeVideoInterpolateFrame, audio: Kinds::RifeVideoInterpolateAudio }.freeze,
+    "rife/video.interpolate" => { default: Kinds::RifeVideoInterpolate, frames: Kinds::RifeVideoInterpolateVideoFrames, images: Kinds::RifeVideoInterpolateFrames, image: Kinds::RifeVideoInterpolateFrame, audio: Kinds::RifeVideoInterpolateAudio }.freeze,
     "rtmw/image.pose" => { default: Kinds::RtmwImagePose }.freeze,
     "sam/image.segment" => { default: Kinds::SamImageSegment }.freeze,
     "sam2_1/image.segment" => { default: Kinds::Sam21ImageSegment }.freeze,
-    "sam2_1/video.segment" => { default: Kinds::Sam21VideoSegment, videoframes: Kinds::Sam21VideoSegmentVideoFrames, frames: Kinds::Sam21VideoSegmentFrames, frame: Kinds::Sam21VideoSegmentFrame }.freeze,
+    "sam2_1/video.segment" => { default: Kinds::Sam21VideoSegment, frames: Kinds::Sam21VideoSegmentVideoFrames, images: Kinds::Sam21VideoSegmentFrames, image: Kinds::Sam21VideoSegmentFrame }.freeze,
     "sam3/image.segment" => { default: Kinds::Sam3ImageSegment }.freeze,
     "sam3_1/image.segment" => { default: Kinds::Sam31ImageSegment }.freeze,
-    "sam3_1/video.segment" => { default: Kinds::Sam31VideoSegment, videoframes: Kinds::Sam31VideoSegmentVideoFrames, frames: Kinds::Sam31VideoSegmentFrames, frame: Kinds::Sam31VideoSegmentFrame }.freeze,
-    "seedvr2/video.upscale" => { default: Kinds::Seedvr2VideoUpscale, videoframes: Kinds::Seedvr2VideoUpscaleVideoFrames, frames: Kinds::Seedvr2VideoUpscaleFrames, frame: Kinds::Seedvr2VideoUpscaleFrame, audio: Kinds::Seedvr2VideoUpscaleAudio }.freeze,
+    "sam3_1/video.segment" => { default: Kinds::Sam31VideoSegment, frames: Kinds::Sam31VideoSegmentVideoFrames, images: Kinds::Sam31VideoSegmentFrames, image: Kinds::Sam31VideoSegmentFrame }.freeze,
+    "seedvr2/video.upscale" => { default: Kinds::Seedvr2VideoUpscale, frames: Kinds::Seedvr2VideoUpscaleVideoFrames, images: Kinds::Seedvr2VideoUpscaleFrames, image: Kinds::Seedvr2VideoUpscaleFrame, audio: Kinds::Seedvr2VideoUpscaleAudio }.freeze,
     "sidon/audio.enhance" => { default: Kinds::SidonAudioEnhance }.freeze,
     "siglip2/image.embed" => { default: Kinds::Siglip2ImageEmbed }.freeze,
     "siglip2/text.embed" => { default: Kinds::Siglip2TextEmbed }.freeze,
     "stable_audio/audio.generate" => { default: Kinds::StableAudioAudioGenerate }.freeze,
     "transnet2/video.shots" => { default: Kinds::Transnet2VideoShots }.freeze,
-    "video_depth_anything/video.geometry" => { default: Kinds::VideoDepthAnythingVideoGeometry, videoframes: Kinds::VideoDepthAnythingVideoGeometryVideoFrames, frames: Kinds::VideoDepthAnythingVideoGeometryFrames, frame: Kinds::VideoDepthAnythingVideoGeometryFrame, raster: Kinds::VideoDepthAnythingVideoGeometryRaster }.freeze,
-    "video_depth_anything:metric/video.geometry" => { default: Kinds::VideoDepthAnythingMetricVideoGeometry, videoframes: Kinds::VideoDepthAnythingMetricVideoGeometryVideoFrames, frames: Kinds::VideoDepthAnythingMetricVideoGeometryFrames, frame: Kinds::VideoDepthAnythingMetricVideoGeometryFrame, raster: Kinds::VideoDepthAnythingMetricVideoGeometryRaster }.freeze,
+    "video_depth_anything/video.geometry" => { default: Kinds::VideoDepthAnythingVideoGeometry, frames: Kinds::VideoDepthAnythingVideoGeometryVideoFrames, images: Kinds::VideoDepthAnythingVideoGeometryFrames, image: Kinds::VideoDepthAnythingVideoGeometryFrame, raster: Kinds::VideoDepthAnythingVideoGeometryRaster }.freeze,
+    "video_depth_anything:metric/video.geometry" => { default: Kinds::VideoDepthAnythingMetricVideoGeometry, frames: Kinds::VideoDepthAnythingMetricVideoGeometryVideoFrames, images: Kinds::VideoDepthAnythingMetricVideoGeometryFrames, image: Kinds::VideoDepthAnythingMetricVideoGeometryFrame, raster: Kinds::VideoDepthAnythingMetricVideoGeometryRaster }.freeze,
     "videomae/video.classify" => { default: Kinds::VideomaeVideoClassify }.freeze,
     "videoprism/text.embed" => { default: Kinds::VideoprismTextEmbed }.freeze,
     "videoprism/video.embed" => { default: Kinds::VideoprismVideoEmbed }.freeze,
