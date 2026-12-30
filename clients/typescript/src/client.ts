@@ -1,4 +1,5 @@
 import { GGenError } from "./errors.ts";
+import { requestJson } from "./json.ts";
 import type { components } from "./openapi.ts";
 
 type S = components["schemas"];
@@ -95,7 +96,7 @@ export class GGenClient {
     options?: RequestOptions,
   ): Promise<{ job: Job; created: boolean }> {
     const response = await this.#request("PUT", jobPath(jobId), options, {
-      body: JSON.stringify(request),
+      body: requestJson(request),
       headers: { "Content-Type": "application/json" },
     });
     return { job: (await response.json()) as Job, created: response.status === 201 };

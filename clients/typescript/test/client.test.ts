@@ -64,6 +64,14 @@ test("uploads are stored by digest", async () => {
   assert.equal(await client.hasUpload(id), false);
 });
 
+test("a number JSON lacks is INPUT_INVALID", async () => {
+  const request = {
+    kind: "krea2/image.generate" as const,
+    inputs: { prompt: "A white ceramic teapot.", width: 256, height: 256, seed: NaN },
+  };
+  await assert.rejects(client.submitJob("nan", request), { code: "INPUT_INVALID" });
+});
+
 test("errors carry code, field and status", async () => {
   const missing = await client.getJob("nope").catch((e: unknown) => e);
   assert.ok(missing instanceof GGenError);

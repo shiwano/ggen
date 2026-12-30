@@ -2,6 +2,7 @@ import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import { GGenError } from "./errors.ts";
+import { requestJson } from "./json.ts";
 import type { components } from "./openapi.ts";
 
 type S = components["schemas"];
@@ -120,7 +121,7 @@ export class Session {
   }
 
   submit(id: string, request: unknown, handlers: JobHandlers = {}): Submission {
-    const refused = (error: GGenError): Submission => ({
+    const refused = (error: unknown): Submission => ({
       done: Promise.reject(error),
       cancel: () => {},
     });
@@ -137,7 +138,12 @@ export class Session {
     if (this.#pending.has(id)) {
       return refused(new GGenError("JOB_CONFLICT", `job ${id} is already running`));
     }
-    const line = JSON.stringify({ type: "submit", id, request });
+    let line: string;
+    try {
+      line = requestJson({ type: "submit", id, request });
+    } catch (error) {
+      return refused(error);
+    }
     if (Buffer.byteLength(line) + 1 > MAX_LINE_BYTES) {
       return refused(
         new GGenError("PAYLOAD_TOO_LARGE", `the request exceeds ${MAX_LINE_BYTES} bytes`),

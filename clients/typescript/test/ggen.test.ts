@@ -408,6 +408,16 @@ test("a missing binary with download false is BINARY_UNAVAILABLE", async () => {
   }
 });
 
+test("a request that is not JSON is INPUT_INVALID", async () => {
+  const ggen = await open();
+  for (const seed of [NaN, Infinity, 1n as unknown as number]) {
+    const error = await rejection(ggen.run("krea2/image.generate", { inputs: { ...image, seed } }));
+    assert.ok(error instanceof GGenError);
+    assert.equal(error.code, "INPUT_INVALID");
+  }
+  await ggen.close();
+});
+
 test("an unknown backend is INPUT_INVALID", async () => {
   const empty = await temp("empty");
   try {
