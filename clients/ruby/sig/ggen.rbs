@@ -400,9 +400,9 @@ class GGen
 
     def self?.place_binaries: (runner runner, platform: String, backends: Array[String], binary_dir: String) -> nil
 
-    def self?.run: (String binary, Array[String] args, ?Hash[String, String?] env) -> String
+    def self?.run: (String binary, Array[String] args, ?Hash[String, String] env) -> String
 
-    def self?.capture: (String binary, Array[String] args, ?Hash[String, String?] env) -> [String, String, Process::Status]
+    def self?.capture: (String binary, Array[String] args, ?Hash[String, String] env) -> [String, String, Process::Status]
 
     def self?.devices: (String binary) -> Array[Device]
 
@@ -460,39 +460,76 @@ class GGen
     end
   end
 
-  class Session
+  class Child
+    STDERR_TAIL: Integer
+
+    self.@live: Hash[Child, true]
+    self.@live_lock: Thread::Mutex
+
+    def self.register: [T] (Child child) { () -> T } -> T
+
+    def self.unregister: (Child child) -> void
+
+    def self.forking: [T] () { () -> T } -> T
+
+    def self.after_fork: () -> void
+
+    def self.popen3: (Hash[String, String] env, String binary, Array[String] args) -> [IO, IO, IO, Process::Waiter]
+                   | [T] (Hash[String, String] env, String binary, Array[String] args)
+                         { (IO, IO, IO, Process::Waiter) -> T } -> T
+
+    def self.kill: (Integer pid) -> void
+
+    def self.tail: (String stderr) -> String
+
+    def self.exit_error: (String command, Process::Status? status, String stderr) -> Error
+
+    attr_reader pid: Integer
+
+    def initialize: (String binary, Array[String] args, Hash[String, String] env) -> void
+
+    def kill: () -> void
+
+    def abandon: () -> void
+
+    private
+
+    def forked?: () -> bool
+
+    def stderr: () -> String
+
+    def read_stderr: () -> void
+
+    def close_stdin: () -> void
+
+    def wait_exit: () -> [Process::Status?, Error]
+
+    @binary: String
+    @owner: Integer
+    @forked: bool
+    @stderr: String
+    @stderr_lock: Thread::Mutex
+    @stdin: IO
+    @stdout: IO
+    @stderr_io: IO
+    @wait: Process::Waiter
+    @stderr_reader: Thread
+  end
+
+  class Session < Child
     type answer = json_object | Exception
 
-    STDERR_TAIL: Integer
     MAX_LINE_BYTES: Integer
     MAX_DEPTH: Integer
-
-    self.@live: Hash[Session | Server, true]
-    self.@live_lock: Thread::Mutex
 
     def self.start: (String binary, Array[String] args, Hash[String, String] env, ?on_provision: (^(json_object) -> void)?,
                      ?kill_on_interrupt: bool) -> Session
 
-    def self.register: [T] (Session | Server owner) { () -> T } -> T
-
-    def self.forking: [T] () { () -> T } -> T
-
-    def self.unregister: (Session | Server owner) -> void
-
-    def self.after_fork: () -> void
-
-    def self.popen3: (Hash[String, String] env, *String command) -> [IO, IO, IO, Process::Waiter]
-
-    def self.exit_message: (String binary, Process::Status? status) -> String
-
     attr_reader backend: String
-    attr_reader pid: Integer
 
     def initialize: (String binary, Array[String] args, Hash[String, String] env, ?on_provision: (^(json_object) -> void)?) -> void
 
     def started: () -> Exception?
-
-    def stderr: () -> String
 
     def submit: [T] (String id, json_object request, on_progress: progress_block?, on_log: log_block?)
                 { (json_object) -> T } -> Job[T]
@@ -505,23 +542,17 @@ class GGen
 
     def closed?: () -> bool
 
-    def kill: () -> void
-
     def check_waiting: () -> void
 
     def abandon: () -> void
 
     private
 
-    def forked?: () -> bool
-
     def utf8: (untyped id) -> String
 
     def forked_error: () -> Error
 
     def check_open: () -> void
-
-    def read_stderr: () -> void
 
     def write_lines: () -> void
 
@@ -537,7 +568,6 @@ class GGen
 
     def settle: (String id) -> void
 
-    @binary: String
     @on_provision: (^(json_object) -> void)?
     @lock: Thread::Mutex
     @close_lock: Thread::Mutex
@@ -545,27 +575,18 @@ class GGen
     @queries: Hash[String, Thread::Queue[answer]]
     @closing: bool
     @closed: bool
-    @forked: bool
     @exit_error: Error?
-    @owner: Integer
-    @stderr: String
     @started: Thread::Queue[Exception?]
     @outbox: Thread::Queue[String | Job[untyped] | :close]
-    @stdin: IO
-    @stdout: IO
-    @stderr_io: IO
-    @wait: Process::Waiter
-    @stderr_reader: Thread
     @writer: Thread
     @reader: Thread
   end
 
-  class Server
+  class Server < Child
     attr_reader backend: String
     attr_reader host: String
     attr_reader port: Integer
     attr_reader url: String
-    attr_reader pid: Integer
 
     def self.start: (String binary, String backend, Array[String] args, Hash[String, String] env) -> Server
 
@@ -579,30 +600,14 @@ class GGen
 
     def closed?: () -> bool
 
-    def kill: () -> void
-
-    def abandon: () -> void
-
     private
-
-    def stderr: () -> String
-
-    def read_stderr: () -> void
 
     def exited: () -> Error?
 
     def url_host: (String host) -> String
 
-    @binary: String
     @lock: Thread::Mutex
     @closing: bool
-    @forked: bool
-    @stderr: String
-    @stdin: IO
-    @stdout: IO
-    @stderr_io: IO
-    @wait: Process::Waiter
-    @stderr_reader: Thread
     @exited: Thread
   end
 end

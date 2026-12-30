@@ -1,27 +1,23 @@
 # frozen_string_literal: true
 
 require "json"
-require "open3"
 require "securerandom"
+require_relative "child"
 
 class GGen
   # One `ggen session` process and the JSON lines exchanged with it.
   # @api private
-  class Session
-    STDERR_TAIL = 16 * 1024
+  class Session < Child
     # The default `--max-job-bytes` of `ggen session`.
     MAX_LINE_BYTES = 16 << 20
     # The deepest nesting of a line that `ggen session` parses.
     MAX_DEPTH = 127
 
-    @live = {} # : Hash[Session, true]
-    @live_lock = Mutex.new
-
     class << self
       # `kill_on_interrupt: false` ends an interrupted start by closing stdin, which lets the process stop
       # what it started, such as a Pod.
       def start(binary, args, env, on_provision: nil, kill_on_interrupt: true)
-        session = new(binary, args, env, on_provision: on_provision)
+        session = new(binary, ["session", *args], env, on_provision: on_provision)
         begin
           outcome = session.started
         rescue Exception # rubocop:disable Lint/RescueException
@@ -34,51 +30,11 @@ class GGen
         session.close
         raise outcome
       end
-
-      # Runs the block, which starts the process of `owner`, a session or a server, and registers
-      # `owner` at once, so that no fork happens in between.
-      def register(owner)
-        @live_lock.synchronize do
-          streams = yield
-          @live[owner] = true
-          streams
-        end
-      end
-
-      def forking(&) = @live_lock.synchronize(&)
-
-      def popen3(env, *command)
-        inherited = ENV.to_h.reject { |name, _| name.casecmp?("GGEN_API_KEY") }
-        Open3.popen3(inherited.merge(env), *command, unsetenv_others: true)
-      end
-
-      def exit_message(binary, status)
-        signal = status&.termsig
-        how = if status.nil? then ""
-              elsif signal then " with SIG#{Signal.signame(signal)}"
-              else " with #{status.exitstatus}"
-              end
-        "#{binary} exited#{how}"
-      end
-
-      def unregister(owner)
-        @live_lock.synchronize { @live.delete(owner) }
-      end
-
-      # In a forked child, which has only the calling thread: drops the parent's pipes so that
-      # the parent's `close` ends the process.
-      def after_fork
-        live = @live.keys
-        @live = {} # : Hash[Session | Server, true]
-        @live_lock = Mutex.new
-        live.each(&:abandon)
-      end
     end
 
-    attr_reader :backend, :pid
+    attr_reader :backend
 
     def initialize(binary, args, env, on_provision: nil)
-      @binary = binary
       @on_provision = on_provision
       @lock = Mutex.new
       @close_lock = Mutex.new
@@ -87,21 +43,9 @@ class GGen
       @closing = false
       @closed = false
       @exit_error = nil
-      @owner = Process.pid
-      @stderr = +""
       @started = Queue.new
       @outbox = Queue.new
-      begin
-        self.class.register(self) { @stdin, @stdout, @stderr_io, @wait = Session.popen3(env, binary, "session", *args) }
-      rescue SystemCallError => e
-        raise Error.new("PROCESS_EXITED", "#{binary}: #{e.message}")
-      end
-      @pid = @wait.pid
-      @stdin.binmode
-      @stdin.sync = true
-      @stdout.binmode
-      @stderr_io.binmode
-      @stderr_reader = Thread.new { read_stderr }
+      super(binary, args, env)
       @writer = Thread.new { write_lines }
       @reader = Thread.new { read_events }
     end
@@ -110,8 +54,6 @@ class GGen
     def started
       @started.pop
     end
-
-    def stderr = @lock.synchronize { @stderr.dup }
 
     def submit(id, request, on_progress:, on_log:, &convert)
       id = utf8(id)
@@ -169,19 +111,13 @@ class GGen
         @lock.synchronize { @closing = true }
         @outbox << :close
         [@reader, @writer, @stderr_reader].each(&:join)
-        [@stdout, @stderr_io].each(&:close)
-        self.class.unregister(self)
+        @stdout.close
+        Child.unregister(self)
         @closed = true
       end
     end
 
     def closed? = @closed || forked?
-
-    def kill
-      Process.kill("KILL", @pid)
-    rescue SystemCallError
-      nil
-    end
 
     # Refuses to wait in a forked child, and in a progress or log block, which runs on the thread
     # that reads the events.
@@ -194,12 +130,7 @@ class GGen
 
     # @api private
     def abandon
-      @forked = true
-      [@stdin, @stdout, @stderr_io].each do |io|
-        io&.close
-      rescue IOError
-        nil
-      end
+      super
       @pending.each_value { |job| job.reject(forked_error) }
       @pending.clear
       @queries.each_value { |answer| answer << forked_error }
@@ -207,8 +138,6 @@ class GGen
     end
 
     private
-
-    def forked? = @forked || Process.pid != @owner
 
     def utf8(id)
       raise Error.new("INPUT_INVALID", "id: expected a String", field: "id") unless id.is_a?(String)
@@ -233,15 +162,6 @@ class GGen
       raise Error.new("PROCESS_EXITED", "the session is closed") if @closing
     end
 
-    def read_stderr
-      while (chunk = @stderr_io.readpartial(4096))
-        chunk = chunk.force_encoding(Encoding::UTF_8).scrub
-        @lock.synchronize { @stderr = (@stderr + chunk)[-STDERR_TAIL..] || (@stderr + chunk) }
-      end
-    rescue IOError
-      nil
-    end
-
     def write_lines
       while (item = @outbox.pop) != :close
         if item.is_a?(Job)
@@ -254,11 +174,7 @@ class GGen
     rescue IOError, SystemCallError
       nil
     ensure
-      begin
-        @stdin.close
-      rescue IOError
-        nil
-      end
+      close_stdin
     end
 
     def read_events
@@ -304,9 +220,7 @@ class GGen
     end
 
     def exited
-      status = @wait.value
-      @stderr_reader.join(1)
-      error = Error.new("PROCESS_EXITED", self.class.exit_message(@binary, status), stderr: stderr)
+      _, error = wait_exit
       jobs = [] # : Array[Job[untyped]]
       queries = [] # : Array[Thread::Queue[answer]]
       closing = false

@@ -36,9 +36,9 @@ class GGen
   # @api private
   module ForkHook
     def _fork
-      GGen::Session.forking do
+      GGen::Child.forking do
         pid = super
-        GGen::Session.after_fork if pid.zero?
+        GGen::Child.after_fork if pid.zero?
         pid
       end
     end
@@ -291,9 +291,7 @@ class GGen
     def instances_command(args, runpod_api_key:, binary_dir:, prune_binaries:, download:, on_download:)
       resolved = Binary.resolve(binary_dir: binary_dir&.to_s, prune_binaries: prune_binaries,
                                 backend: Binary.relay_backend, download: download, on_download: on_download)
-      inherited = ENV.keys.select { |name| name.casecmp?("GGEN_API_KEY") }
-      env = inherited.to_h { |name| [name, nil] } # : Hash[String, String?]
-      env["RUNPOD_API_KEY"] = runpod_api_key.to_s unless runpod_api_key.nil?
+      env = runpod_api_key.nil? ? {} : { "RUNPOD_API_KEY" => runpod_api_key.to_s } # : Hash[String, String]
       printed = begin
         JSON.parse(Binary.run(resolved.path, ["instances", *args], env), symbolize_names: true)
       rescue JSON::ParserError

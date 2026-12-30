@@ -4,11 +4,11 @@ require "digest"
 require "fileutils"
 require "json"
 require "net/http"
-require "open3"
 require "rbconfig"
 require "securerandom"
 require "tmpdir"
 require "uri"
+require_relative "child"
 
 class GGen
   # A device of a backend, as `ggen devices` lists it. `memory_total` is in bytes.
@@ -300,7 +300,6 @@ class GGen
       nil
     end
 
-    # Kills the process when the calling thread is interrupted.
     # Runs `binary` and gives its stdout, or raises the error it printed there.
     def run(binary, args, env = {})
       command = [binary, *args].join(" ")
@@ -311,7 +310,7 @@ class GGen
       end
       return stdout if status.success?
 
-      stderr = stderr[-8192..] || stderr
+      stderr = Child.tail(stderr)
       printed = begin
         JSON.parse(stdout, symbolize_names: true)
       rescue JSON::ParserError
@@ -319,11 +318,12 @@ class GGen
       end
       raise Error.from_detail(printed[:error], stderr: stderr) if printed.is_a?(Hash) && printed[:error].is_a?(Hash)
 
-      raise Error.new("PROCESS_EXITED", "#{command} exited with #{status.exitstatus || status}", stderr: stderr)
+      raise Child.exit_error(command, status, stderr)
     end
 
+    # Kills the process when the calling thread is interrupted.
     def capture(binary, args, env = {})
-      Open3.popen3(env, [binary, binary], *args) do |stdin, out, err, wait| # steep:ignore
+      Child.popen3(env, binary, args) do |stdin, out, err, wait|
         stdin.close
         readers = [out, err].map do |io|
           Thread.new do
@@ -332,14 +332,11 @@ class GGen
           end
         end
         begin
-          [*readers.map(&:value), wait.value]
+          stdout, stderr = readers.map(&:value)
+          [stdout, stderr, wait.value] # : [String, String, Process::Status]
         ensure
           unless wait.join(0)
-            begin
-              Process.kill("KILL", wait.pid)
-            rescue SystemCallError
-              nil
-            end
+            Child.kill(wait.pid)
             wait.join
           end
         end

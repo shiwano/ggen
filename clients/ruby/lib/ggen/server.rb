@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
 require "json"
-require "open3"
+require_relative "child"
 
 class GGen
   # One `ggen serve` process.
-  class Server
+  class Server < Child
     # The backend it runs.
     attr_reader :backend
     # The address it listens on.
@@ -13,8 +13,6 @@ class GGen
     attr_reader :port
     # The URL to pass to `GGen.open`: the loopback address when it listens on every address.
     attr_reader :url
-    # The process ID of `ggen serve`.
-    attr_reader :pid
 
     # @api private
     def self.start(binary, backend, args, env)
@@ -31,22 +29,10 @@ class GGen
 
     # @api private
     def initialize(binary, backend, args, env)
-      @binary = binary
       @backend = backend
       @lock = Mutex.new
       @closing = false
-      @forked = false
-      @stderr = +""
-      begin
-        Session.register(self) do
-          @stdin, @stdout, @stderr_io, @wait = Session.popen3(env, binary, "serve", *args, "--exit-on-stdin-eof")
-        end
-      rescue SystemCallError => e
-        raise Error.new("PROCESS_EXITED", "#{binary}: #{e.message}")
-      end
-      @pid = @wait.pid
-      @stderr_io.binmode
-      @stderr_reader = Thread.new { read_stderr }
+      super(binary, ["serve", *args, "--exit-on-stdin-eof"], env)
       @exited = Thread.new { exited }
       @exited.report_on_exception = false
     end
@@ -54,7 +40,7 @@ class GGen
     # Reads the listening event, the first line of the process.
     # @api private
     def listening
-      line = @stdout.gets
+      line = @stdout.gets("\n")&.force_encoding(Encoding::UTF_8)&.scrub
       error = Error.new("PROCESS_EXITED", "#{@binary}: unexpected output: #{line&.chomp}")
       raise @exited.value || Error.new("PROCESS_EXITED", "#{@binary} exited with 0", stderr: stderr) if line.nil?
 
@@ -84,14 +70,10 @@ class GGen
 
     # Cancels unfinished jobs and ends the process. Does nothing in a forked child.
     def close
-      return if @forked
+      return if forked?
 
       @lock.synchronize { @closing = true }
-      begin
-        @stdin.close
-      rescue IOError
-        nil
-      end
+      close_stdin
       wait
       @stdout.close unless @stdout.closed?
       nil
@@ -99,50 +81,13 @@ class GGen
 
     def closed? = @lock.synchronize { @closing } && !@exited.alive?
 
-    # @api private
-    def kill
-      Process.kill("KILL", @pid)
-    rescue SystemCallError
-      nil
-    end
-
-    # In a forked child, which has only the calling thread: drops the parent's pipes so that
-    # the parent's `close` ends the process.
-    # @api private
-    def abandon
-      @forked = true
-      [@stdin, @stdout, @stderr_io].each do |io|
-        io.close
-      rescue IOError
-        nil
-      end
-    end
-
     private
-
-    def stderr = @lock.synchronize { @stderr.dup }
-
-    def read_stderr
-      while (chunk = @stderr_io.readpartial(4096))
-        chunk = chunk.force_encoding(Encoding::UTF_8).scrub
-        @lock.synchronize do
-          @stderr = (@stderr + chunk)[-Session::STDERR_TAIL..] || (@stderr + chunk)
-        end
-      end
-    rescue IOError
-      nil
-    ensure
-      @stderr_io.close
-    end
 
     # The error of the exit, nil for status 0.
     def exited
-      status = @wait.value
-      Session.unregister(self)
-      @stderr_reader.join(1)
-      return nil if status.success?
-
-      Error.new("PROCESS_EXITED", Session.exit_message(@binary, status), stderr: stderr)
+      status, error = wait_exit
+      Child.unregister(self)
+      error unless status&.success?
     end
 
     def url_host(host)
