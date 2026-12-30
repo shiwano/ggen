@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Diagnostics;
 using System.Text.Json;
 
 namespace GGen;
@@ -38,7 +37,7 @@ internal sealed class Session
     /// <summary>The deepest nesting of a line that <c>ggen session</c> parses.</summary>
     public const int MaxDepth = 127;
 
-    private readonly Process _process;
+    private readonly Child _child;
     private readonly string _binary;
     private readonly object _gate = new();
     private readonly Dictionary<string, (long Serial, AsyncQueue<JobEvent> Events)> _pending = [];
@@ -46,19 +45,18 @@ internal sealed class Session
     private readonly AsyncQueue<byte[]?> _out = new();
     private readonly TaskCompletionSource<GGenBackend> _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource<bool> _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly StderrTail _tail = new();
     private bool _closing;
     private GGenException? _exit;
     private long _serial;
 
     private readonly IProgress<GGenProvision>? _provision;
 
-    private Session(Process process, string binary, IProgress<GGenProvision>? provision)
+    private Session(Child child, string binary, IProgress<GGenProvision>? provision)
     {
-        _process = process;
+        _child = child;
         _binary = binary;
         _provision = provision;
-        ProcessId = process.Id;
+        ProcessId = child.Id;
     }
 
     public GGenBackend Backend { get; private set; }
@@ -70,33 +68,10 @@ internal sealed class Session
     /// <summary>Starts a session; with <paramref name="endOnCancel"/>, a cancelled start ends the input and waits for the exit instead of killing the process.</summary>
     public static async Task<Session> Start(string binary, IEnumerable<string> args, IDictionary<string, string> env, IProgress<GGenProvision>? provision, bool endOnCancel, CancellationToken ct)
     {
-        var info = new ProcessStartInfo(binary)
-        {
-            UseShellExecute = false,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Processes.Utf8,
-            CreateNoWindow = true,
-        };
-        Processes.AddArguments(info, ["session", .. args]);
-        info.Environment.Remove("GGEN_API_KEY");
-        foreach (var (name, value) in env)
-        {
-            info.Environment[name] = value;
-        }
-        Process process;
-        try
-        {
-            process = await Processes.Start(info, ct).ConfigureAwait(false);
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            throw new GGenException(GGenErrorCode.ProcessExited, $"{binary}: {e.Message}");
-        }
-        var session = new Session(process, binary, provision);
-        _ = session.Write(process.StandardInput.BaseStream);
-        _ = session.Read(process.StandardOutput, session._tail.Read(process.StandardError.BaseStream));
+        var child = await Processes.Start(binary, binary, ["session", .. args], env, ct).ConfigureAwait(false);
+        var session = new Session(child, binary, provision);
+        _ = session.Write();
+        _ = session.Read();
 
         try
         {
@@ -104,7 +79,7 @@ internal sealed class Session
             {
                 if (!endOnCancel)
                 {
-                    Processes.Kill(process);
+                    child.Kill();
                 }
             }))
             {
@@ -118,7 +93,7 @@ internal sealed class Session
                 }
                 else
                 {
-                    Processes.Kill(process);
+                    child.Kill();
                     session.End();
                 }
                 throw new OperationCanceledException(ct);
@@ -335,8 +310,9 @@ internal sealed class Session
         }
     }
 
-    private async Task Write(Stream stdin)
+    private async Task Write()
     {
+        var stdin = _child.Stdin;
         try
         {
             while (await _out.Take(CancellationToken.None).ConfigureAwait(false) is { } line)
@@ -350,17 +326,9 @@ internal sealed class Session
         }
         finally
         {
-            try
-            {
-                stdin.Dispose();
-            }
-            catch (Exception e) when (e is IOException or ObjectDisposedException)
-            {
-            }
+            _child.CloseStdin();
         }
     }
-
-    private string Tail() => _tail.Text();
 
     /// <summary>Reports a provision event; an exception of the report fails the start and ends the input.</summary>
     private void Provision(JsonElement e)
@@ -380,8 +348,9 @@ internal sealed class Session
         }
     }
 
-    private async Task Read(StreamReader stdout, Task stderr)
+    private async Task Read()
     {
+        var stdout = _child.Stdout;
         var ready = false;
         try
         {
@@ -435,7 +404,7 @@ internal sealed class Session
                 }
                 else if (type == "error")
                 {
-                    _ready.TrySetException(Errors.Read(e).WithStderr(Tail()));
+                    _ready.TrySetException(Errors.Read(e).WithStderr(_child.Stderr));
                 }
             }
         }
@@ -443,10 +412,8 @@ internal sealed class Session
         {
         }
         stdout.Dispose();
-        await stderr.ConfigureAwait(false);
-        await Processes.WaitForExit(_process).ConfigureAwait(false);
-        var failure = new GGenException(GGenErrorCode.ProcessExited, $"{_binary} exited ({_process.ExitCode})", stderr: Tail());
-        _process.Dispose();
+        var code = await _child.Exit().ConfigureAwait(false);
+        var failure = new GGenException(GGenErrorCode.ProcessExited, $"{_binary} exited ({code})", stderr: _child.Stderr);
         List<AsyncQueue<JobEvent>> pending;
         List<TaskCompletionSource<GGenHealth>> queries;
         bool closing;

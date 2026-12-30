@@ -9,7 +9,7 @@ namespace GGen;
 
 internal static class Processes
 {
-    public static void AddArguments(ProcessStartInfo info, IEnumerable<string> args)
+    private static void AddArguments(ProcessStartInfo info, IEnumerable<string> args)
     {
 #if NETCOREAPP2_1_OR_GREATER
         foreach (var arg in args)
@@ -53,8 +53,39 @@ internal static class Processes
 
     private const int Etxtbsy = 26;
 
+    /// <summary>
+    /// Starts <paramref name="binary"/> without the caller's <c>GGEN_API_KEY</c>, with <paramref name="env"/> on top of
+    /// its environment. A failure is <see cref="GGenErrorCode.ProcessExited"/> of <paramref name="command"/>.
+    /// </summary>
+    public static async Task<Child> Start(string command, string binary, IEnumerable<string> args, IDictionary<string, string>? env, CancellationToken ct)
+    {
+        var info = new ProcessStartInfo(binary)
+        {
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Utf8,
+            CreateNoWindow = true,
+        };
+        AddArguments(info, args);
+        info.Environment.Remove("GGEN_API_KEY");
+        foreach (var (name, value) in env ?? new Dictionary<string, string>())
+        {
+            info.Environment[name] = value;
+        }
+        try
+        {
+            return new Child(await Start(info, ct).ConfigureAwait(false));
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            throw new GGenException(GGenErrorCode.ProcessExited, $"{command}: {e.Message}");
+        }
+    }
+
     /// <summary>Starts <paramref name="info"/>, retrying while the executable is still open for writing in a process forked before it was closed.</summary>
-    public static async Task<Process> Start(ProcessStartInfo info, CancellationToken ct)
+    private static async Task<Process> Start(ProcessStartInfo info, CancellationToken ct)
     {
         for (var attempt = 1; ; attempt++)
         {
@@ -69,35 +100,70 @@ internal static class Processes
         }
     }
 
-    public static void Kill(Process process)
+    private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
+}
+
+/// <summary>A process and the end of its stderr.</summary>
+internal sealed class Child : IDisposable
+{
+    private readonly Process _process;
+    private readonly StderrTail _tail = new();
+    private readonly Task _stderr;
+
+    public Child(Process process)
+    {
+        _process = process;
+        Id = process.Id;
+        Stdin = process.StandardInput.BaseStream;
+        Stdout = process.StandardOutput;
+        _stderr = _tail.Read(process.StandardError.BaseStream);
+    }
+
+    public int Id { get; }
+
+    public Stream Stdin { get; }
+
+    public StreamReader Stdout { get; }
+
+    public string Stderr => _tail.Text();
+
+    public void CloseStdin()
     {
         try
         {
-            process.Kill();
+            Stdin.Dispose();
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException)
+        {
+        }
+    }
+
+    public void Kill()
+    {
+        try
+        {
+            _process.Kill();
         }
         catch (Exception e) when (e is InvalidOperationException or Win32Exception or NotSupportedException)
         {
         }
     }
 
-    public static Task WaitForExit(Process process)
+    /// <summary>Waits for the end of stderr and the exit, and gives the exit code.</summary>
+    public async Task<int> Exit()
     {
+        await _stderr.ConfigureAwait(false);
 #if NET5_0_OR_GREATER
-        return process.WaitForExitAsync();
+        await _process.WaitForExitAsync().ConfigureAwait(false);
 #else
-        return Task.Run(process.WaitForExit);
+        await Task.Run(_process.WaitForExit).ConfigureAwait(false);
 #endif
+        var code = _process.ExitCode;
+        _process.Dispose();
+        return code;
     }
 
-    public static async Task<byte[]> ReadAll(Stream stream)
-    {
-        using var input = stream;
-        using var buffer = new MemoryStream();
-        await stream.CopyToAsync(buffer).ConfigureAwait(false);
-        return buffer.ToArray();
-    }
-
-    public static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
+    public void Dispose() => _process.Dispose();
 }
 
 /// <summary>The last bytes a process wrote to stderr.</summary>

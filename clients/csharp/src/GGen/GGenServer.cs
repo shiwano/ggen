@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
@@ -12,13 +11,13 @@ namespace GGen;
 /// </summary>
 public sealed class GGenServer : IAsyncDisposable, IDisposable
 {
-    private readonly StreamWriter _stdin;
+    private readonly Child _child;
     private volatile bool _closing;
 
-    private GGenServer(StreamWriter stdin, int processId, GGenBackend backend, string host, int port, Task<int> exit, Func<int, GGenException> failure)
+    private GGenServer(Child child, GGenBackend backend, string host, int port, Task<int> exit, Func<int, GGenException> failure)
     {
-        _stdin = stdin;
-        ProcessId = processId;
+        _child = child;
+        ProcessId = child.Id;
         Backend = backend;
         Host = host;
         Port = port;
@@ -49,40 +48,13 @@ public sealed class GGenServer : IAsyncDisposable, IDisposable
 
     internal static async Task<GGenServer> Start(string binary, GGenBackend backend, IEnumerable<string> args, IDictionary<string, string> env, CancellationToken ct)
     {
-        var info = new ProcessStartInfo(binary)
-        {
-            UseShellExecute = false,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Processes.Utf8,
-            CreateNoWindow = true,
-        };
-        Processes.AddArguments(info, ["serve", .. args, "--exit-on-stdin-eof"]);
-        info.Environment.Remove("GGEN_API_KEY");
-        foreach (var (name, value) in env)
-        {
-            info.Environment[name] = value;
-        }
-        Process process;
-        try
-        {
-            process = await Processes.Start(info, ct).ConfigureAwait(false);
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            throw new GGenException(GGenErrorCode.ProcessExited, $"{binary}: {e.Message}");
-        }
-        var stdin = process.StandardInput;
-        var processId = process.Id;
-        var tail = new StderrTail();
-        var stderr = tail.Read(process.StandardError.BaseStream);
-        var first = process.StandardOutput.ReadLineAsync();
-        var exit = Exit(process, first, stderr);
-        GGenException Failure(int code) => new(GGenErrorCode.ProcessExited, $"{binary} exited ({code})", stderr: tail.Text());
+        var child = await Processes.Start(binary, binary, ["serve", .. args, "--exit-on-stdin-eof"], env, ct).ConfigureAwait(false);
+        var first = child.Stdout.ReadLineAsync();
+        var exit = Exit(child, first);
+        GGenException Failure(int code) => new(GGenErrorCode.ProcessExited, $"{binary} exited ({code})", stderr: child.Stderr);
 
         string? line;
-        using (ct.Register(() => Processes.Kill(process)))
+        using (ct.Register(child.Kill))
         {
             await Task.WhenAny(first, Task.Delay(Timeout.Infinite, ct)).ConfigureAwait(false);
             ct.ThrowIfCancellationRequested();
@@ -101,21 +73,20 @@ public sealed class GGenServer : IAsyncDisposable, IDisposable
         }
         if (!Listening(line, out var host, out var port))
         {
-            Processes.Kill(process);
+            child.Kill();
             throw new GGenException(GGenErrorCode.ProcessExited, $"{binary}: unexpected output: {line}");
         }
-        return new GGenServer(stdin, processId, backend, host, port, exit, Failure);
+        return new GGenServer(child, backend, host, port, exit, Failure);
     }
 
     /// <summary>Drains the output and returns the exit status.</summary>
-    private static async Task<int> Exit(Process process, Task<string?> first, Task stderr)
+    private static async Task<int> Exit(Child child, Task<string?> first)
     {
-        var stdout = process.StandardOutput;
         try
         {
             if (await first.ConfigureAwait(false) != null)
             {
-                while (await stdout.ReadLineAsync().ConfigureAwait(false) != null)
+                while (await child.Stdout.ReadLineAsync().ConfigureAwait(false) != null)
                 {
                 }
             }
@@ -123,11 +94,7 @@ public sealed class GGenServer : IAsyncDisposable, IDisposable
         catch (Exception e) when (e is IOException or ObjectDisposedException)
         {
         }
-        await stderr.ConfigureAwait(false);
-        await Processes.WaitForExit(process).ConfigureAwait(false);
-        var code = process.ExitCode;
-        process.Dispose();
-        return code;
+        return await child.Exit().ConfigureAwait(false);
     }
 
     private async Task Watch(Task<int> exit, Func<int, GGenException> failure)
@@ -184,12 +151,6 @@ public sealed class GGenServer : IAsyncDisposable, IDisposable
     public void Dispose()
     {
         _closing = true;
-        try
-        {
-            _stdin.Dispose();
-        }
-        catch (Exception e) when (e is IOException or ObjectDisposedException)
-        {
-        }
+        _child.CloseStdin();
     }
 }

@@ -449,45 +449,17 @@ internal static class Binary
     /// <summary>Runs <paramref name="binary"/> to its exit, giving its exit code, stdout and last stderr.</summary>
     public static async Task<(int Code, byte[] Stdout, string Stderr)> Exec(string binary, string[] args, IDictionary<string, string>? env, CancellationToken ct)
     {
-        var info = new ProcessStartInfo(binary)
+        using var child = await Processes.Start(string.Join(" ", [binary, .. args]), binary, args, env, ct).ConfigureAwait(false);
+        child.CloseStdin();
+        using var kill = ct.Register(child.Kill);
+        using var output = new MemoryStream();
+        using (var stdout = child.Stdout.BaseStream)
         {
-            UseShellExecute = false,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true,
-        };
-        Processes.AddArguments(info, args);
-        if (env != null)
-        {
-            info.Environment.Remove("GGEN_API_KEY");
-            foreach (var (name, value) in env)
-            {
-                info.Environment[name] = value;
-            }
+            await stdout.CopyToAsync(output).ConfigureAwait(false);
         }
-        Process process;
-        try
-        {
-            process = await Processes.Start(info, ct).ConfigureAwait(false);
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            throw new GGenException(GGenErrorCode.ProcessExited, $"{string.Join(" ", [binary, .. args])}: {e.Message}");
-        }
-        using (process)
-        {
-            process.StandardInput.Close();
-            using var kill = ct.Register(() => Processes.Kill(process));
-            var stdout = Processes.ReadAll(process.StandardOutput.BaseStream);
-            var stderr = Processes.ReadAll(process.StandardError.BaseStream);
-            var output = await stdout.ConfigureAwait(false);
-            var error = await stderr.ConfigureAwait(false);
-            await Processes.WaitForExit(process).ConfigureAwait(false);
-            ct.ThrowIfCancellationRequested();
-            var tail = Encoding.UTF8.GetString(error, Math.Max(0, error.Length - 8192), Math.Min(error.Length, 8192));
-            return (process.ExitCode, output, tail);
-        }
+        var code = await child.Exit().ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+        return (code, output.ToArray(), child.Stderr);
     }
 
     public static async Task<List<GGenDevice>> Devices(string binary, CancellationToken ct) =>
