@@ -64,7 +64,6 @@ engine:
 
 clean:
 	cargo clean
-	nix store gc
 	git worktree prune
 	rm -rf dist tests/models/out
 	find . -name __pycache__ -type d -not -path './engines/*' -prune -exec rm -rf {} +
