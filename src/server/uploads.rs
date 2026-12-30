@@ -97,11 +97,19 @@ impl Uploads {
     fn entries(&self) -> MutexGuard<'_, HashMap<String, Arc<Upload>>> {
         let mut entries = self.entries.lock().unwrap();
         let now = Instant::now();
-        entries.retain(|_, upload| {
-            Arc::strong_count(upload) > 1
-                || now.saturating_duration_since(*upload.used.lock().unwrap()) < self.ttl
-        });
-        entries
+        let expired: Vec<_> = entries
+            .extract_if(|_, upload| {
+                Arc::strong_count(upload) == 1
+                    && now.saturating_duration_since(*upload.used.lock().unwrap()) >= self.ttl
+            })
+            .collect();
+        if expired.is_empty() {
+            return entries;
+        }
+        // Removes the files unlocked.
+        drop(entries);
+        drop(expired);
+        self.entries.lock().unwrap()
     }
 
     pub fn sweep(&self) -> Duration {
@@ -144,7 +152,7 @@ impl Uploads {
         &self,
         uploads: impl IntoIterator<Item = &'a (Arc<Upload>, String)>,
     ) -> Result<MutexGuard<'_, HashMap<String, Arc<Upload>>>, &'a str> {
-        let entries = self.entries();
+        let entries = self.entries.lock().unwrap();
         for (upload, field) in uploads {
             let id = upload.metadata["upload"].as_str().unwrap();
             if !entries
