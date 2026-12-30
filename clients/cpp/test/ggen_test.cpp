@@ -674,6 +674,7 @@ while read -r line; do
     '{"id":"status",'*'"type":"submit"}') echo '{"type":"status","id":"status","status":1}' ;;
     '{"id":"release",'*) echo '{"type":"cancelled","id":"status"}'; echo '{"type":"cancelled","id":"release"}' ;;
     '{"id":"log",'*) echo '{"type":"failed","id":"log","log":[1]}' ;;
+    '{"id":"items",'*) echo '{"type":"succeeded","id":"items","outputs":[{"name":"frames","type":"images","items":[null]}]}' ;;
   esac
 done
 )sh"));
@@ -693,6 +694,7 @@ done
   CHECK_EQ(run("release"), std::string("CANCELLED"));
   CHECK_EQ(run("status"), std::string("INTERNAL"));
   CHECK_EQ(run("log"), std::string("INTERNAL"));
+  CHECK_EQ(run("items"), std::string("INTERNAL"));
   g.close();
 }
 #endif
@@ -768,3 +770,16 @@ TEST("a session open while a forked child lives ends at close", "server") {
   CHECK(ended);
 }
 #endif
+
+TEST("an empty API key names its field") {
+  ggen::Options options;
+  options.api_key = "";
+  auto opened = error_of([&] { ggen::GGen::open(options); });
+  CHECK_EQ(opened.code(), std::string("INPUT_INVALID"));
+  CHECK_EQ(opened.field().value_or(""), std::string("api_key"));
+  ggen::ServeOptions serve;
+  serve.api_key = "";
+  auto served = error_of([&] { ggen::GGen::serve(serve); });
+  CHECK_EQ(served.code(), std::string("INPUT_INVALID"));
+  CHECK_EQ(served.field().value_or(""), std::string("api_key"));
+}

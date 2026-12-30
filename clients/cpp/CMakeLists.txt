@@ -81,8 +81,8 @@ if(PROJECT_IS_TOP_LEVEL AND EXISTS ${GGEN_OPENAPI})
   target_compile_features(ggen_generate PRIVATE cxx_std_20)
   target_include_directories(ggen_generate PRIVATE third_party)
   add_custom_target(generate
-    COMMAND ggen_generate ${GGEN_OPENAPI} ${CMAKE_CURRENT_SOURCE_DIR}/src/kinds.g.cpp
-    COMMENT "Generating src/kinds.g.cpp from openapi.json"
+    COMMAND ggen_generate ${GGEN_OPENAPI} ${CMAKE_CURRENT_SOURCE_DIR}
+    COMMENT "Generating the *.g.* files from openapi.json"
   )
 endif()
 
@@ -92,7 +92,7 @@ if(PROJECT_IS_TOP_LEVEL AND GGEN_CLANG_FORMAT)
     ${CMAKE_CURRENT_SOURCE_DIR}/include/*.hpp ${CMAKE_CURRENT_SOURCE_DIR}/scripts/*.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/*.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/test/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/test/*.hpp)
-  list(FILTER GGEN_FORMATTED EXCLUDE REGEX "\\.g\\.cpp$")
+  list(FILTER GGEN_FORMATTED EXCLUDE REGEX "\\.g\\.[ch]pp$")
   add_custom_target(format COMMAND ${GGEN_CLANG_FORMAT} -i ${GGEN_FORMATTED})
   add_custom_target(format-check COMMAND ${GGEN_CLANG_FORMAT} --dry-run --Werror ${GGEN_FORMATTED})
 endif()

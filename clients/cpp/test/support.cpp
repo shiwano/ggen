@@ -103,21 +103,6 @@ void contains(const ggen::json& actual, const ggen::json& expected, const std::s
 
 namespace {
 
-ggen::json metadata(const ggen::Output& o) {
-  ggen::json m{{"type", o.type}, {"mediaType", o.media_type}};
-  if (o.width) m["width"] = *o.width;
-  if (o.height) m["height"] = *o.height;
-  if (o.fps) m["fps"] = *o.fps;
-  if (o.count) m["count"] = *o.count;
-  if (o.sample_rate) m["sampleRate"] = *o.sample_rate;
-  if (o.channels) m["channels"] = *o.channels;
-  if (o.dtype) m["dtype"] = *o.dtype;
-  if (o.byte_order) m["byteOrder"] = *o.byte_order;
-  if (o.layout) m["layout"] = *o.layout;
-  if (o.audio) m["audio"] = {{"sampleRate", o.audio->sample_rate}, {"channels", o.audio->channels}};
-  return m;
-}
-
 void check_file(const ggen::Output& file) {
   auto bytes = file.bytes();
   CHECK_EQ(static_cast<std::int64_t>(bytes.size()), file.size);

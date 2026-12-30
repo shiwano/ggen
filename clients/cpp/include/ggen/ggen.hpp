@@ -1,13 +1,11 @@
 #pragma once
 
-#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <map>
 #include <memory>
-#include <nlohmann/json.hpp>
 #include <optional>
 #include <stdexcept>
 #include <stop_token>
@@ -15,11 +13,10 @@
 #include <string_view>
 #include <vector>
 
+#include "ggen/outputs.g.hpp"
 #include "ggen/version.hpp"
 
 namespace ggen {
-
-using json = nlohmann::json;
 
 namespace detail {
 class Session;
@@ -82,320 +79,15 @@ struct DownloadProgress {
   std::int64_t total = 0;
 };
 
-// The audio track of a video.
-struct AudioTrack {
-  int sample_rate = 0;
-  int channels = 0;
-};
-
-// A part of a transcript: a word, a character, a tokenizer piece or a speaker's turn by the family
-// and the language. `start` and `end` are seconds from the start of the audio. `speaker` is unset
-// when the family does not tell speakers apart.
-struct TranscriptSpan {
-  std::string text;
-  double start = 0;
-  double end = 0;
-  std::optional<std::string> speaker;
-
-  bool operator==(const TranscriptSpan&) const = default;
-};
-
-// The contents of a `transcript` output. `language` is unset when no speech was heard.
-struct Transcript {
-  std::string text;
-  std::optional<std::string> language;
-  std::vector<TranscriptSpan> spans;
-
-  bool operator==(const Transcript&) const = default;
-};
-
-// The contents of a `beats` output: each beat's time in seconds from the start of the audio, and
-// the beats that start a bar, in order.
-struct Beats {
-  std::vector<double> beats;
-  std::vector<double> downbeats;
-
-  bool operator==(const Beats&) const = default;
-};
-
-// The contents of an `intrinsics` output: the 3×3 camera matrix in pixels, row by row, with the
-// center of the top-left pixel at (0.5, 0.5).
-struct Intrinsics {
-  std::array<std::array<double, 3>, 3> matrix{};
-
-  bool operator==(const Intrinsics&) const = default;
-};
-
-// The contents of an `embedding` output: a unit vector, so the dot product of two is their cosine
-// similarity.
-struct Embedding {
-  std::vector<double> vector;
-
-  bool operator==(const Embedding&) const = default;
-};
-
-// The region [x0, x1) × [y0, y1) in an image, in pixels.
-struct Box {
-  int x0 = 0;
-  int y0 = 0;
-  int x1 = 0;
-  int y1 = 0;
-
-  bool operator==(const Box&) const = default;
-};
-
-// An object found in an image: its region, the name of its class and a score from 0 to 1.
-struct Detection {
-  Box box;
-  std::string label;
-  double score = 0;
-
-  bool operator==(const Detection&) const = default;
-};
-
-// The contents of a `detections` output, by descending score.
-struct Detections {
-  std::vector<Detection> detections;
-
-  bool operator==(const Detections&) const = default;
-};
-
-// The frames [start, end) of a video.
-struct Shot {
-  int start = 0;
-  int end = 0;
-
-  bool operator==(const Shot&) const = default;
-};
-
-// The contents of a `shots` output: the frame rate of the video and its shots, in order.
-struct Shots {
-  double fps = 0;
-  std::vector<Shot> shots;
-
-  bool operator==(const Shots&) const = default;
-};
-
-// Where an object is in a frame of a video.
-struct TrackedBox {
-  int frame = 0;
-  double score = 0;
-  Box box;
-
-  bool operator==(const TrackedBox&) const = default;
-};
-
-// An object followed through a video: the name of its class and its boxes, by frame.
-struct ObjectTrack {
-  int id = 0;
-  std::string label;
-  std::vector<TrackedBox> boxes;
-
-  bool operator==(const ObjectTrack&) const = default;
-};
-
-// The contents of a `tracks` output: the frame rate of the video and its objects, by `id`.
-struct Tracks {
-  double fps = 0;
-  std::vector<ObjectTrack> tracks;
-
-  bool operator==(const Tracks&) const = default;
-};
-
-// A point of a body, in pixels from the top left of the image. At a `score` of 0 or below, `x` and `y`
-// have no meaning.
-struct Keypoint {
-  double x = 0;
-  double y = 0;
-  double score = 0;
-
-  bool operator==(const Keypoint&) const = default;
-};
-
-// A person in an image: the 133 keypoints of COCO-WholeBody in its order.
-struct Pose {
-  std::vector<Keypoint> keypoints;
-
-  bool operator==(const Pose&) const = default;
-};
-
-// The contents of a `poses` output: the people, in the order of the boxes given.
-struct Poses {
-  std::vector<Pose> poses;
-
-  bool operator==(const Poses&) const = default;
-};
-
-// A point of a face, in pixels from the top left of the image.
-struct Landmark {
-  double x = 0;
-  double y = 0;
-
-  bool operator==(const Landmark&) const = default;
-};
-
-// A face found in an image. `landmarks` are, in order, the subject's right eye, left eye, nose tip, right mouth corner
-// and left mouth corner.
-struct Face {
-  Box box;
-  std::vector<Landmark> landmarks;
-  double score = 0;
-
-  bool operator==(const Face&) const = default;
-};
-
-// The contents of a `faces` output: the faces, by descending score.
-struct Faces {
-  std::vector<Face> faces;
-
-  bool operator==(const Faces&) const = default;
-};
-
-// The contents of a `caption` output: what the image or video shows, in English.
-struct Caption {
-  std::string text;
-
-  bool operator==(const Caption&) const = default;
-};
-
-// How likely a class is, from 0 to 1.
-struct ClassScore {
-  std::string label;
-  double score = 0;
-
-  bool operator==(const ClassScore&) const = default;
-};
-
-// The contents of a `classes` output: every class of the model, by descending score.
-struct Classes {
-  std::vector<ClassScore> classes;
-
-  bool operator==(const Classes&) const = default;
-};
-
-// Where a point is in a frame of a video, in pixels from the top left. Where it is not `visible`, its place is a guess.
-struct TrackedPoint {
-  double x = 0;
-  double y = 0;
-  bool visible = false;
-
-  bool operator==(const TrackedPoint&) const = default;
-};
-
-// Where a point goes through a video, by frame.
-struct Trajectory {
-  std::vector<TrackedPoint> positions;
-
-  bool operator==(const Trajectory&) const = default;
-};
-
-// The contents of a `trajectories` output: one trajectory for each point given, in its order.
-struct Trajectories {
-  double fps = 0;
-  std::vector<Trajectory> trajectories;
-
-  bool operator==(const Trajectories&) const = default;
-};
-
-// The camera that a frame was taken with: the 3×3 `intrinsics` as in `Intrinsics`, and the 3×4 `extrinsics` [R | t],
-// with which the point p of the world is at R p + t from the camera. Both are row by row.
-struct Camera {
-  std::array<std::array<double, 3>, 3> intrinsics{};
-  std::array<std::array<double, 4>, 3> extrinsics{};
-
-  bool operator==(const Camera&) const = default;
-};
-
-// The contents of a `cameras` output: the camera of each frame of a video.
-struct Cameras {
-  double fps = 0;
-  std::vector<Camera> cameras;
-
-  bool operator==(const Cameras&) const = default;
-};
-
-void to_json(json& j, const TranscriptSpan& span);
-void from_json(const json& j, TranscriptSpan& span);
-void to_json(json& j, const Transcript& transcript);
-void from_json(const json& j, Transcript& transcript);
-void to_json(json& j, const Beats& beats);
-void from_json(const json& j, Beats& beats);
-void to_json(json& j, const Intrinsics& intrinsics);
-void from_json(const json& j, Intrinsics& intrinsics);
-void to_json(json& j, const Embedding& embedding);
-void from_json(const json& j, Embedding& embedding);
-void to_json(json& j, const Box& box);
-void from_json(const json& j, Box& box);
-void to_json(json& j, const Detection& detection);
-void from_json(const json& j, Detection& detection);
-void to_json(json& j, const Detections& detections);
-void from_json(const json& j, Detections& detections);
-void to_json(json& j, const Shot& shot);
-void from_json(const json& j, Shot& shot);
-void to_json(json& j, const Shots& shots);
-void from_json(const json& j, Shots& shots);
-void to_json(json& j, const TrackedBox& box);
-void from_json(const json& j, TrackedBox& box);
-void to_json(json& j, const ObjectTrack& track);
-void from_json(const json& j, ObjectTrack& track);
-void to_json(json& j, const Tracks& tracks);
-void from_json(const json& j, Tracks& tracks);
-void to_json(json& j, const Keypoint& keypoint);
-void from_json(const json& j, Keypoint& keypoint);
-void to_json(json& j, const Pose& pose);
-void from_json(const json& j, Pose& pose);
-void to_json(json& j, const Poses& poses);
-void from_json(const json& j, Poses& poses);
-void to_json(json& j, const Landmark& landmark);
-void from_json(const json& j, Landmark& landmark);
-void to_json(json& j, const Face& face);
-void from_json(const json& j, Face& face);
-void to_json(json& j, const Faces& faces);
-void from_json(const json& j, Faces& faces);
-void to_json(json& j, const Caption& caption);
-void from_json(const json& j, Caption& caption);
-void to_json(json& j, const ClassScore& score);
-void from_json(const json& j, ClassScore& score);
-void to_json(json& j, const Classes& classes);
-void from_json(const json& j, Classes& classes);
-void to_json(json& j, const TrackedPoint& point);
-void from_json(const json& j, TrackedPoint& point);
-void to_json(json& j, const Trajectory& trajectory);
-void from_json(const json& j, Trajectory& trajectory);
-void to_json(json& j, const Trajectories& trajectories);
-void from_json(const json& j, Trajectories& trajectories);
-void to_json(json& j, const Camera& camera);
-void from_json(const json& j, Camera& camera);
-void to_json(json& j, const Cameras& cameras);
-void from_json(const json& j, Cameras& cameras);
-
-// An output of a job. `image`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
-// `embedding`, `detections`, `shots`, `tracks`, `poses`, `faces`, `caption`, `classes`, `trajectories` and `cameras`
-// are files, removed after `output_ttl` or at `close` unless saved; `images` holds one `image` per frame in `items`. A
-// `raster` holds float32 values without a header, `channels` per pixel, row by row from the top left; for video, frame
-// after frame.
-class Output {
+// An output of a job: a file, removed after `output_ttl` or at `close` unless saved, or `images`, which holds one
+// `image` per frame in `items`.
+class Output : public OutputContents {
  public:
   std::string name;
-  // `image`, `images`, `audio`, `video`, `transcript`, `beats`, `raster`, `intrinsics`,
-  // `embedding`, `detections`, `shots`, `tracks`, `poses`, `faces`, `caption`, `classes`, `trajectories` or `cameras`.
   std::string type;
   std::string media_type;
   std::int64_t size = 0;
   std::string sha256;
-  std::optional<int> width;
-  std::optional<int> height;
-  std::optional<double> fps;
-  // The number of frames of `video`, `images` and the `raster` of a video.
-  std::optional<int> count;
-  std::optional<int> sample_rate;
-  std::optional<int> channels;
-  // `float32`, `little` and `hwc` for `raster`.
-  std::optional<std::string> dtype;
-  std::optional<std::string> byte_order;
-  std::optional<std::string> layout;
-  // The audio track of `video`, if any.
-  std::optional<AudioTrack> audio;
   std::vector<Output> items;
 
   // The absolute path of the file. Throws `std::filesystem::filesystem_error` once another output
@@ -406,32 +98,6 @@ class Output {
   // Moves the file to `path`, copying it across file systems, and returns its absolute path.
   // `file()` returns it afterwards, also in the result of a resubmitted job.
   std::filesystem::path save(const std::filesystem::path& path) const;
-  // Parses the file of a `transcript`.
-  Transcript read_transcript() const;
-  // Parses the file of a `beats`.
-  Beats read_beats() const;
-  // Parses the file of an `intrinsics`.
-  Intrinsics read_intrinsics() const;
-  // Parses the file of an `embedding`.
-  Embedding read_embedding() const;
-  // Parses the file of a `detections`.
-  Detections read_detections() const;
-  // Parses the file of a `shots`.
-  Shots read_shots() const;
-  // Parses the file of a `tracks`.
-  Tracks read_tracks() const;
-  // Parses the file of a `poses`.
-  Poses read_poses() const;
-  // Parses the file of a `faces`.
-  Faces read_faces() const;
-  // Parses the file of a `caption`.
-  Caption read_caption() const;
-  // Parses the file of a `classes`.
-  Classes read_classes() const;
-  // Parses the file of a `trajectories`.
-  Trajectories read_trajectories() const;
-  // Parses the file of a `cameras`.
-  Cameras read_cameras() const;
 
  private:
   friend class detail::Session;

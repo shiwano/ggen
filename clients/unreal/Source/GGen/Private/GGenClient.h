@@ -71,6 +71,8 @@ FGGenOutput ConvertOutput(const ggen::Output& Source);
 FGGenResult ConvertResult(const ggen::Result& Source);
 /** The JSON object in Text, or null for empty text; throws ggen::GGenError INPUT_INVALID with Field otherwise. */
 ggen::json ParseObject(const FString& Text, const char* Field);
+/** The file of the output, or of its item, as it is now, after a save through any copy of it. */
+bool CurrentPath(const FGGenOutput& Output, int32 Item, FString& Path, FGGenError& Error);
 void LogRecord(const ggen::LogRecord& Record);
 
 } // namespace GGenDetail

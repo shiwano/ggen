@@ -1,17 +1,17 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "GGenContents.h"
 #include "GGenTypes.h"
-#include "Kismet/BlueprintFunctionLibrary.h"
 #include "GGenOutputs.generated.h"
 
 class UFileMediaSource;
 class USoundWave;
 class UTexture2D;
 
-/** Converts outputs to engine assets. Call them on the game thread. */
+/** Converts outputs to engine assets and saves them. Call them on the game thread. */
 UCLASS()
-class GGEN_API UGGenOutputs : public UBlueprintFunctionLibrary
+class GGEN_API UGGenOutputs : public UGGenContents
 {
 	GENERATED_BODY()
 
@@ -34,58 +34,6 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "GGen")
 	static UFileMediaSource* ToMediaSource(const FGGenOutput& Video, FGGenError& Error);
-
-	/** The transcript a transcript output holds, or empty with Error set. */
-	UFUNCTION(BlueprintCallable, Category = "GGen")
-	static FGGenTranscript ToTranscript(const FGGenOutput& Transcript, FGGenError& Error);
-
-	/** The beats a beats output holds, or empty with Error set. */
-	UFUNCTION(BlueprintCallable, Category = "GGen")
-	static FGGenBeats ToBeats(const FGGenOutput& Beats, FGGenError& Error);
-
-	/** The camera matrix an intrinsics output holds, or empty with Error set. */
-	UFUNCTION(BlueprintCallable, Category = "GGen")
-	static FGGenIntrinsics ToIntrinsics(const FGGenOutput& Intrinsics, FGGenError& Error);
-
-	/** The vector an embedding output holds, or empty with Error set. */
-	UFUNCTION(BlueprintCallable, Category = "GGen")
-	static FGGenEmbedding ToEmbedding(const FGGenOutput& Embedding, FGGenError& Error);
-
-	/** The objects a detections output holds, or empty with Error set. */
-	UFUNCTION(BlueprintCallable, Category = "GGen")
-	static FGGenDetections ToDetections(const FGGenOutput& Detections, FGGenError& Error);
-
-	/** The shots a shots output holds, or empty with Error set. */
-	UFUNCTION(BlueprintCallable, Category = "GGen")
-	static FGGenShots ToShots(const FGGenOutput& Shots, FGGenError& Error);
-
-	/** The tracks a tracks output holds, or empty with Error set. */
-	UFUNCTION(BlueprintCallable, Category = "GGen")
-	static FGGenTracks ToTracks(const FGGenOutput& Tracks, FGGenError& Error);
-
-	/** The poses a poses output holds, or empty with Error set. */
-	UFUNCTION(BlueprintCallable, Category = "GGen")
-	static FGGenPoses ToPoses(const FGGenOutput& Poses, FGGenError& Error);
-
-	/** The faces a faces output holds, or empty with Error set. */
-	UFUNCTION(BlueprintCallable, Category = "GGen")
-	static FGGenFaces ToFaces(const FGGenOutput& Faces, FGGenError& Error);
-
-	/** The caption a caption output holds, or empty with Error set. */
-	UFUNCTION(BlueprintCallable, Category = "GGen")
-	static FGGenCaption ToCaption(const FGGenOutput& Caption, FGGenError& Error);
-
-	/** The classes a classes output holds, or empty with Error set. */
-	UFUNCTION(BlueprintCallable, Category = "GGen")
-	static FGGenClasses ToClasses(const FGGenOutput& Classes, FGGenError& Error);
-
-	/** The trajectories a trajectories output holds, or empty with Error set. */
-	UFUNCTION(BlueprintCallable, Category = "GGen")
-	static FGGenTrajectories ToTrajectories(const FGGenOutput& Trajectories, FGGenError& Error);
-
-	/** The cameras a cameras output holds, or empty with Error set. */
-	UFUNCTION(BlueprintCallable, Category = "GGen")
-	static FGGenCameras ToCameras(const FGGenOutput& Cameras, FGGenError& Error);
 
 	/**
 	 * Moves the file of the output to Path, copying it across file systems, and sets the output's Path to it. False

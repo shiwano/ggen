@@ -55,25 +55,6 @@ json progress_json(const ggen::Progress& p) {
   return j;
 }
 
-json read_contents(const ggen::Output& output) {
-  static const std::map<std::string, std::function<json(const ggen::Output&)>> readers{
-      {"transcript", [](const ggen::Output& o) { return json(o.read_transcript()); }},
-      {"beats", [](const ggen::Output& o) { return json(o.read_beats()); }},
-      {"intrinsics", [](const ggen::Output& o) { return json(o.read_intrinsics()); }},
-      {"embedding", [](const ggen::Output& o) { return json(o.read_embedding()); }},
-      {"detections", [](const ggen::Output& o) { return json(o.read_detections()); }},
-      {"shots", [](const ggen::Output& o) { return json(o.read_shots()); }},
-      {"tracks", [](const ggen::Output& o) { return json(o.read_tracks()); }},
-      {"poses", [](const ggen::Output& o) { return json(o.read_poses()); }},
-      {"faces", [](const ggen::Output& o) { return json(o.read_faces()); }},
-      {"caption", [](const ggen::Output& o) { return json(o.read_caption()); }},
-      {"classes", [](const ggen::Output& o) { return json(o.read_classes()); }},
-      {"trajectories", [](const ggen::Output& o) { return json(o.read_trajectories()); }},
-      {"cameras", [](const ggen::Output& o) { return json(o.read_cameras()); }},
-  };
-  return readers.at(output.type)(output);
-}
-
 struct CurrentPath {
   fs::path saved = fs::current_path();
   ~CurrentPath() { fs::current_path(saved); }
@@ -147,7 +128,7 @@ void run_case(const json& c) {
   }
   if (expect.contains("contents")) {
     for (const auto& [name, contents] : expect["contents"].items()) {
-      support::contains(read_contents(result.at(name)), contents, name);
+      support::contains(support::read_contents(result.at(name)), contents, name);
     }
   }
   if (expect.contains("request")) support::contains(result.request(), expect["request"], "request");

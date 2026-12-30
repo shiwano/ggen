@@ -36,12 +36,6 @@ LogRecord log_record(const json& record) {
   return LogRecord{record.value("level", std::string()), record.value("message", std::string())};
 }
 
-template <typename T>
-std::optional<T> optional_of(const json& object, const char* key) {
-  if (!object.contains(key) || object[key].is_null()) return std::nullopt;
-  return object[key].get<T>();
-}
-
 std::string path_key(const fs::path& path) {
   auto key = to_utf8(path);
   if (is_windows()) {
@@ -580,18 +574,7 @@ Output Session::to_output(const json& output) const {
   out.media_type = output.value("mediaType", std::string());
   out.size = output.value("size", std::int64_t{0});
   out.sha256 = output.value("sha256", std::string());
-  out.width = optional_of<int>(output, "width");
-  out.height = optional_of<int>(output, "height");
-  out.fps = optional_of<double>(output, "fps");
-  out.count = optional_of<int>(output, "count");
-  out.sample_rate = optional_of<int>(output, "sampleRate");
-  out.channels = optional_of<int>(output, "channels");
-  out.dtype = optional_of<std::string>(output, "dtype");
-  out.byte_order = optional_of<std::string>(output, "byteOrder");
-  out.layout = optional_of<std::string>(output, "layout");
-  if (output.contains("audio") && output["audio"].is_object()) {
-    out.audio = AudioTrack{output["audio"].value("sampleRate", 0), output["audio"].value("channels", 0)};
-  }
+  read_contents(output, out);
   out.moves_ = moves_;
   if (output.contains("file") && output["file"].is_string()) out.origin_ = output["file"].get<std::string>();
   if (output.contains("items") && output["items"].is_array()) {

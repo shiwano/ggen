@@ -53,6 +53,12 @@ class Fake {
 // Throws `t::Failure` unless `actual` matches `expected` as conformance cases define it.
 void contains(const ggen::json& actual, const ggen::json& expected, const std::string& path);
 
+// The type, media type and metadata of `output`, with the keys of its event.
+ggen::json metadata(const ggen::Output& output);
+
+// The contents of `output`, read as its type and written back.
+ggen::json read_contents(const ggen::Output& output);
+
 // The outputs that hold a file: the items of `images`, else the output.
 std::vector<ggen::Output> files(const ggen::Output& output);
 

@@ -17,6 +17,7 @@ It is the [C++ client](https://github.com/shiwano/ggen/tree/main/clients/cpp) wi
 | `GGen Run Video`        | `UFileMediaSource`                                          |
 | `GGen Run Transcript`   | `FGGenTranscript`, with its text, language and timed spans  |
 | `GGen Run Beats`        | `FGGenBeats`, with its beat and downbeat times              |
+| `GGen Run Intrinsics`   | `FGGenIntrinsics`, with its camera matrix                   |
 | `GGen Run Embedding`    | `FGGenEmbedding`, with its unit vector                      |
 | `GGen Run Detections`   | `FGGenDetections`, with each box, label and score           |
 | `GGen Run Shots`        | `FGGenShots`, with the frame rate and each shot's frames    |

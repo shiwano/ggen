@@ -22,6 +22,7 @@ add_custom_command(
 
 add_executable(ggen_tests
   main.cpp
+  outputs.g.cpp
   support.cpp
   units_test.cpp
   binaries_test.cpp

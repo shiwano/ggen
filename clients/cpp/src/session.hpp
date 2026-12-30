@@ -148,6 +148,18 @@ class Session : public std::enable_shared_from_this<Session> {
   std::thread::id reader_id_;
 };
 
+template <typename T>
+std::optional<T> optional_of(const json& object, const char* key) {
+  if (!object.contains(key) || object[key].is_null()) return std::nullopt;
+  return object[key].get<T>();
+}
+
+// Reads what the event `output` has by its type.
+void read_contents(const json& output, OutputContents& contents);
+
+// The JSON in the file of `contents`, which is an `Output`; throws `<name> is <refusal>` unless it is of `type`.
+json read_output(const OutputContents& contents, std::string_view type, const char* refusal);
+
 GGenError error_of(const json& detail, std::vector<LogRecord> log = {}, std::string process_stderr = {});
 
 // The input keys of `kind` that hold files.
