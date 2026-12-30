@@ -6,12 +6,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /** Chooses the backend and makes its binary ready, for one call. */
 final class Resolver {
@@ -24,6 +24,26 @@ final class Resolver {
   }
 
   private record Named(String name, Lister lister) {}
+
+  private record Failure(String name, Exception error) {
+    @Override
+    public String toString() {
+      return name + ": " + messageOf(error);
+    }
+  }
+
+  /** The devices that the lister {@code name} listed. */
+  private record Found(String name, List<GGenDevice> devices) {
+    boolean reports(GGenBackend backend) {
+      return devices.stream().anyMatch(d -> d.backend() == backend);
+    }
+  }
+
+  /**
+   * The manifest auto chooses with, whether the release was asked for it, and why it is missing
+   * then.
+   */
+  private record Source(Manifest manifest, boolean consulted, String unreachable) {}
 
   private final BinaryOptions options;
   private final Path root;
@@ -210,199 +230,194 @@ final class Resolver {
     return path;
   }
 
-  private List<GGenBackend> installed() {
-    try (Stream<Path> names = Files.list(binaryDir)) {
-      return names
-          .map(p -> p.getFileName().toString())
-          .sorted()
-          .filter(name -> name.startsWith(platform + "-"))
-          .map(name -> GGenBackend.of(name.substring(platform.length() + 1)))
-          .filter(b -> b != null && Files.exists(Binaries.executable(binaryDir, platform, b)))
-          .toList();
-    } catch (IOException e) {
-      return List.of();
-    }
+  /** Those of {@code backends} whose executable is in binaryDir. */
+  private List<GGenBackend> installed(List<GGenBackend> backends) {
+    return backends.stream()
+        .filter(b -> Files.exists(Binaries.executable(binaryDir, platform, b)))
+        .toList();
   }
 
-  /** The backend auto chooses, and whether a better one may be missing from the saved manifest. */
+  /**
+   * The first backend of AUTO_ORDER with a binary whose devices are here, and whether the devices
+   * report a better one that only the release's manifest may have; {@code remote} asks the release
+   * first.
+   */
   private Detected detect(boolean remote) throws IOException, InterruptedException {
     if (platform.equals("darwin-arm64")) {
       return new Detected(GGenBackend.METAL, false);
     }
-    List<GGenBackend> installed = installed();
-    Manifest source = null;
-    String unreachable = "";
-    boolean consulted = false;
-    if (options.download()) {
-      Manifest local = known();
-      if (!remote && local != null) {
-        source = local;
-      } else if (remote || Binaries.AUTO_ORDER.stream().noneMatch(installed::contains)) {
-        consulted = true;
-        try {
-          source = mergedManifest();
-        } catch (GGenException | IOException e) {
-          unreachable = " (" + messageOf(e) + ")";
+    List<GGenBackend> installed = installed(Binaries.AUTO_ORDER);
+    Source source = source(remote, installed);
+    List<GGenBackend> candidates = candidates(source, installed);
+    boolean settled = source.consulted() || !options.download();
+    if (settled && candidates.equals(List.of(GGenBackend.CPU))) {
+      return new Detected(GGenBackend.CPU, false);
+    }
+    List<Failure> failures = new ArrayList<>();
+    Found found = firstDevices(listers(candidates, installed, source.manifest()), failures);
+    if (found != null) {
+      for (GGenBackend b : candidates) {
+        if (found.reports(b)) {
+          List<GGenBackend> better = Binaries.AUTO_ORDER.subList(0, Binaries.AUTO_ORDER.indexOf(b));
+          return new Detected(b, !settled && better.stream().anyMatch(found::reports));
         }
       }
+      String names = candidates.stream().map(GGenBackend::value).collect(Collectors.joining(", "));
+      failures.add(
+          new Failure(
+              found.name(), GGenException.unavailable("none of " + names + " has a device")));
     }
-    Map<String, Entry> archives = source != null ? source.archives() : Map.of();
+    throw GGenException.unavailable(
+        "no ggen backend for " + platform + " runs here (" + describe(failures) + ")");
+  }
+
+  private Source source(boolean remote, List<GGenBackend> installed)
+      throws IOException, InterruptedException {
+    if (!options.download()) {
+      return new Source(null, false, "");
+    }
+    Manifest saved = known();
+    if (!remote && (saved != null || !installed.isEmpty())) {
+      return new Source(saved, false, "");
+    }
+    try {
+      return new Source(mergedManifest(), true, "");
+    } catch (GGenException | IOException e) {
+      return new Source(null, true, " (" + messageOf(e) + ")");
+    }
+  }
+
+  /** The backends that are installed or have an archive, in the order of AUTO_ORDER. */
+  private List<GGenBackend> candidates(Source source, List<GGenBackend> installed) {
+    Map<String, Entry> archives =
+        source.manifest() != null ? source.manifest().archives() : Map.of();
     List<GGenBackend> candidates =
         Binaries.AUTO_ORDER.stream()
             .filter(b -> installed.contains(b) || archives.containsKey(platform + "-" + b.value()))
             .toList();
     if (candidates.isEmpty()) {
-      String where =
-          binaryDir + (options.download() ? " or the manifest of " + version : "") + unreachable;
-      throw GGenException.unavailable("no ggen binary for " + platform + " in " + where);
+      String where = binaryDir + (options.download() ? " or the manifest of " + version : "");
+      throw GGenException.unavailable(
+          "no ggen binary for " + platform + " in " + where + source.unreachable());
     }
-    if ((consulted || !options.download()) && candidates.equals(List.of(GGenBackend.CPU))) {
-      return new Detected(GGenBackend.CPU, false);
-    }
+    return candidates;
+  }
 
-    List<GGenBackend> order = new ArrayList<>();
-    if (candidates.contains(GGenBackend.CPU)) {
-      order.add(GGenBackend.CPU);
-    }
-    candidates.stream()
-        .filter(b -> b != GGenBackend.CPU && installed.contains(b))
-        .forEach(order::add);
-    candidates.stream()
-        .filter(b -> b != GGenBackend.CPU && !installed.contains(b))
-        .forEach(order::add);
-    Entry probe = source == null ? null : source.probes().get(platform);
+  /**
+   * The candidates' binaries, cpu's first, then the installed ones; ggen-probe stands in for those
+   * not installed.
+   */
+  private List<Named> listers(
+      List<GGenBackend> candidates, List<GGenBackend> installed, Manifest manifest) {
+    Entry probe = manifest == null ? null : manifest.probes().get(platform);
     List<Named> listers = new ArrayList<>();
-    for (GGenBackend b : order) {
-      if (probe == null || installed.contains(b)) {
-        listers.add(new Named(b.value(), () -> Binaries.devices(ensure(b))));
-      }
+    candidates.stream()
+        .sorted(
+            Comparator.comparingInt(b -> b == GGenBackend.CPU ? 0 : installed.contains(b) ? 1 : 2))
+        .filter(b -> probe == null || installed.contains(b))
+        .forEach(b -> listers.add(new Named(b.value(), () -> Binaries.devices(ensure(b)))));
+    if (listers.size() < candidates.size()) {
+      listers.add(probeLister(probe));
     }
-    if (probe != null && !installed.containsAll(order)) {
-      listers.add(
-          new Named(
-              "ggen-probe",
-              () -> Binaries.probeDevices(Binaries.ensureProbe(binaryDir, platform, probe))));
+    return listers;
+  }
+
+  private List<GGenDevice> findDevices() throws IOException, InterruptedException {
+    GGenBackend fallback = Binaries.relayBackend(platform);
+    List<GGenBackend> order = new ArrayList<>(List.of(GGenBackend.values()));
+    order.remove(fallback);
+    order.add(0, fallback);
+    List<GGenBackend> installed = installed(order);
+    List<Failure> failures = new ArrayList<>();
+    BinaryOptions local = new BinaryOptions(root, false, false, null, releases);
+    Found found =
+        firstDevices(installed.stream().map(b -> resolvedLister(b, local)).toList(), failures);
+    if (found == null) {
+      found = firstDevices(downloadedListers(fallback, installed), failures);
     }
-    List<String> failures = new ArrayList<>();
+    if (found != null) {
+      return found.devices();
+    }
+    if (failures.isEmpty()) {
+      throw GGenException.unavailable(
+          "no ggen binary for " + platform + " in " + binaryDir + " and download is false");
+    }
+    Exception last = failures.get(failures.size() - 1).error();
+    GGenErrorCode code =
+        last instanceof GGenException e ? e.code() : GGenErrorCode.BINARY_UNAVAILABLE;
+    if (failures.size() > 1) {
+      throw new GGenException(code, describe(failures));
+    }
+    if (last instanceof GGenException e) {
+      throw e;
+    }
+    throw GGenException.unavailable(binaryDir + ": " + messageOf(last));
+  }
+
+  /** What lists the devices when no installed binary does. */
+  private List<Named> downloadedListers(GGenBackend fallback, List<GGenBackend> installed)
+      throws InterruptedException {
+    Manifest manifest = listingManifest();
+    Entry probe = manifest == null ? null : manifest.probes().get(platform);
+    if (probe != null) {
+      boolean usable =
+          options.download() || Files.exists(Binaries.probePath(binaryDir, platform, probe));
+      return usable ? List.of(probeLister(probe)) : List.of();
+    }
+    return options.download() && !installed.contains(fallback)
+        ? List.of(resolvedLister(fallback, options))
+        : List.of();
+  }
+
+  private Manifest listingManifest() throws InterruptedException {
+    Manifest saved;
+    try {
+      saved = known();
+    } catch (GGenException | IOException e) {
+      saved = null;
+    }
+    if (saved != null || !options.download()) {
+      return saved;
+    }
+    try {
+      return Binaries.releaseManifest(binaryDir, version, releases);
+    } catch (GGenException | IOException e) {
+      return null;
+    }
+  }
+
+  private static Named resolvedLister(GGenBackend backend, BinaryOptions options) {
+    return new Named(
+        backend.value(), () -> Binaries.devices(resolveWrapped(options, backend).path()));
+  }
+
+  private Named probeLister(Entry probe) {
+    return new Named(
+        "ggen-probe",
+        () -> Binaries.probeDevices(Binaries.ensureProbe(binaryDir, platform, probe)));
+  }
+
+  /**
+   * What the first of {@code listers} that runs lists, or null; {@code failures} gets those before
+   * it.
+   */
+  private static Found firstDevices(List<Named> listers, List<Failure> failures)
+      throws InterruptedException {
     for (Named l : listers) {
-      List<GGenDevice> listed;
       try {
-        listed = l.lister().list();
+        return new Found(l.name(), l.lister().list());
       } catch (GGenException | IOException e) {
         if (Thread.interrupted()) {
           throw new InterruptedException();
         }
-        failures.add(l.name() + ": " + messageOf(e));
-        continue;
+        failures.add(new Failure(l.name(), e));
       }
-      List<GGenBackend> usable = candidates.stream().filter(b -> reports(listed, b)).toList();
-      if (!usable.isEmpty()) {
-        List<GGenBackend> better =
-            Binaries.AUTO_ORDER.subList(0, Binaries.AUTO_ORDER.indexOf(usable.get(0)));
-        boolean missing =
-            options.download()
-                && !consulted
-                && better.stream()
-                    .anyMatch(b ->
-                        reports(listed, b)
-                            && !installed.contains(b)
-                            && !archives.containsKey(platform + "-" + b.value()));
-        return new Detected(usable.get(0), missing);
-      }
-      failures.add(
-          l.name()
-              + ": none of "
-              + candidates.stream().map(GGenBackend::value).collect(Collectors.joining(", "))
-              + " has a device");
-      break;
     }
-    throw GGenException.unavailable(
-        "no ggen backend for " + platform + " runs here (" + String.join("; ", failures) + ")");
+    return null;
   }
 
-  private static boolean reports(List<GGenDevice> listed, GGenBackend backend) {
-    return listed.stream().anyMatch(d -> d.backend() == backend);
-  }
-
-  private List<GGenDevice> findDevices() throws InterruptedException {
-    GGenBackend fallback = Binaries.relayBackend(platform);
-    List<GGenBackend> installed = new ArrayList<>();
-    List<GGenBackend> order = new ArrayList<>();
-    order.add(fallback);
-    for (GGenBackend b : GGenBackend.values()) {
-      if (b != fallback) {
-        order.add(b);
-      }
-    }
-    for (GGenBackend b : order) {
-      if (Files.exists(Binaries.executable(binaryDir, platform, b))) {
-        installed.add(b);
-      }
-    }
-    List<Exception> errors = new ArrayList<>();
-    List<String> tried = new ArrayList<>();
-    for (GGenBackend b : installed) {
-      tried.add(b.value());
-      try {
-        Resolved res = resolve(new BinaryOptions(root, false, false, null, releases), b);
-        return Binaries.devices(res.path());
-      } catch (GGenException e) {
-        errors.add(e);
-      }
-    }
-    Manifest source;
-    try {
-      source = known();
-    } catch (GGenException | IOException e) {
-      source = null;
-    }
-    if (source == null && options.download()) {
-      try {
-        source = Binaries.releaseManifest(binaryDir, version, releases);
-      } catch (GGenException | IOException e) {
-        source = null;
-      }
-    }
-    Entry probe = source == null ? null : source.probes().get(platform);
-    if (probe != null
-        && (options.download() || Files.exists(Binaries.probePath(binaryDir, platform, probe)))) {
-      tried.add("ggen-probe");
-      try {
-        return Binaries.probeDevices(Binaries.ensureProbe(binaryDir, platform, probe));
-      } catch (GGenException | IOException e) {
-        errors.add(e);
-      }
-    }
-    if (probe == null && options.download() && !installed.contains(fallback)) {
-      tried.add(fallback.value());
-      try {
-        return Binaries.devices(resolveWrapped(options, fallback).path());
-      } catch (GGenException e) {
-        errors.add(e);
-      }
-    }
-    if (Thread.interrupted()) {
-      throw new InterruptedException();
-    }
-    if (errors.isEmpty()) {
-      throw GGenException.unavailable(
-          "no ggen binary for " + platform + " in " + binaryDir + " and download is false");
-    }
-    if (errors.size() == 1) {
-      if (errors.get(0) instanceof GGenException e) {
-        throw e;
-      }
-      throw GGenException.unavailable(binaryDir + ": " + messageOf(errors.get(0)));
-    }
-    List<String> parts = new ArrayList<>();
-    for (int i = 0; i < errors.size(); i++) {
-      parts.add(tried.get(i) + ": " + messageOf(errors.get(i)));
-    }
-    GGenErrorCode code =
-        errors.get(errors.size() - 1) instanceof GGenException e
-            ? e.code()
-            : GGenErrorCode.BINARY_UNAVAILABLE;
-    throw new GGenException(code, String.join("; ", parts));
+  private static String describe(List<Failure> failures) {
+    return failures.stream().map(Failure::toString).collect(Collectors.joining("; "));
   }
 
   static String messageOf(Exception e) {

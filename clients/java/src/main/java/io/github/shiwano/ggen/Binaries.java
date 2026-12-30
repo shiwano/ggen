@@ -388,6 +388,9 @@ final class Binaries {
     }
     List<GGenDevice> listed = new ArrayList<>();
     for (JsonNode device : devices) {
+      if (!device.isObject()) {
+        throw GGenException.unavailable("the device list holds something else than devices");
+      }
       listed.add(Json.convert(device, GGenDevice.class));
     }
     return Collections.unmodifiableList(listed);
