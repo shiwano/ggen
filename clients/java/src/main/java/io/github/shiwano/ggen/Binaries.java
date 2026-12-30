@@ -314,30 +314,10 @@ final class Binaries {
     command.add(binary.toString());
     command.addAll(args);
     String line = String.join(" ", command);
-    Process process;
-    try {
-      ProcessBuilder builder =
-          new ProcessBuilder(command).redirectInput(ProcessBuilder.Redirect.PIPE);
-      if (env != null) {
-        builder.environment().remove("GGEN_API_KEY");
-        builder.environment().putAll(env);
-      }
-      process = builder.start();
-    } catch (IOException e) {
-      throw new GGenException(GGenErrorCode.PROCESS_EXITED, line + ": " + describe(e));
-    }
+    Child child = Child.launch(line, command, env);
+    Process process = child.process;
     try {
       process.getOutputStream().close();
-      ByteArrayOutputStream stderr = new ByteArrayOutputStream();
-      Thread drain =
-          Thread.ofVirtual()
-              .start(() -> {
-                try (InputStream err = process.getErrorStream()) {
-                  err.transferTo(stderr);
-                } catch (IOException e) {
-                  // the process ended
-                }
-              });
       CompletableFuture<byte[]> read = new CompletableFuture<>();
       Thread.ofVirtual()
           .start(() -> {
@@ -354,11 +334,9 @@ final class Binaries {
       } catch (ExecutionException e) {
         throw (IOException) e.getCause();
       }
-      drain.join();
+      child.endStderr();
       if (status != 0) {
-        byte[] tail = stderr.toByteArray();
-        int from = Math.max(0, tail.length - 8192);
-        String stderrTail = new String(tail, from, tail.length - from, StandardCharsets.UTF_8);
+        String stderrTail = child.stderr();
         if (env != null) {
           JsonNode printed;
           try {

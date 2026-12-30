@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -27,13 +26,10 @@ final class Session {
 
   private static final byte[] END = new byte[0];
 
-  private final Path binary;
-  private final Process process;
-  private final Tail stderr = new Tail();
+  private final Child child;
   private final BlockingQueue<byte[]> outbox = new LinkedBlockingQueue<>();
   private final CompletableFuture<Void> ready = new CompletableFuture<>();
   private final CompletableFuture<Void> done = new CompletableFuture<>();
-  private final Thread stderrReader;
   private final Consumer<GGenProvision> onProvision;
   private volatile GGenBackend backend;
 
@@ -73,15 +69,9 @@ final class Session {
     }
   }
 
-  private Session(Path binary, Process process, Consumer<GGenProvision> onProvision) {
-    this.binary = binary;
-    this.process = process;
+  private Session(Child child, Consumer<GGenProvision> onProvision) {
+    this.child = child;
     this.onProvision = onProvision;
-    this.stderrReader =
-        Thread.ofPlatform()
-            .daemon()
-            .name("ggen-session-stderr")
-            .start(() -> stderr.drain(process.getErrorStream()));
   }
 
   static Session start(Path binary, List<String> args, Map<String, String> env)
@@ -102,19 +92,9 @@ final class Session {
       boolean provisioned)
       throws InterruptedException {
     List<String> command = new ArrayList<>();
-    command.add(binary.toString());
     command.add("session");
     command.addAll(args);
-    ProcessBuilder builder = new ProcessBuilder(command);
-    builder.environment().remove("GGEN_API_KEY");
-    builder.environment().putAll(env);
-    Process process;
-    try {
-      process = builder.start();
-    } catch (IOException e) {
-      throw new GGenException(GGenErrorCode.PROCESS_EXITED, binary + ": " + Binaries.describe(e));
-    }
-    Session s = new Session(binary, process, onProvision);
+    Session s = new Session(Child.start(binary, command, env), onProvision);
     Thread.ofPlatform().daemon().name("ggen-session-writer").start(s::write);
     Thread.ofPlatform().daemon().name("ggen-session-reader").start(s::read);
     try {
@@ -125,7 +105,7 @@ final class Session {
       throw GGen.rethrow(e.getCause());
     } catch (InterruptedException e) {
       if (!provisioned) {
-        process.destroyForcibly();
+        s.child.process.destroyForcibly();
         s.close();
         throw e;
       }
@@ -140,7 +120,7 @@ final class Session {
   }
 
   long pid() {
-    return process.pid();
+    return child.process.pid();
   }
 
   private void send(byte[] line) {
@@ -161,7 +141,7 @@ final class Session {
   }
 
   private void write() {
-    try (OutputStream stdin = process.getOutputStream()) {
+    try (OutputStream stdin = child.process.getOutputStream()) {
       while (true) {
         byte[] line = outbox.take();
         if (line == END) {
@@ -179,7 +159,8 @@ final class Session {
     boolean isReady = false;
     try (BufferedReader reader =
         new BufferedReader(
-            new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8), 64 << 10)) {
+            new InputStreamReader(child.process.getInputStream(), StandardCharsets.UTF_8),
+            64 << 10)) {
       String line;
       while ((line = reader.readLine()) != null) {
         JsonNode e;
@@ -202,7 +183,7 @@ final class Session {
             isReady = true;
             ready.complete(null);
           } else if ("error".equals(type)) {
-            GGenException failure = errorOf(e.get("error"), null, stderr.toString());
+            GGenException failure = errorOf(e.get("error"), null, child.stderr());
             ready.completeExceptionally(failure);
           }
         } catch (GGenException failure) {
@@ -281,23 +262,8 @@ final class Session {
   }
 
   private void exited() {
-    int status;
-    while (true) {
-      try {
-        status = process.waitFor();
-        stderrReader.join();
-        break;
-      } catch (InterruptedException e) {
-        // keep waiting for the exit
-      }
-    }
-    GGenException failure =
-        new GGenException(
-            GGenErrorCode.PROCESS_EXITED,
-            binary + " exited (exit status " + status + ")",
-            null,
-            null,
-            stderr.toString());
+    child.waitFor();
+    GGenException failure = child.failure();
     List<Job> jobs;
     List<CompletableFuture<GGenHealth>> waiting;
     boolean closed;
@@ -484,20 +450,7 @@ final class Session {
       closing = true;
     }
     endInput();
-    boolean interrupted = false;
-    while (true) {
-      try {
-        done.get();
-        break;
-      } catch (InterruptedException e) {
-        interrupted = true;
-      } catch (ExecutionException e) {
-        break;
-      }
-    }
-    if (interrupted) {
-      Thread.currentThread().interrupt();
-    }
+    Child.await(done);
   }
 
   boolean closed() {
@@ -513,36 +466,5 @@ final class Session {
     System.arraycopy(line, 0, out, 0, line.length);
     out[line.length] = '\n';
     return out;
-  }
-
-  /** The end of what a process writes to stderr. */
-  static final class Tail {
-    private static final int SIZE = 16 * 1024;
-    private byte[] buffer = new byte[0];
-
-    void drain(InputStream in) {
-      byte[] chunk = new byte[8192];
-      try (in) {
-        int n;
-        while ((n = in.read(chunk)) != -1) {
-          append(chunk, n);
-        }
-      } catch (IOException e) {
-        // the process exited
-      }
-    }
-
-    private synchronized void append(byte[] chunk, int n) {
-      int keep = Math.min(buffer.length, SIZE - Math.min(n, SIZE));
-      byte[] next = new byte[keep + Math.min(n, SIZE)];
-      System.arraycopy(buffer, buffer.length - keep, next, 0, keep);
-      System.arraycopy(chunk, n - Math.min(n, SIZE), next, keep, Math.min(n, SIZE));
-      buffer = next;
-    }
-
-    @Override
-    public synchronized String toString() {
-      return new String(buffer, StandardCharsets.UTF_8);
-    }
   }
 }

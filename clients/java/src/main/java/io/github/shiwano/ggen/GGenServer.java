@@ -17,52 +17,34 @@ import java.util.concurrent.ExecutionException;
  * until then.
  */
 public final class GGenServer implements AutoCloseable {
-  private final Path binary;
-  private final Process process;
+  private final Child child;
   private final GGenBackend backend;
-  private final Session.Tail stderr = new Session.Tail();
-  private final Thread stderrReader;
   private final CompletableFuture<Void> exited = new CompletableFuture<>();
   private volatile boolean closing;
   private String host;
   private int port;
 
-  private GGenServer(Path binary, Process process, GGenBackend backend) {
-    this.binary = binary;
-    this.process = process;
+  private GGenServer(Child child, GGenBackend backend) {
+    this.child = child;
     this.backend = backend;
-    this.stderrReader =
-        Thread.ofPlatform()
-            .daemon()
-            .name("ggen-serve-stderr")
-            .start(() -> stderr.drain(process.getErrorStream()));
   }
 
   static GGenServer start(
       Path binary, GGenBackend backend, List<String> args, Map<String, String> env)
       throws InterruptedException {
     List<String> command = new ArrayList<>();
-    command.add(binary.toString());
     command.add("serve");
     command.addAll(args);
     command.add("--exit-on-stdin-eof");
-    ProcessBuilder builder = new ProcessBuilder(command);
-    builder.environment().remove("GGEN_API_KEY");
-    builder.environment().putAll(env);
-    Process process;
-    try {
-      process = builder.start();
-    } catch (IOException e) {
-      throw new GGenException(GGenErrorCode.PROCESS_EXITED, binary + ": " + Binaries.describe(e));
-    }
-    GGenServer server = new GGenServer(binary, process, backend);
+    Child child = Child.start(binary, command, env);
+    GGenServer server = new GGenServer(child, backend);
     CompletableFuture<String> first = new CompletableFuture<>();
     Thread.ofPlatform()
         .name("ggen-serve-stdout")
         .start(() -> {
           try (BufferedReader reader =
               new BufferedReader(
-                  new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+                  new InputStreamReader(child.process.getInputStream(), StandardCharsets.UTF_8))) {
             first.complete(reader.readLine());
             while (reader.readLine() != null) {
               // discard
@@ -79,7 +61,7 @@ public final class GGenServer implements AutoCloseable {
     } catch (ExecutionException e) {
       line = null;
     } catch (InterruptedException e) {
-      process.destroyForcibly();
+      child.process.destroyForcibly();
       server.exitFailure();
       throw e;
     }
@@ -96,7 +78,7 @@ public final class GGenServer implements AutoCloseable {
         || !"listening".equals(Json.text(listening, "event"))
         || !listening.path("host").isTextual()
         || !listening.path("port").isInt()) {
-      process.destroyForcibly();
+      child.process.destroyForcibly();
       server.exitFailure();
       throw new GGenException(
           GGenErrorCode.PROCESS_EXITED, binary + ": unexpected output: " + line.strip());
@@ -107,49 +89,18 @@ public final class GGenServer implements AutoCloseable {
   }
 
   private void waitForExit() {
-    int status;
-    while (true) {
-      try {
-        status = process.waitFor();
-        stderrReader.join();
-        break;
-      } catch (InterruptedException e) {
-        // keep waiting for the exit
-      }
-    }
+    int status = child.waitFor();
     if (closing || status == 0) {
       exited.complete(null);
     } else {
-      exited.completeExceptionally(failure(status));
+      exited.completeExceptionally(child.failure());
     }
-  }
-
-  private GGenException failure(int status) {
-    return new GGenException(
-        GGenErrorCode.PROCESS_EXITED,
-        binary + " exited (exit status " + status + ")",
-        null,
-        null,
-        stderr.toString());
   }
 
   /** Waits for the exit and returns how the process exited. */
   private GGenException exitFailure() {
-    boolean interrupted = false;
-    while (true) {
-      try {
-        exited.get();
-        break;
-      } catch (InterruptedException e) {
-        interrupted = true;
-      } catch (ExecutionException e) {
-        break;
-      }
-    }
-    if (interrupted) {
-      Thread.currentThread().interrupt();
-    }
-    return failure(process.exitValue());
+    Child.await(exited);
+    return child.failure();
   }
 
   /** The backend the server runs. */
@@ -185,7 +136,7 @@ public final class GGenServer implements AutoCloseable {
 
   /** The process ID of {@code ggen serve}. */
   public long pid() {
-    return process.pid();
+    return child.process.pid();
   }
 
   /**
@@ -201,23 +152,10 @@ public final class GGenServer implements AutoCloseable {
   public void close() {
     closing = true;
     try {
-      process.getOutputStream().close();
+      child.process.getOutputStream().close();
     } catch (IOException e) {
       // the process exited
     }
-    boolean interrupted = false;
-    while (true) {
-      try {
-        exited.get();
-        break;
-      } catch (InterruptedException e) {
-        interrupted = true;
-      } catch (ExecutionException e) {
-        break;
-      }
-    }
-    if (interrupted) {
-      Thread.currentThread().interrupt();
-    }
+    Child.await(exited);
   }
 }
