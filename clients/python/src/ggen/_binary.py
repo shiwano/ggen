@@ -112,7 +112,8 @@ def platform() -> str:
 
 
 def windows() -> bool:
-    return sys.platform == "win32"
+    """Whether the binary is a Windows one, as also under Cygwin, whose files still have modes."""
+    return sys.platform in ("win32", "cygwin")
 
 
 def relay_backend() -> str:
@@ -458,7 +459,7 @@ def probe_path(binary_dir: str, entry: Mapping[str, Any]) -> str:
 
 
 def _make_executable(path: str) -> None:
-    if not windows():
+    if sys.platform != "win32":
         os.chmod(path, 0o755)
 
 
@@ -604,7 +605,7 @@ def extract(archive: str, dest: str) -> None:
             with z.open(info) as source, open(target, "wb") as out:
                 shutil.copyfileobj(source, out, CHUNK)
             mode = (info.external_attr >> 16) & 0o777
-            if mode and not windows():
+            if mode and sys.platform != "win32":
                 os.chmod(target, mode | stat.S_IRUSR | stat.S_IWUSR)
 
 
