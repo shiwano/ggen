@@ -1,6 +1,6 @@
 import { appendFile } from "node:fs/promises";
 import { test } from "node:test";
-import { resolveBinary } from "../src/binary.ts";
+import { resolveBinary } from "../src/resolver.ts";
 
 const dir = process.env.GGEN_RESOLVE_DIR;
 

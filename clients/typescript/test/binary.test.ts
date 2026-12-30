@@ -8,14 +8,8 @@ import { dirname, join, normalize } from "node:path";
 import { after, before, test } from "node:test";
 import { deflateRawSync } from "node:zlib";
 import { GGen, GGenError } from "../src/index.ts";
-import {
-  defaultBinaryDir,
-  listDevices,
-  type Manifest,
-  platform,
-  resolveBinary,
-  withBinary,
-} from "../src/binary.ts";
+import { defaultBinaryDir, type Manifest, platform } from "../src/binary.ts";
+import { listDevices, resolveBinary, withBinary } from "../src/resolver.ts";
 import { SERVER_VERSION } from "../src/version.ts";
 import { bundle } from "../src/ggen.ts";
 import { binaryDir as runnerDir, root, temp } from "./support.ts";

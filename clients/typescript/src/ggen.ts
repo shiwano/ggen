@@ -6,11 +6,8 @@ import {
   type GGenDevice,
   type GGenDownloadProgress,
   type GGenPlatform,
-  listDevices,
-  placeBinaries,
   platform,
   run,
-  withBinary,
 } from "./binary.ts";
 import { childEnv } from "./child.ts";
 import { GGenError, type GGenLogRecord } from "./errors.ts";
@@ -19,6 +16,7 @@ import type { Health } from "./client.ts";
 import type { components } from "./openapi.ts";
 import type { Moves } from "./file.ts";
 import type { GGenOutput } from "./outputs.ts";
+import { listDevices, placeBinaries, withBinary } from "./resolver.ts";
 import { GGenServer } from "./server.ts";
 import { Session } from "./session.ts";
 
