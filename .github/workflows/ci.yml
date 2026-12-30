@@ -15,6 +15,7 @@ defaults:
 jobs:
   changes:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     outputs:
       server: ${{ steps.diff.outputs.server }}
       markdown: ${{ steps.diff.outputs.markdown }}
@@ -99,6 +100,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.scripts == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
       - run: python3 -m unittest discover -s scripts/__tests__
@@ -112,6 +114,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.server == 'true' || needs.changes.outputs.markdown == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.2.0
@@ -126,6 +129,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.server == 'true' || needs.changes.outputs.clients == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
     env:
       CARGO_INCREMENTAL: 0
       CARGO_PROFILE_DEV_DEBUG: 0
@@ -219,6 +223,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2022]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
       - if: runner.os == 'Linux' && runner.arch == 'ARM64'
@@ -236,6 +241,7 @@ jobs:
     needs: [changes, server]
     if: needs.changes.outputs.typescript == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     strategy:
       matrix:
         node: [22, 26]
@@ -268,6 +274,7 @@ jobs:
     needs: [changes, server]
     if: needs.changes.outputs.ruby == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     strategy:
       matrix:
         ruby: ["3.3", "4.0"]
@@ -298,6 +305,7 @@ jobs:
     needs: [changes, server]
     if: needs.changes.outputs.php == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     strategy:
       matrix:
         php: ["8.3", "8.6"]
@@ -334,6 +342,7 @@ jobs:
     needs: [changes, server]
     if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: clients/go
@@ -359,6 +368,7 @@ jobs:
     needs: [changes, server]
     if: needs.changes.outputs.python == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     strategy:
       matrix:
         python: ["3.11", "3.15"]
@@ -390,6 +400,7 @@ jobs:
     needs: [changes, server]
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     env:
       CARGO_INCREMENTAL: 0
       CARGO_PROFILE_DEV_DEBUG: 0
@@ -414,6 +425,7 @@ jobs:
     needs: [changes, server]
     if: needs.changes.outputs.csharp == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: 1
       DOTNET_NOLOGO: 1
@@ -442,6 +454,7 @@ jobs:
     needs: [changes, server]
     if: needs.changes.outputs.java == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     strategy:
       matrix:
         java: ["21", "27"]
@@ -482,6 +495,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.unity == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: 1
       DOTNET_NOLOGO: 1
@@ -504,6 +518,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.unreal == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: clients/unreal
@@ -522,6 +537,7 @@ jobs:
     needs: [changes, server]
     if: needs.changes.outputs.cpp == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: clients/cpp
@@ -553,6 +569,7 @@ jobs:
           - os: ubuntu-24.04-arm
             skip: --skip-tag;server
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: clients/cpp
@@ -566,6 +583,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.probe == 'true' || needs.changes.outputs.cpp-platforms == 'true'
     runs-on: macos-15
+    timeout-minutes: 30
     env:
       PROBE: ${{ needs.changes.outputs.probe }}
       CPP: ${{ needs.changes.outputs.cpp-platforms }}
@@ -593,6 +611,7 @@ jobs:
     needs: [changes, scripts, format, server, probe, typescript, ruby, php, go, python, rust, csharp, java, unity, unreal, cpp, cpp-platforms, macos]
     if: always()
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1

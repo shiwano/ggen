@@ -72,6 +72,11 @@ class WorkflowsTest(unittest.TestCase):
         jobs = self.workflows["ci.yml"]["jobs"]
         self.assertEqual(sorted(jobs["ci"]["needs"]), sorted(set(jobs) - {"ci"}))
 
+    def test_ci_jobs_have_a_timeout(self):
+        for name, job in self.workflows["ci.yml"]["jobs"].items():
+            with self.subTest(name):
+                self.assertIn("timeout-minutes", job)
+
     def test_release_pushes_only_after_publish(self):
         jobs = self.workflows["release.yml"]["jobs"]
         pushes = re.compile(r"\bcrane push\b|\bgh workflow run\b|\bgit push\b")
