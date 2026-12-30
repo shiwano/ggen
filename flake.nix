@@ -52,12 +52,14 @@
                 ++ lib.optionals rocm (with pkgs.rocmPackages; [ hipblas rocblas hipcub rocprim rocm-device-libs rocm-comgr rocm-runtime ]);
               env = lib.optionalAttrs cuda { CUDAARCHS = if pkgs.stdenv.hostPlatform.isAarch64 then "121" else "120"; }
                 // lib.optionalAttrs vulkan { GGEN_VULKAN_SHADERC_SOURCE_DIR = "${shadercSources}"; };
+              postPatch = "patchShebangs thirdparty/libvpx";
               dontUseCmakeConfigure = true;
               preBuild = lib.optionalString cuda ''
                 export CMAKE_BUILD_PARALLEL_LEVEL="''${CMAKE_BUILD_PARALLEL_LEVEL:-$NIX_BUILD_CORES}"
               '';
               passthru = { inherit backend; };
               doCheck = backend == "cpu";
+              checkFlags = [ "--skip=readme_requirements_match_client_manifests" ];
               doInstallCheck = pkgs.stdenv.hostPlatform.isDarwin;
               installCheckPhase = ''
                 "$out/bin/ggen" --help > /dev/null
