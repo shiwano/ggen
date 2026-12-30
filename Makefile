@@ -16,9 +16,9 @@ build:
 	cargo build --release --locked $(CARGO_FEATURES)
 
 format:
-	cargo fmt --all $(if $(CHECK),--check)
+	cargo fmt --all $(if $(filter-out 0,$(CHECK)),--check)
 	cd clients/typescript && { [ -d node_modules ] || npm ci; }
-	$(OXFMT) $(if $(CHECK),--check,--write) $(MARKDOWN)
+	$(OXFMT) $(if $(filter-out 0,$(CHECK)),--check,--write) $(MARKDOWN)
 
 lint:
 	cargo clippy --locked --all-targets -- -D warnings
@@ -57,7 +57,7 @@ ab:
 		--base-label "$$(git rev-parse --short $$base)" \
 		--head-label "$$(git rev-parse --short HEAD)$$(git diff --quiet HEAD || echo +dirty)" \
 		--backend "$(BACKEND)" --model-dir "$(MODEL_DIR)" $(foreach case,$(CASES),--case $(case)) \
-		$(if $(RESERVE_MIB),--reserve-mib "$(RESERVE_MIB)") $(if $(FRESH_BASE),--fresh-base) --out tests/models/out
+		$(if $(RESERVE_MIB),--reserve-mib "$(RESERVE_MIB)") $(if $(filter-out 0,$(FRESH_BASE)),--fresh-base) --out tests/models/out
 
 engine:
 	python3 scripts/engine.py --engine "$(ENGINE)" --ref "$(REF)" $(if $(URL),--url "$(URL)")

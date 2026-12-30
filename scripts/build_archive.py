@@ -1,3 +1,4 @@
+import argparse
 import hashlib
 import json
 import os
@@ -121,9 +122,13 @@ def build(cache_only=False, skip_smoke=False):
 
 
 if __name__ == "__main__":
-    if "--smoke" in sys.argv:
+    parser = argparse.ArgumentParser(allow_abbrev=False)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--smoke", action="store_true")
+    mode.add_argument("--cache-only", action="store_true")
+    mode.add_argument("--skip-smoke", action="store_true")
+    args = parser.parse_args()
+    if args.smoke:
         verify()
     else:
-        build(
-            cache_only="--cache-only" in sys.argv, skip_smoke="--skip-smoke" in sys.argv
-        )
+        build(cache_only=args.cache_only, skip_smoke=args.skip_smoke)
