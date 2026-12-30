@@ -7,27 +7,16 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
-	"io"
-	"os"
-	"os/exec"
-	"strings"
 	"sync"
-	"time"
 )
 
-const (
-	stderrTail = 16 * 1024
-	// maxLineBytes is the default --max-job-bytes of `ggen session`.
-	maxLineBytes = 16 << 20
-)
+// maxLineBytes is the default --max-job-bytes of `ggen session`.
+const maxLineBytes = 16 << 20
 
 // session is one `ggen session` process and the JSON lines exchanged with it.
 type session struct {
-	binary  string
-	cmd     *exec.Cmd
-	stdin   io.WriteCloser
+	*child
 	backend string
-	stderr  *tail
 	ready   chan error
 	done    chan struct{}
 	// provisions takes the provision events until startSession returns and closes starting.
@@ -67,41 +56,6 @@ type event struct {
 	ElapsedMs     int64           `json:"elapsedMs"`
 }
 
-// tail keeps the end of what is written to it.
-type tail struct {
-	mu  sync.Mutex
-	buf []byte
-}
-
-func (t *tail) Write(p []byte) (int, error) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	t.buf = append(t.buf, p...)
-	if len(t.buf) > stderrTail {
-		t.buf = append([]byte(nil), t.buf[len(t.buf)-stderrTail:]...)
-	}
-	return len(p), nil
-}
-
-func (t *tail) String() string {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return string(t.buf)
-}
-
-const apiKeyEnv = "GGEN_API_KEY"
-
-func childEnv(env []string) []string {
-	out := []string{}
-	for _, e := range os.Environ() {
-		name, _, _ := strings.Cut(e, "=")
-		if !strings.EqualFold(name, apiKeyEnv) {
-			out = append(out, e)
-		}
-	}
-	return append(out, env...)
-}
-
 // sessionStart is the process of a session. With graceful, a start that fails, is cancelled or panics
 // ends the process's input and waits for it to exit instead of killing it.
 type sessionStart struct {
@@ -112,14 +66,12 @@ type sessionStart struct {
 }
 
 func startSession(ctx context.Context, start sessionStart) (*session, error) {
-	binary := start.binary
-	cmd := exec.Command(binary, append([]string{"session"}, start.args...)...)
-	cmd.Env = childEnv(start.env)
-	cmd.WaitDelay = time.Second
+	c, err := startChild(start.binary, append([]string{"session"}, start.args...), start.env)
+	if err != nil {
+		return nil, err
+	}
 	s := &session{
-		binary:     binary,
-		cmd:        cmd,
-		stderr:     &tail{},
+		child:      c,
 		ready:      make(chan error, 1),
 		done:       make(chan struct{}),
 		provisions: make(chan Provision),
@@ -128,21 +80,8 @@ func startSession(ctx context.Context, start sessionStart) (*session, error) {
 		queries:    map[string]chan answer{},
 		outWake:    make(chan struct{}, 1),
 	}
-	cmd.Stderr = s.stderr
-	stdin, err := cmd.StdinPipe()
-	if err != nil {
-		return nil, errorf(CodeProcessExited, "%s: %v", binary, err)
-	}
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		return nil, errorf(CodeProcessExited, "%s: %v", binary, err)
-	}
-	if err := cmd.Start(); err != nil {
-		return nil, errorf(CodeProcessExited, "%s: %v", binary, err)
-	}
-	s.stdin = stdin
 	go s.write()
-	go s.read(stdout)
+	go s.read()
 	opened, failed := false, false
 	defer func() {
 		close(s.starting)
@@ -150,7 +89,7 @@ func startSession(ctx context.Context, start sessionStart) (*session, error) {
 			return
 		}
 		if !failed && !start.graceful {
-			_ = cmd.Process.Kill()
+			s.kill()
 		}
 		s.close()
 	}()
@@ -180,8 +119,6 @@ func (s *session) started(err error) {
 	default:
 	}
 }
-
-func (s *session) pid() int { return s.cmd.Process.Pid }
 
 func (s *session) send(line []byte) {
 	s.outMu.Lock()
@@ -224,9 +161,9 @@ func (s *session) write() {
 	}
 }
 
-func (s *session) read(stdout io.Reader) {
+func (s *session) read() {
 	defer s.exited()
-	r := bufio.NewReaderSize(stdout, 64<<10)
+	r := bufio.NewReaderSize(s.stdout, 64<<10)
 	ready := false
 	for {
 		line, err := r.ReadBytes('\n')
@@ -312,14 +249,7 @@ func (s *session) refuse(e *event, failure error) {
 }
 
 func (s *session) exited() {
-	waitErr := s.cmd.Wait()
-	how := ""
-	if s.cmd.ProcessState != nil {
-		how = " (" + s.cmd.ProcessState.String() + ")"
-	} else if waitErr != nil {
-		how = " (" + waitErr.Error() + ")"
-	}
-	failure := &Error{Code: CodeProcessExited, Message: s.binary + " exited" + how, Stderr: s.stderr.String()}
+	failure, _ := s.wait()
 	s.mu.Lock()
 	s.exitErr = failure
 	jobs, queries, closing := s.pending, s.queries, s.closing

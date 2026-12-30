@@ -2,7 +2,6 @@ package ggen
 
 import (
 	"archive/zip"
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -13,7 +12,6 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -333,31 +331,6 @@ func placeBinaries(ctx context.Context, runner bundleRunner, platform string, ba
 
 func runArgs(ctx context.Context, binary string, args []string) ([]byte, error) {
 	return runCommand(ctx, binary, args, nil)
-}
-
-// runCommand runs binary with env, the caller's environment when nil. A failure returns stdout too.
-func runCommand(ctx context.Context, binary string, args, env []string) ([]byte, error) {
-	command := strings.Join(append([]string{binary}, args...), " ")
-	cmd := exec.CommandContext(ctx, binary, args...)
-	cmd.Env = env
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-	if err := cmd.Run(); err != nil {
-		var exit *exec.ExitError
-		if !errors.As(err, &exit) {
-			return nil, errorf(CodeProcessExited, "%s: %v", command, err)
-		}
-		tail := stderr.Bytes()
-		if len(tail) > 8192 {
-			tail = tail[len(tail)-8192:]
-		}
-		e := errorf(CodeProcessExited, "%s exited with %d", command, exit.ExitCode())
-		e.Stderr = string(tail)
-		e.exited = true
-		return stdout.Bytes(), e
-	}
-	return stdout.Bytes(), nil
 }
 
 func devices(ctx context.Context, binary string) ([]Device, error) {

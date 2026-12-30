@@ -5,22 +5,17 @@ import (
 	"context"
 	"encoding/json"
 	"io"
-	"os/exec"
 	"strconv"
 	"strings"
 	"sync/atomic"
-	"time"
 )
 
 // Server is a `ggen serve` process. It lives until Close or its exit.
 type Server struct {
-	binary  string
-	cmd     *exec.Cmd
-	stdin   io.WriteCloser
+	child   *child
 	backend string
 	host    string
 	port    int
-	stderr  *tail
 	done    chan struct{}
 	closing atomic.Bool
 	// exit is how the process exited; err is what Wait returns.
@@ -57,26 +52,14 @@ func Serve(ctx context.Context, opts ...Option) (*Server, error) {
 }
 
 func startServer(ctx context.Context, binary, backend string, args, env []string) (*Server, error) {
-	cmd := exec.Command(binary, append(append([]string{"serve"}, args...), "--exit-on-stdin-eof")...)
-	cmd.Env = childEnv(env)
-	cmd.WaitDelay = time.Second
-	s := &Server{binary: binary, cmd: cmd, backend: backend, stderr: &tail{}, done: make(chan struct{})}
-	cmd.Stderr = s.stderr
-	stdin, err := cmd.StdinPipe()
+	c, err := startChild(binary, append(append([]string{"serve"}, args...), "--exit-on-stdin-eof"), env)
 	if err != nil {
-		return nil, errorf(CodeProcessExited, "%s: %v", binary, err)
+		return nil, err
 	}
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		return nil, errorf(CodeProcessExited, "%s: %v", binary, err)
-	}
-	if err := cmd.Start(); err != nil {
-		return nil, errorf(CodeProcessExited, "%s: %v", binary, err)
-	}
-	s.stdin = stdin
+	s := &Server{child: c, backend: backend, done: make(chan struct{})}
 	first := make(chan []byte, 1)
 	go func() {
-		r := bufio.NewReader(stdout)
+		r := bufio.NewReader(c.stdout)
 		line, err := r.ReadBytes('\n')
 		if err != nil {
 			line = nil
@@ -97,30 +80,24 @@ func startServer(ctx context.Context, binary, backend string, args, env []string
 			Port  *int    `json:"port"`
 		}
 		if json.Unmarshal(line, &listening) != nil || listening.Event != "listening" || listening.Host == nil || listening.Port == nil {
-			_ = cmd.Process.Kill()
+			c.kill()
 			<-s.done
 			return nil, errorf(CodeProcessExited, "%s: unexpected output: %s", binary, trimNewline(line))
 		}
 		s.host, s.port = *listening.Host, *listening.Port
 		return s, nil
 	case <-ctx.Done():
-		_ = cmd.Process.Kill()
+		c.kill()
 		<-s.done
 		return nil, ctx.Err()
 	}
 }
 
 func (s *Server) exited() {
-	waitErr := s.cmd.Wait()
-	how := ""
-	if s.cmd.ProcessState != nil {
-		how = " (" + s.cmd.ProcessState.String() + ")"
-	} else if waitErr != nil {
-		how = " (" + waitErr.Error() + ")"
-	}
-	s.exit = &Error{Code: CodeProcessExited, Message: s.binary + " exited" + how, Stderr: s.stderr.String()}
-	if !s.closing.Load() && (s.cmd.ProcessState == nil || !s.cmd.ProcessState.Success()) {
-		s.err = s.exit
+	exit, clean := s.child.wait()
+	s.exit = exit
+	if !clean && !s.closing.Load() {
+		s.err = exit
 	}
 	close(s.done)
 }
@@ -158,7 +135,7 @@ func (s *Server) URL() string {
 }
 
 // PID is the process ID of `ggen serve`.
-func (s *Server) PID() int { return s.cmd.Process.Pid }
+func (s *Server) PID() int { return s.child.pid() }
 
 // Done is closed when the process exits.
 func (s *Server) Done() <-chan struct{} { return s.done }
@@ -173,6 +150,6 @@ func (s *Server) Wait() error {
 // Close cancels unfinished jobs and waits for the process to exit. It returns what Wait returns.
 func (s *Server) Close() error {
 	s.closing.Store(true)
-	_ = s.stdin.Close()
+	_ = s.child.stdin.Close()
 	return s.Wait()
 }
