@@ -677,7 +677,8 @@ fn decode_within<R: Read + Seek>(
             .ok_or_else(invalid)?;
         let max_samples = ((limit - decoded_bytes) / 4) as usize;
         let mut decoded =
-            vorbis::decode(&headers, audio.iter().map(Vec::as_slice), None, max_samples)?;
+            vorbis::decode(&headers, audio.iter().map(Vec::as_slice), None, max_samples)
+                .map_err(|e| Error::invalid(e.to_string()))?;
         let channels = usize::from(decoded.channels);
         let padding = (audio_padding_ns as f64 * f64::from(decoded.sample_rate) / 1e9).round()
             as usize

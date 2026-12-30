@@ -26,6 +26,8 @@ fn sources_keep_errors_and_family_rules_in_their_modules() {
             continue;
         }
         let name = path.strip_prefix(&root).unwrap().display().to_string();
+        let after_load_reader =
+            path == root.join("codec.rs") || path == root.join("codec").join("vorbis.rs");
         for (index, line) in fs::read_to_string(&path).unwrap().lines().enumerate() {
             let line_number = index + 1;
             let compact: String = line.chars().filter(|c| !c.is_whitespace()).collect();
@@ -44,7 +46,7 @@ fn sources_keep_errors_and_family_rules_in_their_modules() {
                     "src/{name}:{line_number}: input rejected after load; validate at submission"
                 ));
             }
-            if name == "codec.rs" && rejects_input {
+            if after_load_reader && rejects_input {
                 violations.push(format!(
                     "src/{name}:{line_number}: codec reader also runs after load; return io::Error"
                 ));

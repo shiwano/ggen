@@ -1,7 +1,10 @@
 use crate::error::Error;
 use aotuv_lancer_vorbis_sys::*;
 use ogg_next_sys::*;
-use std::{io::Write, mem::MaybeUninit};
+use std::{
+    io::{self, Write},
+    mem::MaybeUninit,
+};
 
 const QUALITY: f32 = 0.5;
 const CHUNK: usize = 4096;
@@ -95,7 +98,7 @@ pub fn encode(channels: u16, sample_rate: u32, samples: &[f32]) -> Result<Encode
     }
 }
 
-pub fn write_ogg(encoded: &Encoded, out: &mut impl Write) -> std::io::Result<()> {
+pub fn write_ogg(encoded: &Encoded, out: &mut impl Write) -> io::Result<()> {
     unsafe {
         let mut stream = MaybeUninit::<ogg_stream_state>::zeroed().assume_init();
         ogg_stream_init(&mut stream, SERIAL);
@@ -151,8 +154,8 @@ pub fn decode<'a>(
     packets: impl IntoIterator<Item = &'a [u8]>,
     frames: Option<usize>,
     max_samples: usize,
-) -> Result<Decoded, Error> {
-    let invalid = || Error::invalid("invalid Vorbis stream");
+) -> io::Result<Decoded> {
+    let invalid = || super::unreadable("invalid Vorbis stream");
     let packet = |data: &[u8], number: usize| ogg_packet {
         packet: data.as_ptr() as *mut u8,
         bytes: data.len() as _,
@@ -225,7 +228,7 @@ pub fn decode<'a>(
         vorbis_comment_clear(&mut comment);
         vorbis_info_clear(&mut info);
         if too_long {
-            Err(Error::invalid("decoded audio exceeds the 4 GiB limit"))
+            Err(super::unreadable("decoded audio exceeds the 4 GiB limit"))
         } else if corrupt {
             Err(invalid())
         } else if ready {
@@ -286,5 +289,5 @@ fn corrupt_packets_are_rejected() {
     )
     .err()
     .unwrap();
-    assert_eq!(error.message, "invalid Vorbis stream");
+    assert_eq!(error.to_string(), "invalid Vorbis stream");
 }
