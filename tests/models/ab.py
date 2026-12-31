@@ -348,7 +348,6 @@ def digest(path):
 
 
 def transcripts(a, b):
-    a, b = (json.loads(path.read_text(encoding="utf-8")) for path in (a, b))
     if a["text"] != b["text"]:
         return "text differs"
     if a["language"] != b["language"]:
@@ -366,8 +365,11 @@ def transcripts(a, b):
     return f"same text, spans shift up to {shift * 1000:.0f} ms"
 
 
+def captions(a, b):
+    return "same text" if a["text"] == b["text"] else "text differs"
+
+
 def beats(a, b):
-    a, b = (json.loads(path.read_text(encoding="utf-8")) for path in (a, b))
     keys = ("beats", "downbeats")
     counts = [f"{k} {len(a[k])} → {len(b[k])}" for k in keys if len(a[k]) != len(b[k])]
     if counts:
@@ -377,9 +379,7 @@ def beats(a, b):
 
 
 def detections(a, b):
-    a, b = (
-        json.loads(path.read_text(encoding="utf-8"))["detections"] for path in (a, b)
-    )
+    a, b = a["detections"], b["detections"]
     if [d["label"] for d in a] != [d["label"] for d in b]:
         return f"labels differ ({len(a)} → {len(b)} detections)"
     shift = max(
@@ -391,15 +391,15 @@ def detections(a, b):
 
 
 def shots(a, b):
-    a, b = (json.loads(path.read_text(encoding="utf-8"))["shots"] for path in (a, b))
+    a, b = a["shots"], b["shots"]
     if len(a) != len(b):
         return f"{len(a)} → {len(b)} shots"
-    shift = max(abs(x[k] - y[k]) for x, y in zip(a, b) for k in x)
+    shift = max((abs(x[k] - y[k]) for x, y in zip(a, b) for k in x), default=0)
     return f"same count, shift up to {shift} frames"
 
 
 def tracks(a, b):
-    a, b = (json.loads(path.read_text(encoding="utf-8"))["tracks"] for path in (a, b))
+    a, b = a["tracks"], b["tracks"]
     frames = [
         [(t["id"], t["label"], [p["frame"] for p in t["boxes"]]) for t in x]
         for x in (a, b)
@@ -414,7 +414,7 @@ def tracks(a, b):
 
 
 def poses(a, b):
-    a, b = (json.loads(path.read_text(encoding="utf-8"))["poses"] for path in (a, b))
+    a, b = a["poses"], b["poses"]
     if len(a) != len(b):
         return f"{len(a)} → {len(b)} people"
     counts = [[len(person["keypoints"]) for person in x] for x in (a, b)]
@@ -430,7 +430,7 @@ def poses(a, b):
 
 
 def faces(a, b):
-    a, b = (json.loads(path.read_text(encoding="utf-8"))["faces"] for path in (a, b))
+    a, b = a["faces"], b["faces"]
     if len(a) != len(b):
         return f"{len(a)} → {len(b)} faces"
     pairs = list(zip(a, b))
@@ -444,28 +444,24 @@ def faces(a, b):
 
 
 def classes(a, b):
-    a, b = (json.loads(path.read_text(encoding="utf-8"))["classes"] for path in (a, b))
+    a, b = a["classes"], b["classes"]
     scores = [{c["label"]: c["score"] for c in x} for x in (a, b)]
     if scores[0].keys() != scores[1].keys():
         return "labels differ"
-    shift = max(abs(scores[0][label] - scores[1][label]) for label in scores[0])
-    top = "same top class" if a[0]["label"] == b[0]["label"] else "top class differs"
+    shift = max(
+        (abs(scores[0][label] - scores[1][label]) for label in scores[0]), default=0
+    )
+    same = [c["label"] for c in a[:1]] == [c["label"] for c in b[:1]]
+    top = "same top class" if same else "top class differs"
     return f"{top}, scores shift up to {shift:.3g}"
 
 
 def trajectories(a, b):
-    a, b = (
-        [
-            p
-            for t in json.loads(path.read_text(encoding="utf-8"))["trajectories"]
-            for p in t["positions"]
-        ]
-        for path in (a, b)
-    )
+    a, b = ([p for t in x["trajectories"] for p in t["positions"]] for x in (a, b))
     if len(a) != len(b):
         return f"{len(a)} → {len(b)} positions"
     seen = sum(x["visible"] != y["visible"] for x, y in zip(a, b))
-    shift = max(abs(x[k] - y[k]) for x, y in zip(a, b) for k in ("x", "y"))
+    shift = max((abs(x[k] - y[k]) for x, y in zip(a, b) for k in ("x", "y")), default=0)
     return f"positions shift up to {shift:.3g} px, visibility differs in {seen} of {len(a)}"
 
 
@@ -495,12 +491,11 @@ def numbers(a, b):
             return [x for item in value for x in flatten(item)]
         return [value]
 
-    values = [json.loads(path.read_text(encoding="utf-8")) for path in (a, b)]
-    return float_difference(*(flatten(next(iter(v.values()))) for v in values))
+    return float_difference(*(flatten(next(iter(x.values()))) for x in (a, b)))
 
 
 def cameras(a, b):
-    a, b = (json.loads(path.read_text(encoding="utf-8"))["cameras"] for path in (a, b))
+    a, b = a["cameras"], b["cameras"]
     return ", ".join(
         f"{key} "
         + float_difference(
@@ -508,6 +503,23 @@ def cameras(a, b):
         )
         for key in ("intrinsics", "extrinsics")
     )
+
+
+JSON_COMPARISONS = {
+    "beats": beats,
+    "cameras": cameras,
+    "caption": captions,
+    "classes": classes,
+    "detections": detections,
+    "embedding": numbers,
+    "faces": faces,
+    "intrinsics": numbers,
+    "poses": poses,
+    "shots": shots,
+    "tracks": tracks,
+    "trajectories": trajectories,
+    "transcript": transcripts,
+}
 
 
 def compare(base, head):
@@ -530,29 +542,13 @@ def compare(base, head):
         value = snr(base[0], head[0])
         return "length differs" if value is None else f"SNR {value:.1f} dB"
     if base[0].suffix == ".json":
-        if base[0].stem == "beats":
-            return beats(base[0], head[0])
-        if base[0].stem == "detections":
-            return detections(base[0], head[0])
-        if base[0].stem == "shots":
-            return shots(base[0], head[0])
-        if base[0].stem == "tracks":
-            return tracks(base[0], head[0])
-        if base[0].stem == "cameras":
-            return cameras(base[0], head[0])
-        if base[0].stem == "trajectories":
-            return trajectories(base[0], head[0])
-        if base[0].stem == "classes":
-            return classes(base[0], head[0])
-        if base[0].stem == "caption":
-            return "text differs"
-        if base[0].stem == "faces":
-            return faces(base[0], head[0])
-        if base[0].stem == "poses":
-            return poses(base[0], head[0])
-        if base[0].stem in ("intrinsics", "embedding"):
-            return numbers(base[0], head[0])
-        return transcripts(base[0], head[0])
+        if comparison := JSON_COMPARISONS.get(base[0].stem):
+            return comparison(
+                *(
+                    json.loads(path.read_text(encoding="utf-8"))
+                    for path in (base[0], head[0])
+                )
+            )
     if base[0].suffix == ".f32":
         return rasters(base[0], head[0])
     sizes = lambda files: sum(path.stat().st_size for path in files)

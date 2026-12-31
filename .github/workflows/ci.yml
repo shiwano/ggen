@@ -79,7 +79,7 @@ jobs:
             client unreal '^clients/unreal/|^clients/cpp/'
             echo "server=$server"
             echo "markdown=$markdown"
-            if [ "$all" = true ] || grep -qE '^scripts/|^\.github/workflows/|^tests/conformance/|^clients/' <<<"$files"; then
+            if [ "$all" = true ] || grep -qE '^scripts/|^\.github/workflows/|^tests/(conformance|models)/|^src/operations/|^clients/' <<<"$files"; then
               echo "scripts=true"
             else
               echo "scripts=false"
@@ -104,6 +104,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - run: python3 -m unittest discover -s scripts/__tests__
+      - run: python3 -m unittest discover -s tests/models/__tests__
       - run: |
           archive="$RUNNER_TEMP/actionlint.tar.gz"
           curl -fsSL https://github.com/rhysd/actionlint/releases/download/v1.7.11/actionlint_1.7.11_linux_amd64.tar.gz -o "$archive"
