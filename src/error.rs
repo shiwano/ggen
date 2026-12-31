@@ -132,6 +132,12 @@ impl Error {
         self
     }
 
+    /// Says in the message what the error is about.
+    pub fn about(mut self, subject: &str) -> Self {
+        self.message = format!("{subject}: {}", self.message);
+        self
+    }
+
     pub fn from_json(body: &Value) -> Option<Self> {
         Self::from_detail(&body["error"])
     }

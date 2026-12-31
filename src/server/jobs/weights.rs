@@ -128,7 +128,7 @@ impl Jobs {
         expected: &str,
         rehash: bool,
     ) -> Result<(), Error> {
-        let named = |e: Error| Error::new(e.code, format!("{file}: {}", e.message));
+        let named = |e: Error| e.about(file);
         let record = match rehash {
             true => Record::Stale,
             false => crate::models::read_record(path).map_err(|e| named(e.into()))?,

@@ -3,11 +3,15 @@
 /// where it starts to 1.
 #[derive(Default)]
 pub(super) struct Segments {
+    segment: Option<Segment>,
+    value: Option<f64>,
+}
+
+struct Segment {
     stage: String,
     start: f64,
     end: f64,
     advanced: bool,
-    value: Option<f64>,
 }
 
 impl Segments {
@@ -16,32 +20,34 @@ impl Segments {
         if total <= 0 {
             return (false, None);
         }
-        let mut began = None;
-        if self.end == 0.0 {
-            self.end = 0.8;
-            self.stage = stage.into();
-            began = Some(stage);
-        } else if stage != self.stage {
-            if self.advanced {
-                self.start = self.value.unwrap_or(0.0);
-                self.end = self.start + (1.0 - self.start) / 2.0;
-                self.advanced = false;
+        let (start, end) = match &self.segment {
+            None => (0.0, 0.8),
+            Some(segment) if segment.advanced => {
+                let start = self.value.unwrap_or(0.0);
+                (start, start + (1.0 - start) / 2.0)
             }
-            self.stage = stage.into();
-            began = Some(stage);
-        }
-        let line = began.map(|stage| {
-            format!(
-                "Progress segment {stage} from {:.3} to {:.3}\n",
-                self.start, self.end
-            )
-        });
+            Some(segment) => (segment.start, segment.end),
+        };
+        let began = self
+            .segment
+            .as_ref()
+            .is_none_or(|segment| segment.stage != stage);
+        let line = began.then(|| format!("Progress segment {stage} from {start:.3} to {end:.3}\n"));
+        let segment = match &mut self.segment {
+            Some(segment) if !began => segment,
+            segment => segment.insert(Segment {
+                stage: stage.into(),
+                start,
+                end,
+                advanced: false,
+            }),
+        };
         if completed <= 0 {
             return (false, line);
         }
-        self.advanced = true;
+        segment.advanced = true;
         let ratio = (completed as f64 / total as f64).min(1.0);
-        let fraction = self.start + (self.end - self.start) * ratio;
+        let fraction = segment.start + (segment.end - segment.start) * ratio;
         if self.value.is_some_and(|value| value >= fraction) {
             return (false, line);
         }

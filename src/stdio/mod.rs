@@ -264,7 +264,7 @@ impl<'de> serde::Deserialize<'de> for IdOnly {
 }
 
 fn at(error: Error, field: &str) -> Error {
-    Error::new(error.code, format!("{field}: {}", error.message)).at(field)
+    error.about(field).at(field)
 }
 
 impl<B: Backend> Shared<B> {

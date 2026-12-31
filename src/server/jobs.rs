@@ -894,10 +894,7 @@ impl Jobs {
                     }
                     Ok::<_, Error>(())
                 })
-                .map_err(|e| {
-                    let family = request["family"].as_str().unwrap_or_default();
-                    Error::new(e.code, format!("{family}: {}", e.message))
-                });
+                .map_err(|e| e.about(request["family"].as_str().unwrap_or_default()));
             let mut uploads = super::media::Retained::default();
             state = self.state.lock().unwrap();
             if let Some(j) = state.unfinished(&id, seq) {
