@@ -5,7 +5,8 @@ use serde::Deserialize;
 pub use crate::kinds::Code;
 use crate::kinds::LogRecord;
 
-/// Every failure of this crate. A job whose future is dropped is cancelled and returns nothing.
+/// A failure of this crate; reading or saving an output's [`File`](crate::File) fails with an
+/// [`io::Error`](std::io::Error) instead. A job whose future is dropped is cancelled and returns nothing.
 #[derive(Clone, Debug)]
 pub struct Error {
     pub code: Code,
