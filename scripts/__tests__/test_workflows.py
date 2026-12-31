@@ -35,6 +35,20 @@ def script(job):
     return "\n".join(step.get("run", "") for step in job.get("steps", []))
 
 
+def remote_actions(workflow):
+    """The `owner/repo@ref` of every `uses` as actions.lock writes it, the repo in lowercase."""
+    uses = [
+        part["uses"]
+        for job in workflow["jobs"].values()
+        for part in (job, *job.get("steps", []))
+        if "uses" in part and not part["uses"].startswith(("./", "docker://"))
+    ]
+    return {
+        "/".join(path.lower().split("/")[:2]) + "@" + ref
+        for path, ref in (action.split("@") for action in uses)
+    }
+
+
 class WorkflowsTest(unittest.TestCase):
     def setUp(self):
         self.workflows = workflows()
@@ -100,6 +114,22 @@ class WorkflowsTest(unittest.TestCase):
                 )
                 for job in others:
                     self.assertIn(test, ancestors(workflow["jobs"], job))
+
+    def test_actions_lock_covers_the_actions_of_every_workflow(self):
+        lock = load(WORKFLOWS / "actions.lock")
+        used = {
+            f".github/workflows/{name}": sorted(remote_actions(workflow))
+            for name, workflow in self.workflows.items()
+        }
+        hint = "run `gh actions-lock`"
+        self.assertEqual(
+            {k: sorted(v) for k, v in lock["workflows"].items()}, used, hint
+        )
+        self.assertLessEqual(
+            {action for actions in used.values() for action in actions},
+            set(lock["dependencies"]),
+            hint,
+        )
 
     def test_release_attests_only_an_unreleased_tag(self):
         steps = self.workflows["release.yml"]["jobs"]["publish"]["steps"]
