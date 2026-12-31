@@ -113,12 +113,10 @@ fn offline_locate_never_downloads() {
     let meter = Meter {
         id: "job",
         seq: 0,
-        index: None,
-        sizes: None,
-        verify: false,
+        index: 0,
     };
     let error = jobs
-        .resolve(&meter, "model", &component, true)
+        .obtain(&meter, "model", &component, true)
         .unwrap_err()
         .message;
     assert!(error.contains("--offline"), "{error}");
@@ -133,19 +131,17 @@ fn locate_tells_a_stop_and_a_local_error_from_an_unavailable_model() {
     let meter = Meter {
         id: "job",
         seq: 0,
-        index: None,
-        sizes: None,
-        verify: true,
+        index: 0,
     };
 
     let stopped = jobs(dir.path());
     stopped.stop();
     let component = json!({"file": "model.gguf", "sha256": "0".repeat(64)});
-    let error = stopped.resolve(&meter, "model", &component, true);
+    let error = stopped.obtain(&meter, "model", &component, true);
     assert_eq!(error.unwrap_err().code, Code::Cancelled);
 
     let component = json!({"file": "127.0.0.1/model.gguf", "url": "http://127.0.0.1:9/model.gguf"});
-    let error = jobs(&dir.path().join("model.gguf")).resolve(&meter, "model", &component, true);
+    let error = jobs(&dir.path().join("model.gguf")).obtain(&meter, "model", &component, true);
     assert_eq!(error.unwrap_err().code, Code::Internal);
 }
 

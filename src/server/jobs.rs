@@ -1,10 +1,10 @@
 use crate::error::{Code, Error};
-use crate::joblog::{JobLog, Level};
-use crate::operations::{FETCH, integral_numbers, lookup, rules, validate_with};
+use crate::joblog::Level;
+use crate::operations::integral_numbers;
 use crate::session::Session;
-use job::{Job, Status, Tracker, now};
+use job::{Job, Status};
+use request::Prepared;
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
     path::PathBuf,
@@ -14,10 +14,10 @@ use std::{
     },
     time::{Duration, Instant},
 };
-use weights::model_files;
 use worker::{Engine, Injected, Native};
 
 mod job;
+mod request;
 #[cfg(test)]
 mod tests;
 mod weights;
@@ -205,77 +205,9 @@ impl Jobs {
             return result;
         }
         let hosts = (!self.offline.load(Ordering::Relaxed)).then_some(&self.download_hosts[..]);
-        let mut resolved = validate_with(&body, &self.dirs, hosts)?;
-        let kind = resolved["kind"].as_str().unwrap().to_owned();
-        let fetch = kind == FETCH;
-        let mut request = resolved.clone();
-        let (family, variant, media, upscale_factor) = if fetch {
-            let operation = lookup(resolved["model"]["kind"].as_str().unwrap()).unwrap();
-            request = json!({
-                "family": operation["family"],
-                "components": resolved["model"]["components"],
-                "verify": resolved["verify"],
-            });
-            let family = operation["family"].as_str().unwrap();
-            (family, operation["variant"].as_str(), Default::default(), 0)
-        } else {
-            let operation = lookup(&kind).unwrap();
-            let family = operation["family"].as_str().unwrap();
-            let variant = operation["variant"].as_str();
-            request["family"] = operation["family"].clone();
-            if let Some(variant) = variant {
-                request["variant"] = variant.into();
-            }
-            request["operation"] = operation["operation"].clone();
-            let media = super::media::resolve(&mut request, &operation["inputs"], uploads)?;
-            if family == "minimax_h3" && rules::h3_takes_references(variant) {
-                rules::check_videos(&request)?;
-            }
-            super::media::check_vorbis(&request)?;
-            super::media::check_audio(&request)?;
-            rules::resolve_frames(&mut request)?;
-            resolved["formats"] = request["formats"].clone();
-            let upscale_factor = rules::upscale_factor(family, &request, media.video_size)?;
-            rules::check_output_size(family, &request, media.image_size, media.video_size)?;
-            rules::check_video_masks(&request, media.video_size, media.mask_size)?;
-            rules::check_images(family, &request, &media.image_sizes)?;
-            (family, variant, media, upscale_factor)
-        };
-        fn weight(c: &Value) -> (&Value, Option<String>) {
-            (
-                &c["file"],
-                c["sha256"].as_str().map(str::to_ascii_lowercase),
-            )
-        }
-        let prepares = |key: &String| rules::prepares_request(family, key);
-        let components = request["components"].as_object().unwrap();
-        let files: Vec<_> = components
-            .iter()
-            .filter(|(key, _)| !prepares(key))
-            .map(|(k, c)| {
-                let loras = c["loras"].as_array().map(|l| {
-                    l.iter()
-                        .map(|l| (weight(l), &l["strength"]))
-                        .collect::<Vec<_>>()
-                });
-                (k, weight(c), loras)
-            })
-            .collect();
-        let config = format!(
-            "{:x}",
-            Sha256::digest(json!([family, variant, files, upscale_factor]).to_string())
-        );
-        let prepares = components.keys().any(prepares);
-        let needs_download = self.weights
-            && (fetch
-                || model_files(&request["components"])
-                    .iter()
-                    .any(|(_, component)| {
-                        !self
-                            .dirs
-                            .iter()
-                            .any(|d| d.join(component["file"].as_str().unwrap()).is_file())
-                    }));
+        let request = Prepared::new(&body, &self.dirs, hosts, uploads)?;
+        let needs_download =
+            self.weights && (request.fetch || weights::missing(&self.dirs, &request.request)?);
         let mut state = self.state.lock().unwrap();
         if let Some(result) = existing(&state) {
             return result;
@@ -284,41 +216,14 @@ impl Jobs {
             return Err(Error::stopping());
         }
         let upload_entries = uploads
-            .filter(|_| !media.uploads.is_empty())
-            .map(|store| store.lock_current(&media.uploads))
+            .filter(|_| !request.uploads.is_empty())
+            .map(|store| store.lock_current(&request.uploads))
             .transpose()
             .map_err(super::media::missing)?;
         state.seq += 1;
-        let mut job = Job {
-            id: id.into(),
-            kind,
-            original: body,
-            resolved,
-            request,
-            status: Status::Queued,
-            revision: 1,
-            bumped: Instant::now(),
-            pending: false,
-            published: (None, 0),
-            waiters: Arc::default(),
-            queue_position: None,
-            tracker: Tracker::Idle,
-            created_at: now(),
-            started_at: None,
-            finished_at: None,
-            expires: None,
-            ttl: Duration::from_millis(self.ttl.load(Ordering::Relaxed)),
-            error: None,
-            outputs: json!([]),
-            artifacts: vec![],
-            config,
-            prepares,
-            fetch,
-            upscale_factor,
-            seq: state.seq,
-            log: JobLog::default(),
-            uploads: media.retained(),
-        };
+        let fetch = request.fetch;
+        let ttl = Duration::from_millis(self.ttl.load(Ordering::Relaxed));
+        let mut job = Job::new(id, body, request, state.seq, ttl);
         if needs_download {
             job.status = Status::Downloading;
         } else if fetch {

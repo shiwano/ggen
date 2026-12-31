@@ -31,10 +31,10 @@ pub(super) struct Retained {
 }
 
 impl Media {
-    pub fn retained(self) -> Retained {
+    pub fn retained(&self) -> Retained {
         Retained {
-            _uploads: self.uploads.into_iter().map(|(upload, _)| upload).collect(),
-            _decoded: self.decoded,
+            _uploads: self.uploads.iter().map(|(u, _)| u.clone()).collect(),
+            _decoded: self.decoded.clone(),
         }
     }
 }

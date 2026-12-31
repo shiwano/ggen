@@ -4,7 +4,7 @@ use super::{
 };
 use crate::error::Error;
 use crate::joblog::Level;
-use crate::models::Record;
+use crate::models::{Record, find_model, read_record};
 use crate::server::{
     downloads,
     media::Retained,
@@ -24,8 +24,8 @@ use std::{
 
 /// The sizes of a download's files as they arrive; dropping it stops asking for more.
 pub(super) struct Sizes {
-    pub(super) sizes: mpsc::Receiver<(usize, u64)>,
-    pub(super) done: Arc<AtomicBool>,
+    sizes: mpsc::Receiver<(usize, u64)>,
+    done: Arc<AtomicBool>,
 }
 impl Drop for Sizes {
     fn drop(&mut self) {
@@ -35,17 +35,29 @@ impl Drop for Sizes {
 
 /// Where a file's bytes count in the job's fraction.
 pub(super) struct Meter<'a> {
-    pub(super) id: &'a str,
-    pub(super) seq: u64,
-    pub(super) index: Option<usize>,
-    pub(super) sizes: Option<&'a mpsc::Receiver<(usize, u64)>>,
-    pub(super) verify: bool,
+    pub id: &'a str,
+    pub seq: u64,
+    pub index: usize,
 }
 
-pub(super) enum Transfer {
+pub(super) enum Step {
     Check,
     Wait,
     Count(u64, Option<u64>),
+}
+
+/// A model file in the model dirs.
+pub(super) struct Local {
+    pub path: PathBuf,
+    pub size: u64,
+    /// What is known of its SHA-256, when the component gives one.
+    record: Option<Record>,
+}
+impl Local {
+    /// Whether the file has to be hashed.
+    pub fn stale(&self) -> bool {
+        matches!(self.record, Some(Record::Missing | Record::Stale))
+    }
 }
 
 pub(super) type Stamps = HashMap<String, (PathBuf, u64, std::time::SystemTime)>;
@@ -64,6 +76,26 @@ pub(super) fn model_files(components: &Value) -> Vec<(String, &Value)> {
         }
     }
     files
+}
+
+fn file(component: &Value) -> &str {
+    component["file"].as_str().unwrap()
+}
+
+/// Whether a file of the request is in none of `dirs`.
+pub(super) fn missing(dirs: &[PathBuf], request: &Value) -> Result<bool, Error> {
+    for (_, component) in model_files(&request["components"]) {
+        if find_model(dirs, file(component))?.is_none() {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+pub(super) fn url(component: &Value) -> Result<&str, Error> {
+    component["url"]
+        .as_str()
+        .ok_or_else(|| Error::unavailable("model unavailable").about(file(component)))
 }
 
 impl Jobs {
@@ -86,21 +118,19 @@ impl Jobs {
             drop(state);
             let files = model_files(&request["components"]);
             let verify = request["verify"] == true;
-            let sizes = self.start_download(&id, seq, &files, verify);
+            self.start_download(&id, seq, &files, verify);
             let result = files
                 .iter()
                 .enumerate()
-                .try_for_each(|(index, (name, c))| {
+                .try_for_each(|(index, (name, component))| {
                     let meter = Meter {
                         id: &id,
                         seq,
-                        index: Some(index),
-                        sizes: Some(&sizes.sizes),
-                        verify,
+                        index,
                     };
-                    let path = self.resolve(&meter, name, c, true)?;
-                    if let Some(size) = path.and_then(|p| std::fs::metadata(p).ok()) {
-                        let _ = self.report(&meter, Transfer::Count(size.len(), Some(size.len())));
+                    let path = self.obtain(&meter, name, component, verify)?;
+                    if let Ok(size) = std::fs::metadata(path).map(|m| m.len()) {
+                        let _ = self.report(&meter, Step::Count(size, Some(size)));
                     }
                     Ok::<_, Error>(())
                 })
@@ -121,10 +151,10 @@ impl Jobs {
         }
     }
 
-    pub(super) fn track(&self, id: &str, seq: u64, bytes: Bytes) {
+    pub(super) fn track(&self, id: &str, seq: u64, bytes: Bytes, sizes: Option<Sizes>) {
         let mut state = self.state.lock().unwrap();
         if let Some(j) = state.proceed(id, seq) {
-            j.tracker = Tracker::Bytes(bytes);
+            j.tracker = Tracker::Bytes(bytes, sizes);
             if j.touch() {
                 self.notify_changed();
             }
@@ -132,107 +162,107 @@ impl Jobs {
     }
 
     /// Tracks the bytes of a job's download, and asks for the size of each missing file.
-    fn start_download(
-        &self,
-        id: &str,
-        seq: u64,
-        files: &[(String, &Value)],
-        verify: bool,
-    ) -> Sizes {
-        let (send, sizes) = mpsc::channel();
+    fn start_download(&self, id: &str, seq: u64, files: &[(String, &Value)], verify: bool) {
         let mut missing = Vec::new();
         let counts = files
             .iter()
             .enumerate()
             .map(|(index, (_, component))| {
-                let file = component["file"].as_str().unwrap();
-                let local = crate::models::find_model(&self.dirs, file).ok().flatten();
-                let Some(path) = local else {
-                    if let Some(url) = component["url"].as_str()
-                        && !self.offline.load(Ordering::Relaxed)
-                    {
-                        missing.push((index, url.to_owned()));
-                    }
+                if let Some(local) = self.locate(component).ok().flatten() {
+                    let hashed = local.stale() || (verify && local.record.is_some());
                     return Count {
-                        done: 0,
-                        total: None,
+                        done: if hashed { 0 } else { local.size },
+                        total: Some(local.size),
                     };
-                };
-                let size = std::fs::metadata(&path).ok().map(|m| m.len());
-                let stale = (verify && component["sha256"].is_string())
-                    || self.stale_size(component).is_some();
+                }
+                if let Some(url) = component["url"].as_str()
+                    && !self.offline.load(Ordering::Relaxed)
+                {
+                    missing.push((index, url.to_owned()));
+                }
                 Count {
-                    done: if stale { 0 } else { size.unwrap_or(0) },
-                    total: size,
+                    done: 0,
+                    total: None,
                 }
             })
             .collect();
-        self.track(id, seq, Bytes::new(counts));
-        let done = Arc::new(AtomicBool::new(false));
-        if !missing.is_empty() {
-            let done = done.clone();
+        let sizes = (!missing.is_empty()).then(|| {
+            let (send, sizes) = mpsc::channel();
+            let done = Arc::new(AtomicBool::new(false));
+            let stop = done.clone();
             let _ =
-                std::thread::Builder::new().spawn(move || downloads::sizes(missing, send, done));
-        }
-        Sizes { sizes, done }
+                std::thread::Builder::new().spawn(move || downloads::sizes(missing, send, stop));
+            Sizes { sizes, done }
+        });
+        self.track(id, seq, Bytes::new(counts), sizes);
     }
 
-    fn report(&self, meter: &Meter, transfer: Transfer) -> Result<(), Error> {
+    pub(super) fn report(&self, meter: &Meter, step: Step) -> Result<(), Error> {
         let mut state = self.state.lock().unwrap();
         let Some(j) = state.proceed(meter.id, meter.seq) else {
             return Err(Error::cancelled());
         };
-        let Tracker::Bytes(bytes) = &mut j.tracker else {
+        let Tracker::Bytes(bytes, sizes) = &mut j.tracker else {
             return Ok(());
         };
         let mut changed = false;
-        for (index, size) in meter.sizes.into_iter().flat_map(mpsc::Receiver::try_iter) {
+        for (index, size) in sizes.iter().flat_map(|sizes| sizes.sizes.try_iter()) {
             changed |= bytes.size(index, size);
         }
-        if let Some(index) = meter.index {
-            changed |= match transfer {
-                Transfer::Check => false,
-                Transfer::Wait => bytes.wait(),
-                Transfer::Count(done, total) => bytes.count(index, done, total),
-            };
-        }
+        changed |= match step {
+            Step::Check => false,
+            Step::Wait => bytes.wait(),
+            Step::Count(done, total) => bytes.count(meter.index, done, total),
+        };
         if changed && j.touch() {
             self.notify_changed();
         }
         Ok(())
     }
 
-    pub(super) fn stale_size(&self, component: &Value) -> Option<u64> {
-        component["sha256"].as_str()?;
-        let path = crate::models::find_model(&self.dirs, component["file"].as_str()?).ok()??;
-        matches!(
-            crate::models::read_record(&path),
-            Ok(Record::Missing | Record::Stale)
-        )
-        .then(|| std::fs::metadata(&path).ok().map(|m| m.len()))?
+    pub(super) fn locate(&self, component: &Value) -> Result<Option<Local>, Error> {
+        let file = file(component);
+        let Some(path) = find_model(&self.dirs, file)? else {
+            return Ok(None);
+        };
+        let record = component["sha256"]
+            .as_str()
+            .map(|_| read_record(&path))
+            .transpose()
+            .map_err(|e| Error::from(e).about(file))?;
+        Ok(Some(Local {
+            size: std::fs::metadata(&path)?.len(),
+            path,
+            record,
+        }))
     }
 
-    pub(super) fn resolve(
+    /// The component's file, verified, after downloading it unless it is in the model dirs.
+    pub(super) fn obtain(
         &self,
         meter: &Meter,
         name: &str,
         component: &Value,
-        download: bool,
-    ) -> Result<Option<PathBuf>, Error> {
-        let file = component["file"].as_str().unwrap();
-        let local = crate::models::find_model(&self.dirs, file)?;
-        if let Some(path) = local {
-            if let Some(expected) = component["sha256"].as_str() {
-                self.verify(meter, file, &path, expected, meter.verify)?;
+        rehash: bool,
+    ) -> Result<PathBuf, Error> {
+        match self.locate(component)? {
+            Some(local) => {
+                self.verify(meter, component, &local, rehash)?;
+                Ok(local.path)
             }
-            return Ok(Some(path));
+            None => self.fetch(meter, name, component, rehash),
         }
-        let url = component["url"]
-            .as_str()
-            .ok_or_else(|| Error::unavailable(format!("{file}: model unavailable")))?;
-        if !download {
-            return Ok(None);
-        }
+    }
+
+    fn fetch(
+        &self,
+        meter: &Meter,
+        name: &str,
+        component: &Value,
+        rehash: bool,
+    ) -> Result<PathBuf, Error> {
+        let file = file(component);
+        let url = url(component)?;
         if self.offline.load(Ordering::Relaxed) {
             return Err(Error::unavailable(format!(
                 "{file}: not in the model dir and --offline is set"
@@ -246,13 +276,13 @@ impl Jobs {
         let parent = path.parent().unwrap_or(Path::new("."));
         std::fs::create_dir_all(parent)?;
         let lock = crate::models::DownloadLock::acquire(&path, || {
-            self.report(meter, Transfer::Wait)?;
+            self.report(meter, Step::Wait)?;
             std::thread::sleep(Duration::from_millis(200));
             Ok(())
         })?;
         if path.is_file() {
             drop(lock);
-            return self.resolve(meter, name, component, download);
+            return self.obtain(meter, name, component, rehash);
         }
         let part = crate::models::partial_path(&path);
         let (etag, source) = crate::models::partial_record(&part, url);
@@ -278,10 +308,10 @@ impl Jobs {
             component["sha256"].as_str(),
             partial,
             |event| match event {
-                downloads::Event::Check => self.report(meter, Transfer::Check),
-                downloads::Event::Hashed(done) => self.report(meter, Transfer::Count(done, None)),
+                downloads::Event::Check => self.report(meter, Step::Check),
+                downloads::Event::Hashed(done) => self.report(meter, Step::Count(done, None)),
                 downloads::Event::Received(done, total) => {
-                    self.report(meter, Transfer::Count(done, total))
+                    self.report(meter, Step::Count(done, total))
                 }
                 downloads::Event::Resumed(from) => {
                     info(format!("Resuming {name} at {from} bytes\n"));
@@ -298,7 +328,7 @@ impl Jobs {
             Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists && path.is_file() => {
                 drop(e.path);
                 drop(lock);
-                return self.resolve(meter, name, component, download);
+                return self.obtain(meter, name, component, rehash);
             }
             Err(e) => {
                 let _ = e.path.keep();
@@ -310,28 +340,35 @@ impl Jobs {
         }
         drop(lock);
         info(format!("Downloaded {name} ({size} bytes)\n"));
-        Ok(Some(path))
+        Ok(path)
     }
 
-    fn verify(
+    pub(super) fn verify(
         &self,
         meter: &Meter,
-        file: &str,
-        path: &Path,
-        expected: &str,
+        component: &Value,
+        local: &Local,
         rehash: bool,
     ) -> Result<(), Error> {
-        let named = |e: Error| e.about(file);
-        let record = match rehash {
-            true => Record::Stale,
-            false => crate::models::read_record(path).map_err(|e| named(e.into()))?,
+        let Some(expected) = component["sha256"].as_str() else {
+            return Ok(());
         };
-        let digest = match record {
-            Record::Current(digest) => digest,
-            Record::Missing | Record::Stale => crate::models::rehash(path, |done, total| {
-                self.report(meter, Transfer::Count(done, Some(total)))
+        let file = file(component);
+        let recorded = match &local.record {
+            _ if rehash => None,
+            Some(Record::Current(digest)) => Some(digest.clone()),
+            // Hashing another component may have recorded the same file since.
+            _ => match read_record(&local.path).map_err(|e| Error::from(e).about(file))? {
+                Record::Current(digest) => Some(digest),
+                Record::Missing | Record::Stale => None,
+            },
+        };
+        let digest = match recorded {
+            Some(digest) => digest,
+            None => crate::models::rehash(&local.path, |done, total| {
+                self.report(meter, Step::Count(done, Some(total)))
             })
-            .map_err(named)?,
+            .map_err(|e| e.about(file))?,
         };
         if !digest.eq_ignore_ascii_case(expected) {
             return Err(Error::unavailable(format!("{file}: SHA-256 mismatch")));

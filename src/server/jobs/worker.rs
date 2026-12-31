@@ -172,37 +172,39 @@ impl Jobs {
             return Ok(Some(Paths::new()));
         }
         let files = model_files(&task.request["components"]);
-        let mut counts = Vec::new();
-        let indices: Vec<_> = files
+        let located = files
             .iter()
-            .map(|(_, component)| {
-                self.stale_size(component).map(|size| {
-                    counts.push(Count {
-                        done: 0,
-                        total: Some(size),
-                    });
-                    counts.len() - 1
-                })
+            .map(|(_, component)| self.locate(component))
+            .collect::<Result<Vec<_>, _>>()?;
+        let counts: Vec<_> = located
+            .iter()
+            .flatten()
+            .filter(|local| local.stale())
+            .map(|local| Count {
+                done: 0,
+                total: Some(local.size),
             })
             .collect();
         if !counts.is_empty() {
-            self.track(&task.id, task.seq, Bytes::new(counts));
+            self.track(&task.id, task.seq, Bytes::new(counts), None);
         }
-        files
-            .into_iter()
-            .zip(indices)
-            .map(|((name, component), index)| {
-                let meter = Meter {
-                    id: &task.id,
-                    seq: task.seq,
-                    index,
-                    sizes: None,
-                    verify: false,
-                };
-                self.resolve(&meter, &name, component, false)
-                    .map(|path| path.map(|path| (name, path)))
-            })
-            .collect()
+        let mut paths = Paths::new();
+        let mut index = 0;
+        for ((name, component), local) in files.into_iter().zip(located) {
+            let Some(local) = local else {
+                weights::url(component)?;
+                return Ok(None);
+            };
+            let meter = Meter {
+                id: &task.id,
+                seq: task.seq,
+                index,
+            };
+            self.verify(&meter, component, &local, false)?;
+            index += usize::from(local.stale());
+            paths.insert(name, local.path);
+        }
+        Ok(Some(paths))
     }
 
     fn run(

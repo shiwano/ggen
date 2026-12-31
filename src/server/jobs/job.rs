@@ -1,3 +1,4 @@
+use super::{request::Prepared, weights::Sizes};
 use crate::error::{Error, string_enum};
 use crate::joblog::JobLog;
 use crate::output::Artifact;
@@ -35,14 +36,14 @@ const BATCH: Duration = Duration::from_millis(250);
 
 pub(super) enum Tracker {
     Idle,
-    Bytes(Bytes),
+    Bytes(Bytes, Option<Sizes>),
     Segments(Segments),
 }
 impl Tracker {
     pub(super) fn fraction(&self) -> Option<f64> {
         match self {
             Self::Idle => None,
-            Self::Bytes(bytes) => bytes.fraction(),
+            Self::Bytes(bytes, _) => bytes.fraction(),
             Self::Segments(segments) => segments.fraction(),
         }
     }
@@ -80,6 +81,44 @@ pub(super) struct Job {
     pub(super) waiters: Arc<tokio::sync::Notify>,
 }
 impl Job {
+    pub(super) fn new(
+        id: &str,
+        original: Value,
+        prepared: Prepared,
+        seq: u64,
+        ttl: Duration,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            kind: prepared.kind,
+            original,
+            resolved: prepared.resolved,
+            request: prepared.request,
+            status: Status::Queued,
+            revision: 1,
+            bumped: Instant::now(),
+            pending: false,
+            published: (None, 0),
+            queue_position: None,
+            tracker: Tracker::Idle,
+            created_at: now(),
+            started_at: None,
+            finished_at: None,
+            expires: None,
+            ttl,
+            error: None,
+            outputs: json!([]),
+            artifacts: vec![],
+            config: prepared.config,
+            prepares: prepared.prepares,
+            fetch: prepared.fetch,
+            upscale_factor: prepared.upscale_factor,
+            seq,
+            log: JobLog::default(),
+            uploads: prepared.retained,
+            waiters: Arc::default(),
+        }
+    }
     pub(super) fn bump(&mut self) {
         self.revision += 1;
         self.bumped = Instant::now();
