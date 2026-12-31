@@ -188,12 +188,12 @@ pub(crate) struct Entry {
 
 pub(crate) fn platform() -> Result<&'static str, Error> {
     match (std::env::consts::OS, std::env::consts::ARCH) {
-        ("linux", "x86_64") => Ok("linux-x86_64"),
-        ("linux", "aarch64") => Ok("linux-arm64"),
-        ("windows", "x86_64") => Ok("windows-x86_64"),
+        ("linux", "x86_64") => Ok(Platform::LinuxX86_64.as_str()),
+        ("linux", "aarch64") => Ok(Platform::LinuxArm64.as_str()),
+        ("windows", "x86_64") => Ok(Platform::WindowsX86_64.as_str()),
         ("windows", "aarch64") => Ok("windows-arm64"),
         ("macos", "x86_64") => Ok("darwin-x86_64"),
-        ("macos", "aarch64") => Ok("darwin-arm64"),
+        ("macos", "aarch64") => Ok(Platform::DarwinArm64.as_str()),
         (os, arch) => Err(Error::new(
             Code::BinaryUnavailable,
             format!("unsupported platform {os}-{arch}"),
@@ -203,7 +203,7 @@ pub(crate) fn platform() -> Result<&'static str, Error> {
 
 /// The platform's lightest binary, for a session that runs no engine.
 pub(crate) fn relay_backend(platform: &str) -> Backend {
-    if platform == "darwin-arm64" {
+    if platform == Platform::DarwinArm64.as_str() {
         Backend::Metal
     } else {
         Backend::Cpu
@@ -502,7 +502,7 @@ pub(crate) fn ensure_probe(
     let temp = dir.join(format!(".{}", new_id()));
     let placed = fetch_archive(entry, &temp, IDLE_TIMEOUT, cancel, |_| {})
         .map_err(|f| Fail::GGen(f.unavailable(&entry.url)))
-        .and_then(|()| Ok(set_executable(&temp)?))
+        .and_then(|()| Ok(set_mode(&temp, 0o755)?))
         .and_then(|()| match std::fs::rename(&temp, &path) {
             Err(e) if !path.exists() => Err(e.into()),
             _ => Ok(()),
@@ -511,21 +511,15 @@ pub(crate) fn ensure_probe(
     placed.map(|()| path)
 }
 
-fn set_executable(path: &Path) -> io::Result<()> {
+fn set_mode(path: &Path, mode: u32) -> io::Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755))?;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))?;
     }
     #[cfg(not(unix))]
-    let _ = path;
+    let _ = (path, mode);
     Ok(())
-}
-
-fn recorded_digest(dir: &Path) -> String {
-    std::fs::read_to_string(dir.join(ARCHIVE_DIGEST))
-        .map(|text| text.trim().to_ascii_lowercase())
-        .unwrap_or_default()
 }
 
 pub(crate) fn holds_digest(dir: &Path, sha256: &str) -> Option<bool> {
@@ -554,29 +548,8 @@ pub(crate) fn install(
     let temp = binary_dir.join(format!(".{key}-{}", new_id()));
     std::fs::create_dir(&temp)?;
     let temp = RemoveOnDrop(temp);
-    install_into(entry, &temp.0, &dest, platform, backend, options, cancel)
-}
-
-/// Removes the directory, also when `on_download` panics.
-struct RemoveOnDrop(PathBuf);
-
-impl Drop for RemoveOnDrop {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
-
-fn install_into(
-    entry: &Entry,
-    temp: &Path,
-    dest: &Path,
-    platform: &str,
-    backend: Backend,
-    options: &BinaryOptions,
-    cancel: &AtomicBool,
-) -> Result<(), Fail> {
-    let key = format!("{platform}-{backend}");
-    let archive = temp.join("archive.zip");
+    let extracted = temp.0.join(&key);
+    let archive = temp.0.join("archive.zip");
     let total = entry.size as u64;
     let idle_timeout = options.idle_timeout.unwrap_or(IDLE_TIMEOUT);
     fetch_archive(entry, &archive, idle_timeout, cancel, |completed| {
@@ -588,29 +561,28 @@ fn install_into(
             });
         }
     })
-    .and_then(|()| extract(&archive, &temp.join(&key)).map_err(Fail::Other))
+    .and_then(|()| extract(&archive, &extracted).map_err(Fail::Other))
     .map_err(|f| Fail::GGen(f.unavailable(&entry.url)))?;
-    let exe = executable(temp, platform, backend);
+    let exe = executable(&temp.0, platform, backend);
     if !exe.exists() {
         return Err(unavailable(format!(
             "{}: no ggen executable in the archive",
             entry.url
         )));
     }
-    set_executable(&exe)?;
+    set_mode(&exe, 0o755)?;
     std::fs::write(
-        temp.join(&key).join(ARCHIVE_DIGEST),
+        extracted.join(ARCHIVE_DIGEST),
         format!("{}\n", entry.sha256),
     )?;
-    if let Err(e) = std::fs::rename(temp.join(&key), dest) {
-        let binary_dir = dest.parent().expect("dest is in binaryDir");
+    if let Err(e) = std::fs::rename(&extracted, &dest) {
         if !executable(binary_dir, platform, backend).exists() {
             return Err(unavailable(format!(
                 "{} exists without the ggen executable; remove it ({e})",
                 dest.display()
             )));
         }
-        if recorded_digest(dest) != entry.sha256.to_ascii_lowercase() {
+        if holds_digest(&dest, &entry.sha256) != Some(true) {
             return Err(unavailable(format!(
                 "{} holds another archive than {}; remove it",
                 dest.display(),
@@ -619,6 +591,15 @@ fn install_into(
         }
     }
     Ok(())
+}
+
+/// Removes the directory, also when `on_download` panics.
+struct RemoveOnDrop(PathBuf);
+
+impl Drop for RemoveOnDrop {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
 }
 
 fn fetch_archive(
@@ -734,18 +715,13 @@ fn extract(archive: &Path, dest: &Path) -> Result<(), String> {
         if let Some(parent) = target.parent() {
             std::fs::create_dir_all(parent).map_err(failed)?;
         }
-        let mode = entry.unix_mode().map_or(0, |mode| mode & 0o777);
+        let mode = match entry.unix_mode().map_or(0, |mode| mode & 0o777) {
+            0 => 0o644,
+            mode => mode,
+        };
         let mut out = std::fs::File::create(&target).map_err(failed)?;
         io::copy(&mut entry, &mut out).map_err(failed)?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let mode = if mode == 0 { 0o644 } else { mode };
-            std::fs::set_permissions(&target, std::fs::Permissions::from_mode(mode))
-                .map_err(failed)?;
-        }
-        #[cfg(not(unix))]
-        let _ = mode;
+        set_mode(&target, mode).map_err(failed)?;
     }
     Ok(())
 }
