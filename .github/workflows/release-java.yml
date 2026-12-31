@@ -9,8 +9,13 @@ defaults:
   run:
     shell: bash
 jobs:
-  publish:
+  test:
     if: startsWith(github.ref, 'refs/tags/clients/java/v')
+    uses: ./.github/workflows/client-java.yml
+    with:
+      released: true
+  publish:
+    needs: test
     runs-on: ubuntu-24.04
     env:
       TAG: ${{ github.ref_name }}
@@ -33,14 +38,6 @@ jobs:
             sleep 30
           done
           exit 1
-      - run: ./gradlew --no-daemon lint
-      - name: Binary of the released server
-        run: |
-          GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" GGEN_RESOLVE_ENV="$GITHUB_ENV" \
-            ./gradlew --no-daemon test --tests '*ReleaseTest.resolveTheReleasedBinary'
-      - run: cargo build --locked -p ggen-fake-providers
-        working-directory: .
-      - run: ./gradlew --no-daemon test
       - env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}

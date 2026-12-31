@@ -1,0 +1,53 @@
+name: client-python
+on:
+  workflow_call:
+    inputs:
+      released:
+        description: Test against the released server instead of the caller's ggen-cpu artifact.
+        type: boolean
+        default: false
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        python: ["3.11", "3.15"]
+    defaults:
+      run:
+        working-directory: clients/python
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - if: matrix.python == '3.11'
+        run: |
+          uv run --locked python scripts/generate.py
+          git diff --exit-code src/ggen/_kinds.py
+          uv run --locked mypy
+          uv run --locked pyright
+          uv run --locked ruff check .
+          uv run --locked ruff format --check .
+      - if: inputs.released
+        name: Binary of the released server
+        run: |
+          GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" GGEN_RESOLVE_ENV="$GITHUB_ENV" \
+            uv run --locked pytest tests/test_release.py
+      - if: inputs.released
+        run: cargo build --locked -p ggen-fake-providers
+        working-directory: .
+      - if: "!inputs.released"
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: ggen-cpu
+          path: target
+      - if: "!inputs.released"
+        run: chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
+      - run: uv run --locked pytest

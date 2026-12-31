@@ -9,8 +9,13 @@ defaults:
   run:
     shell: bash
 jobs:
-  publish:
+  test:
     if: startsWith(github.ref, 'refs/tags/clients/go/v')
+    uses: ./.github/workflows/client-go.yml
+    with:
+      released: true
+  publish:
+    needs: test
     runs-on: ubuntu-24.04
     env:
       TAG: ${{ github.ref_name }}
@@ -27,15 +32,5 @@ jobs:
           cache: false
       - name: Tag matches the package
         run: python3 ../../scripts/clients.py check --no-registry --on-main "$GITHUB_SHA" "$TAG"
-      - run: |
-          test -z "$(gofmt -l .)" || { gofmt -l . >&2; exit 1; }
-          go vet ./...
-      - name: Binary of the released server
-        run: |
-          GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" GGEN_RESOLVE_ENV="$GITHUB_ENV" \
-            go test -run '^TestResolveTheReleasedBinary$' -count=1 -v .
-      - run: cargo build --locked -p ggen-fake-providers
-        working-directory: .
-      - run: go test -race ./...
       - name: Publish to the module proxy
         run: GOPROXY=https://proxy.golang.org go list -m "github.com/shiwano/ggen/clients/go@${TAG#clients/go/}"

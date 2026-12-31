@@ -241,67 +241,11 @@ jobs:
   typescript:
     needs: [changes, server]
     if: needs.changes.outputs.typescript == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      matrix:
-        node: [22, 26]
-    defaults:
-      run:
-        working-directory: clients/typescript
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: ${{ matrix.node }}
-          cache: npm
-          cache-dependency-path: clients/typescript/package-lock.json
-      - run: npm ci
-      - if: matrix.node == 22
-        run: |
-          npm run generate
-          git diff --exit-code src/openapi.ts src/kinds.ts src/outputs.ts
-          npm run typecheck
-          npm run lint
-          npm run format:check
-      - uses: actions/download-artifact@v8.0.2
-        with:
-          name: ggen-cpu
-          path: target
-      - run: |
-          chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
-          npm test
+    uses: ./.github/workflows/client-typescript.yml
   ruby:
     needs: [changes, server]
     if: needs.changes.outputs.ruby == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      matrix:
-        ruby: ["3.3", "4.0"]
-    defaults:
-      run:
-        working-directory: clients/ruby
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: ruby/setup-ruby@v1.348.0
-        with:
-          ruby-version: ${{ matrix.ruby }}
-          bundler-cache: true
-          working-directory: clients/ruby
-      - if: matrix.ruby == '3.3'
-        run: |
-          bundle exec rake generate
-          git diff --exit-code lib/ggen/kinds.rb sig/ggen/kinds.rbs
-          bundle exec rake typecheck
-          bundle exec rake lint
-      - uses: actions/download-artifact@v8.0.2
-        with:
-          name: ggen-cpu
-          path: target
-      - run: |
-          chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
-          bundle exec rake test
+    uses: ./.github/workflows/client-ruby.yml
   php:
     needs: [changes, server]
     if: needs.changes.outputs.php == 'true'
@@ -342,225 +286,35 @@ jobs:
   go:
     needs: [changes, server]
     if: needs.changes.outputs.go == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: clients/go
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-go@v7.1.0
-        with:
-          go-version-file: clients/go/go.mod
-          cache: false
-      - run: |
-          go generate ./...
-          git diff --exit-code kinds.go
-          test -z "$(gofmt -l .)" || { gofmt -l . >&2; exit 1; }
-          go vet ./...
-      - uses: actions/download-artifact@v8.0.2
-        with:
-          name: ggen-cpu
-          path: target
-      - run: |
-          chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
-          go test -race ./...
+    uses: ./.github/workflows/client-go.yml
   python:
     needs: [changes, server]
     if: needs.changes.outputs.python == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      matrix:
-        python: ["3.11", "3.15"]
-    defaults:
-      run:
-        working-directory: clients/python
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: astral-sh/setup-uv@v10.4.2
-        with:
-          python-version: ${{ matrix.python }}
-          enable-cache: false
-      - if: matrix.python == '3.11'
-        run: |
-          uv run --locked python scripts/generate.py
-          git diff --exit-code src/ggen/_kinds.py
-          uv run --locked mypy
-          uv run --locked pyright
-          uv run --locked ruff check .
-          uv run --locked ruff format --check .
-      - uses: actions/download-artifact@v8.0.2
-        with:
-          name: ggen-cpu
-          path: target
-      - run: |
-          chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
-          uv run --locked pytest
+    uses: ./.github/workflows/client-python.yml
   rust:
     needs: [changes, server]
     if: needs.changes.outputs.rust == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      CARGO_INCREMENTAL: 0
-      CARGO_PROFILE_DEV_DEBUG: 0
-      CARGO_PROFILE_TEST_DEBUG: 0
-    defaults:
-      run:
-        working-directory: clients/rust
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - run: |
-          rustup component add rustfmt clippy
-          cargo fmt --check
-          cargo clippy --locked --all-targets -- -D warnings
-      - uses: actions/download-artifact@v8.0.2
-        with:
-          name: ggen-cpu
-          path: target
-      - run: |
-          chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
-          cargo test --locked
+    uses: ./.github/workflows/client-rust.yml
   csharp:
     needs: [changes, server]
     if: needs.changes.outputs.csharp == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      DOTNET_CLI_TELEMETRY_OPTOUT: 1
-      DOTNET_NOLOGO: 1
-    defaults:
-      run:
-        working-directory: clients/csharp
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-dotnet@v6.1.0
-        with:
-          global-json-file: clients/csharp/global.json
-      - run: |
-          dotnet run scripts/Generate.cs
-          git diff --exit-code src/GGen/Kinds.g.cs
-          dotnet restore GGen.slnx --locked-mode
-          dotnet format GGen.slnx --verify-no-changes --no-restore
-          dotnet build GGen.slnx --no-restore
-      - uses: actions/download-artifact@v8.0.2
-        with:
-          name: ggen-cpu
-          path: target
-      - run: |
-          chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
-          dotnet test GGen.slnx --no-build
+    uses: ./.github/workflows/client-csharp.yml
   java:
     needs: [changes, server]
     if: needs.changes.outputs.java == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      matrix:
-        java: ["21", "27"]
-    defaults:
-      run:
-        working-directory: clients/java
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-java@v6.3.0
-        with:
-          distribution: temurin
-          java-version: ${{ matrix.java }}
-      - id: dependencies
-        run: |
-          for i in 1 2 3; do
-            ./gradlew --no-daemon --debug dependencies >"gradle-$i.log" 2>&1 && exit
-            sleep 30
-          done
-          exit 1
-      - if: failure() && steps.dependencies.outcome == 'failure'
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: gradle-log-java-${{ matrix.java }}
-          path: clients/java/gradle-*.log
-      - if: matrix.java == '21'
-        run: |
-          ./gradlew --no-daemon generate
-          git diff --exit-code src/generated
-          ./gradlew --no-daemon lint
-      - uses: actions/download-artifact@v8.0.2
-        with:
-          name: ggen-cpu
-          path: target
-      - run: |
-          chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
-          ./gradlew --no-daemon test
+    uses: ./.github/workflows/client-java.yml
   unity:
     needs: changes
     if: needs.changes.outputs.unity == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      DOTNET_CLI_TELEMETRY_OPTOUT: 1
-      DOTNET_NOLOGO: 1
-    defaults:
-      run:
-        working-directory: clients/unity
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-dotnet@v6.1.0
-        with:
-          global-json-file: clients/csharp/global.json
-      - run: python3 'Scripts~/plugins.py'
-      - name: Runtime, Editor and tests compile against the Unity API stubs
-        run: dotnet build 'Tests~'
-      - name: Every asset has a .meta
-        run: |
-          find . -name '*~' -prune -o ! -path . ! -name '.*' ! -name '*.meta' -print |
-            while read -r asset; do [ -f "$asset.meta" ] || { echo "$asset has no .meta" >&2; exit 1; }; done
+    uses: ./.github/workflows/client-unity.yml
   unreal:
     needs: changes
     if: needs.changes.outputs.unreal == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: clients/unreal
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - run: |
-          pipx install clang-format==21.1.8
-          find Source/GGen Tests/Stubs Tests/Host/Source \( -name '*.h' -o -name '*.cpp' -o -name '*.inl' \) -print0 |
-            xargs -0 clang-format --dry-run --Werror
-      - run: |
-          python3 Scripts/generate.py
-          git diff --exit-code Source/GGen
-      - run: python3 Scripts/vendor.py
-      - name: Source and tests compile against the Unreal Engine API stubs
-        run: |
-          cmake -S Tests -B Tests/build
-          cmake --build Tests/build -j "$(nproc)"
+    uses: ./.github/workflows/client-unreal.yml
   cpp:
     needs: [changes, server]
     if: needs.changes.outputs.cpp == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: clients/cpp
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - run: |
-          pipx install clang-format==21.1.8
-          cmake -S . -B build -DGGEN_WARNINGS_AS_ERRORS=ON
-          cmake --build build --target generate
-          git diff --exit-code include/ggen/outputs.g.hpp src/kinds.g.cpp test/outputs.g.cpp
-          cmake --build build --target format-check
-          cmake --build build -j "$(nproc)"
-      - uses: actions/download-artifact@v8.0.2
-        with:
-          name: ggen-cpu
-          path: target
-      - run: |
-          chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
-          ./build/test/ggen_tests
+    uses: ./.github/workflows/client-cpp.yml
   cpp-platforms:
     needs: changes
     if: needs.changes.outputs.cpp-platforms == 'true'

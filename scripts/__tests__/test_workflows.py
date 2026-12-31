@@ -39,6 +39,11 @@ class WorkflowsTest(unittest.TestCase):
     def setUp(self):
         self.workflows = workflows()
 
+    def called(self, job):
+        """The workflow of this repository that a job calls."""
+        if "uses" in job:
+            return self.workflows[job["uses"].removeprefix("./.github/workflows/")]
+
     def test_run_steps_default_to_bash(self):
         for name, workflow in self.workflows.items():
             with self.subTest(name):
@@ -74,8 +79,27 @@ class WorkflowsTest(unittest.TestCase):
 
     def test_ci_jobs_have_a_timeout(self):
         for name, job in self.workflows["ci.yml"]["jobs"].items():
-            with self.subTest(name):
-                self.assertIn("timeout-minutes", job)
+            called = self.called(job)
+            for part in called["jobs"].values() if called else [job]:
+                with self.subTest(name):
+                    self.assertIn("timeout-minutes", part)
+
+    def test_a_client_is_published_after_the_tests_of_ci(self):
+        ci = self.workflows["ci.yml"]["jobs"]
+        for name, workflow in self.workflows.items():
+            language = name.removeprefix("release-").removesuffix(".yml")
+            if not name.startswith("release-"):
+                continue
+            with self.subTest(language):
+                test, *others = workflow["jobs"]
+                self.assertEqual(workflow["jobs"][test]["uses"], ci[language]["uses"])
+                inputs = self.called(ci[language])["on"]["workflow_call"] or {}
+                self.assertEqual(
+                    workflow["jobs"][test].get("with", {}).get("released", False),
+                    "released" in inputs.get("inputs", {}),
+                )
+                for job in others:
+                    self.assertIn(test, ancestors(workflow["jobs"], job))
 
     def test_release_attests_only_an_unreleased_tag(self):
         steps = self.workflows["release.yml"]["jobs"]["publish"]["steps"]

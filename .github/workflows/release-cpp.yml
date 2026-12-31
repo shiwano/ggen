@@ -9,8 +9,13 @@ defaults:
   run:
     shell: bash
 jobs:
-  verify:
+  test:
     if: startsWith(github.ref, 'refs/tags/clients/cpp/v')
+    uses: ./.github/workflows/client-cpp.yml
+    with:
+      released: true
+  verify:
+    needs: test
     runs-on: ubuntu-24.04
     env:
       TAG: ${{ github.ref_name }}
@@ -23,13 +28,3 @@ jobs:
           fetch-depth: 0
       - name: Tag matches the package
         run: python3 ../../scripts/clients.py check --no-registry --on-main "$GITHUB_SHA" "$TAG"
-      - run: |
-          cmake -S . -B build -DGGEN_WARNINGS_AS_ERRORS=ON
-          cmake --build build -j "$(nproc)"
-      - name: Binary of the released server
-        run: |
-          GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" GGEN_RESOLVE_ENV="$GITHUB_ENV" \
-            ./build/test/ggen_tests "resolve the released binary"
-      - run: cargo build --locked -p ggen-fake-providers
-        working-directory: .
-      - run: ./build/test/ggen_tests

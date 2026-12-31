@@ -1,0 +1,46 @@
+name: client-rust
+on:
+  workflow_call:
+    inputs:
+      released:
+        description: Test against the released server instead of the caller's ggen-cpu artifact.
+        type: boolean
+        default: false
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+    defaults:
+      run:
+        working-directory: clients/rust
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: |
+          rustup component add rustfmt clippy
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+      - if: inputs.released
+        name: Binary of the released server
+        run: |
+          GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" GGEN_RESOLVE_ENV="$GITHUB_ENV" \
+            cargo test --locked --lib tests::resolve_the_released_binary -- --exact
+      - if: inputs.released
+        run: cargo build --locked -p ggen-fake-providers
+        working-directory: .
+      - if: "!inputs.released"
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: ggen-cpu
+          path: target
+      - if: "!inputs.released"
+        run: chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
+      - run: cargo test --locked

@@ -1,0 +1,47 @@
+name: client-go
+on:
+  workflow_call:
+    inputs:
+      released:
+        description: Test against the released server instead of the caller's ggen-cpu artifact.
+        type: boolean
+        default: false
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: clients/go
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: clients/go/go.mod
+          cache: false
+      - run: |
+          go generate ./...
+          git diff --exit-code kinds.go
+          test -z "$(gofmt -l .)" || { gofmt -l . >&2; exit 1; }
+          go vet ./...
+      - if: inputs.released
+        name: Binary of the released server
+        run: |
+          GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" GGEN_RESOLVE_ENV="$GITHUB_ENV" \
+            go test -run '^TestResolveTheReleasedBinary$' -count=1 -v .
+      - if: inputs.released
+        run: cargo build --locked -p ggen-fake-providers
+        working-directory: .
+      - if: "!inputs.released"
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: ggen-cpu
+          path: target
+      - if: "!inputs.released"
+        run: chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
+      - run: go test -race ./...

@@ -1,0 +1,50 @@
+name: client-csharp
+on:
+  workflow_call:
+    inputs:
+      released:
+        description: Test against the released server instead of the caller's ggen-cpu artifact.
+        type: boolean
+        default: false
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    defaults:
+      run:
+        working-directory: clients/csharp
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          global-json-file: clients/csharp/global.json
+      - run: |
+          dotnet run scripts/Generate.cs
+          git diff --exit-code src/GGen/Kinds.g.cs
+          dotnet restore GGen.slnx --locked-mode
+          dotnet format GGen.slnx --verify-no-changes --no-restore
+          dotnet build GGen.slnx --no-restore
+      - if: inputs.released
+        name: Binary of the released server
+        run: |
+          GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" GGEN_RESOLVE_ENV="$GITHUB_ENV" \
+            dotnet test --project test/GGen.Tests --no-build --filter-method '*.ResolveTheReleasedBinary'
+      - if: inputs.released
+        run: cargo build --locked -p ggen-fake-providers
+        working-directory: .
+      - if: "!inputs.released"
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: ggen-cpu
+          path: target
+      - if: "!inputs.released"
+        run: chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
+      - run: dotnet test GGen.slnx --no-build

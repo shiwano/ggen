@@ -9,8 +9,13 @@ defaults:
   run:
     shell: bash
 jobs:
-  publish:
+  test:
     if: startsWith(github.ref, 'refs/tags/clients/python/v')
+    uses: ./.github/workflows/client-python.yml
+    with:
+      released: true
+  publish:
+    needs: test
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -30,18 +35,6 @@ jobs:
           enable-cache: false
       - name: Tag matches the package
         run: python3 ../../scripts/clients.py check --on-main "$GITHUB_SHA" "$TAG"
-      - run: |
-          uv run --locked mypy
-          uv run --locked pyright
-          uv run --locked ruff check .
-          uv run --locked ruff format --check .
-      - name: Binary of the released server
-        run: |
-          GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" GGEN_RESOLVE_ENV="$GITHUB_ENV" \
-            uv run --locked pytest tests/test_release.py
-      - run: cargo build --locked -p ggen-fake-providers
-        working-directory: .
-      - run: uv run --locked pytest
       - run: |
           cp ../../LICENSE .
           uv build

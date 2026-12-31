@@ -9,8 +9,13 @@ defaults:
   run:
     shell: bash
 jobs:
-  publish:
+  test:
     if: startsWith(github.ref, 'refs/tags/clients/ruby/v')
+    uses: ./.github/workflows/client-ruby.yml
+    with:
+      released: true
+  publish:
+    needs: test
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -27,20 +32,8 @@ jobs:
       - uses: ruby/setup-ruby@v1.348.0
         with:
           ruby-version: "3.4"
-          bundler-cache: true
-          working-directory: clients/ruby
       - name: Tag matches the package
         run: python3 ../../scripts/clients.py check --on-main "$GITHUB_SHA" "$TAG"
-      - run: |
-          bundle exec rake typecheck
-          bundle exec rake lint
-      - name: Binary of the released server
-        run: |
-          GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" GGEN_RESOLVE_ENV="$GITHUB_ENV" \
-            bundle exec ruby test/release_test.rb
-      - run: cargo build --locked -p ggen-fake-providers
-        working-directory: .
-      - run: bundle exec rake test
       - uses: rubygems/configure-rubygems-credentials@v2.2.0
         with:
           owner: "97486"

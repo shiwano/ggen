@@ -9,8 +9,13 @@ defaults:
   run:
     shell: bash
 jobs:
-  publish:
+  test:
     if: startsWith(github.ref, 'refs/tags/clients/csharp/v')
+    uses: ./.github/workflows/client-csharp.yml
+    with:
+      released: true
+  publish:
+    needs: test
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -31,17 +36,7 @@ jobs:
           global-json-file: clients/csharp/global.json
       - name: Tag matches the package
         run: python3 ../../scripts/clients.py check --on-main "$GITHUB_SHA" "$TAG"
-      - run: |
-          dotnet restore GGen.slnx --locked-mode
-          dotnet format GGen.slnx --verify-no-changes --no-restore
-          dotnet build GGen.slnx --no-restore
-      - name: Binary of the released server
-        run: |
-          GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" GGEN_RESOLVE_ENV="$GITHUB_ENV" \
-            dotnet test --project test/GGen.Tests --no-build --filter-method '*.ResolveTheReleasedBinary'
-      - run: cargo build --locked -p ggen-fake-providers
-        working-directory: .
-      - run: dotnet test GGen.slnx --no-build
+      - run: dotnet restore GGen.slnx --locked-mode
       - run: dotnet pack src/GGen --no-restore -c Release -o dist
       - uses: nuget/login@v1.2.0
         id: login

@@ -1,0 +1,62 @@
+name: client-java
+on:
+  workflow_call:
+    inputs:
+      released:
+        description: Test against the released server instead of the caller's ggen-cpu artifact.
+        type: boolean
+        default: false
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        java: ["21", "27"]
+    defaults:
+      run:
+        working-directory: clients/java
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - id: dependencies
+        run: |
+          for i in 1 2 3; do
+            ./gradlew --no-daemon --debug dependencies >"gradle-$i.log" 2>&1 && exit
+            sleep 30
+          done
+          exit 1
+      - if: failure() && steps.dependencies.outcome == 'failure'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: gradle-log-java-${{ matrix.java }}
+          path: clients/java/gradle-*.log
+      - if: matrix.java == '21'
+        run: |
+          ./gradlew --no-daemon generate
+          git diff --exit-code src/generated
+          ./gradlew --no-daemon lint
+      - if: inputs.released
+        name: Binary of the released server
+        run: |
+          GGEN_RESOLVE_DIR="$RUNNER_TEMP/ggen" GGEN_RESOLVE_ENV="$GITHUB_ENV" \
+            ./gradlew --no-daemon test --tests '*ReleaseTest.resolveTheReleasedBinary'
+      - if: inputs.released
+        run: cargo build --locked -p ggen-fake-providers
+        working-directory: .
+      - if: "!inputs.released"
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: ggen-cpu
+          path: target
+      - if: "!inputs.released"
+        run: chmod +x ../../target/debug/ggen ../../target/debug/ggen-fake-provider
+      - run: ./gradlew --no-daemon test
