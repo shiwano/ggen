@@ -372,7 +372,7 @@ FGGenCancellation UGGenSession::Run(const FGGenRequest& Request, TFunction<void(
 	check(IsInGameThread());
 	TSharedPtr<FGGenStop> Stop = MakeShared<FGGenStop>();
 	TSharedCallback<FGGenProgress> Progress = Share(MoveTemp(OnProgress));
-	TOptional<ggen::Job> Job;
+	TSharedRef<TFunction<void(FRunResult&&)>> Done = MakeShared<TFunction<void(FRunResult&&)>>(MoveTemp(OnDone));
 	try
 	{
 		if (!Client)
@@ -397,44 +397,41 @@ FGGenCancellation UGGenSession::Run(const FGGenRequest& Request, TFunction<void(
 		}
 		Options.on_log = &LogRecord;
 		Options.stop_token = Stop->Source.get_token();
-		Job.Emplace(Client->GGen.submit(ToUtf8(Request.Kind), std::move(Options)));
+		Options.on_done = [Done](const ggen::Job& Job)
+		{
+			TOptional<FGGenResult> Result;
+			TOptional<FGGenError> Error;
+			try
+			{
+				Result = ConvertResult(Job.result());
+			}
+			catch (...)
+			{
+				Error = CurrentError();
+			}
+			PostToGameThread(
+			    [Result = MoveTemp(Result), Error = MoveTemp(Error), OnDone = MoveTemp(*Done)]() mutable
+			    {
+				    if (Error)
+				    {
+					    OnDone(MakeError(MoveTemp(*Error)));
+				    }
+				    else
+				    {
+					    OnDone(MakeValue(MoveTemp(*Result)));
+				    }
+			    });
+		};
+		Client->GGen.submit(ToUtf8(Request.Kind), std::move(Options));
 	}
 	catch (...)
 	{
 		AsyncTask(ENamedThreads::GameThread,
-		          [Error = CurrentError(), OnDone = MoveTemp(OnDone)]() mutable
+		          [Error = CurrentError(), OnDone = MoveTemp(*Done)]() mutable
 		          {
 			          OnDone(MakeError(MoveTemp(Error)));
 		          });
-		return FGGenCancellation(Stop);
 	}
-
-	RunWorker(
-	    [Job = MoveTemp(*Job), OnDone = MoveTemp(OnDone)]() mutable
-	    {
-		    TOptional<FGGenResult> Result;
-		    TOptional<FGGenError> Error;
-		    try
-		    {
-			    Result = ConvertResult(Job.result());
-		    }
-		    catch (...)
-		    {
-			    Error = CurrentError();
-		    }
-		    PostToGameThread(
-		        [Result = MoveTemp(Result), Error = MoveTemp(Error), OnDone = MoveTemp(OnDone)]() mutable
-		        {
-			        if (Error)
-			        {
-				        OnDone(MakeError(MoveTemp(*Error)));
-			        }
-			        else
-			        {
-				        OnDone(MakeValue(MoveTemp(*Result)));
-			        }
-		        });
-	    });
 	return FGGenCancellation(Stop);
 }
 
