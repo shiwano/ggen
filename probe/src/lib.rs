@@ -748,10 +748,9 @@ fn text<T: Copy + Into<i16>>(bytes: &[T]) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
 
     #[test]
     fn cuda_minimums_follow_the_release_toolkit_and_targets() {
@@ -764,6 +763,7 @@ mod tests {
         cuda_min_capability(CUDA_TARGETS);
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn cpu_names_come_from_the_first_model_name() {
         let cpuinfo = "processor\t: 0\nvendor_id\t: AuthenticAMD\nmodel name\t:  AMD Ryzen 9 \n\nprocessor\t: 1\nmodel name\t: other\n";
@@ -771,6 +771,7 @@ mod tests {
         assert_eq!(cpuinfo_model("processor\t: 0\nBogoMIPS\t: 48.00\n"), None);
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn gfx_targets_decode_kfd_versions() {
         assert_eq!(gfx_target(110501), "gfx1151");
@@ -778,8 +779,11 @@ mod tests {
         assert_eq!(gfx_target(90010), "gfx90a");
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn kfd_gpus_skip_cpu_nodes_in_node_order() {
+        use std::fs;
+
         let dir = tempfile::tempdir().unwrap();
         let node = |id: &str, version: u64, banks: &[u64]| {
             let path = dir.path().join(id);
@@ -811,8 +815,21 @@ mod tests {
                 ("gfx1030".to_string(), 0),
             ]
         );
+    }
+
+    #[cfg(any(target_os = "linux", windows))]
+    #[test]
+    fn rocm_devices_are_those_the_release_targets() {
         assert!(rocm_supported("gfx1151"));
         assert!(!rocm_supported("gfx1030"));
+        assert!(!rocm_supported("gfx115"));
+    }
+
+    #[test]
+    fn device_names_end_at_the_first_nul() {
+        assert_eq!(text(b"Radeon\0garbage"), "Radeon");
+        assert_eq!(text(b"Arc"), "Arc");
+        assert_eq!(text::<u8>(&[]), "");
     }
 
     #[test]
@@ -892,6 +909,7 @@ mod tests {
         assert_eq!(vulkan_memory(VK_DEVICE_TYPE_INTEGRATED_GPU, &heaps), 42);
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn visible_devices_apply_rocr_then_hip_lists() {
         let list = |value: &str| Some(value.to_string());

@@ -1,6 +1,6 @@
 use crate::{
     error::{Code, Error},
-    stdio::{Backend, Relay, Upload, Wait},
+    stdio::{Backend, Failure, Relay, Upload, Wait},
 };
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -9,7 +9,9 @@ use std::{
     sync::{Mutex, OnceLock},
     time::{Duration, Instant},
 };
-use ureq::Agent;
+use ureq::{Agent, RequestBuilder};
+
+mod server;
 
 pub const API_KEY_ENV: &str = "RUNPOD_API_KEY";
 const API_URL_ENV: &str = "GGEN_RUNPOD_API_URL";
@@ -191,9 +193,17 @@ pub struct Instance {
     pub renew_every: Duration,
 }
 
+enum Call<'a> {
+    Get,
+    Post(&'a Value),
+    Delete,
+}
+
 #[derive(Clone)]
 pub struct Runpod {
     agent: Agent,
+    /// Sends the requests to the servers on the Pods.
+    servers: Agent,
     api: String,
     proxy: String,
     key: String,
@@ -217,6 +227,7 @@ impl Runpod {
             .new_agent();
         Ok(Self {
             agent,
+            servers: server::agent(),
             api: std::env::var(API_URL_ENV)
                 .unwrap_or_else(|_| "https://api.runpod.io/v2".into())
                 .trim_end_matches('/')
@@ -227,32 +238,34 @@ impl Runpod {
         })
     }
 
-    fn call(&self, method: &str, path: &str, body: Option<&Value>) -> Result<(u16, Value), Error> {
-        let url = format!("{}/{path}", self.api);
-        let auth = format!("Bearer {}", self.key);
+    fn request<B>(
+        &self,
+        method: fn(&Agent, String) -> RequestBuilder<B>,
+        path: &str,
+    ) -> RequestBuilder<B> {
+        method(&self.agent, format!("{}/{path}", self.api))
+            .header("Authorization", format!("Bearer {}", self.key))
+    }
+
+    fn call(&self, call: Call, path: &str) -> Result<(u16, Value), Error> {
+        let repeatable = !matches!(call, Call::Post(_));
         let mut attempt = 0;
         loop {
             attempt += 1;
-            let response = match (method, body) {
-                ("POST", Some(body)) => self
-                    .agent
-                    .post(&url)
-                    .header("Authorization", &auth)
+            let response = match &call {
+                Call::Get => self.request(Agent::get, path).call(),
+                Call::Post(body) => self
+                    .request(Agent::post, path)
                     .header("Content-Type", "application/json")
                     .send(body.to_string()),
-                ("DELETE", _) => self
-                    .agent
-                    .delete(&url)
-                    .header("Authorization", &auth)
-                    .call(),
-                _ => self.agent.get(&url).header("Authorization", &auth).call(),
+                Call::Delete => self.request(Agent::delete, path).call(),
             };
             let retry = match &response {
                 Ok(response) => {
                     let status = response.status().as_u16();
-                    status == 429 || (method != "POST" && status >= 500)
+                    status == 429 || (repeatable && status >= 500)
                 }
-                Err(_) => method != "POST",
+                Err(_) => repeatable,
             };
             if retry && attempt < 3 {
                 std::thread::sleep(Duration::from_secs(2 * attempt));
@@ -286,7 +299,7 @@ impl Runpod {
         let mut pods = Vec::new();
         let mut path = "pods".to_owned();
         loop {
-            let body = self.checked("listing pods", self.call("GET", &path, None)?)?;
+            let body = self.checked("listing pods", self.call(Call::Get, &path)?)?;
             let listed = body["pods"]
                 .as_array()
                 .ok_or_else(|| failed("Runpod: listing pods: no pods in the answer"))?;
@@ -312,7 +325,7 @@ impl Runpod {
     }
 
     fn pod(&self, id: &str) -> Result<Option<Pod>, Error> {
-        let response = self.call("GET", &format!("pods/{id}"), None)?;
+        let response = self.call(Call::Get, &format!("pods/{id}"))?;
         if response.0 == 404 {
             return Ok(None);
         }
@@ -320,7 +333,7 @@ impl Runpod {
     }
 
     pub fn terminate(&self, id: &str) -> Result<(), Error> {
-        let response = self.call("DELETE", &format!("pods/{id}"), None)?;
+        let response = self.call(Call::Delete, &format!("pods/{id}"))?;
         if response.0 == 404 {
             return Ok(());
         }
@@ -331,45 +344,12 @@ impl Runpod {
         self.proxy.replace("{id}", id)
     }
 
-    fn ask(&self, method: &str, url: &str, key: &str) -> Option<u16> {
-        let auth = format!("Bearer {key}");
-        let timeout = Some(Duration::from_secs(10));
-        let response = match method {
-            "POST" => (self.agent.post(url).header("Authorization", &auth))
-                .config()
-                .timeout_global(timeout)
-                .build()
-                .send_empty(),
-            _ => (self.agent.delete(url).header("Authorization", &auth))
-                .config()
-                .timeout_global(timeout)
-                .build()
-                .call(),
-        };
-        response.ok().map(|response| response.status().as_u16())
-    }
-
-    /// Asks the server at `url` to exit unless it is in use: `None` when it
-    /// does not answer.
-    fn shut_down(&self, url: &str, key: &str) -> Option<bool> {
-        for attempt in 1..=3 {
-            match self.ask("POST", &format!("{url}/v1/shutdown"), key) {
-                Some(202) => return Some(true),
-                Some(409) => return Some(false),
-                _ if attempt < 3 => std::thread::sleep(Duration::from_secs(1)),
-                _ => {}
-            }
-        }
-        None
-    }
-
     /// Terminates `pod` unless it is starting, or its server is in use or
     /// does not answer.
     pub fn stop_if_unused(&self, pod: &Pod) -> Result<bool, Error> {
         match pod.status.as_str() {
             "RUNNING" => {
-                let url = self.url(&pod.id);
-                if self.shut_down(&url, &pod.key) != Some(true) {
+                if self.server(&pod.id, &pod.key).shut_down() != Some(true) {
                     return Ok(false);
                 }
             }
@@ -383,12 +363,11 @@ impl Runpod {
     /// Terminates the Pod a session failed to start on, unless another
     /// session may use it.
     fn abandon(&self, instance: &Instance, created: bool) {
+        let server = self.server_of(instance);
         let stop = match self.pod(&instance.id) {
             Ok(None) => false,
-            Err(_) => self.shut_down(&instance.url, &instance.key) == Some(true),
-            Ok(Some(pod)) if pod.status == "RUNNING" => self
-                .shut_down(&instance.url, &instance.key)
-                .unwrap_or(created),
+            Err(_) => server.shut_down() == Some(true),
+            Ok(Some(pod)) if pod.status == "RUNNING" => server.shut_down().unwrap_or(created),
             Ok(Some(pod)) => created || !pod.alive(),
         };
         if stop {
@@ -399,32 +378,15 @@ impl Runpod {
     /// Renews this session's lease on `instance`'s server, and gives when to
     /// renew it next.
     pub fn lease(&self, instance: &Instance) -> Lease {
-        let url = format!("{}/v1/leases/{}", instance.url, instance.lease);
-        let Ok(response) = (self.agent.put(&url))
-            .header("Authorization", format!("Bearer {}", instance.key))
-            .config()
-            .timeout_global(Some(Duration::from_secs(10)))
-            .build()
-            .send_empty()
-        else {
-            return Lease::NoAnswer;
-        };
-        let status = response.status();
-        let text = response.into_body().read_to_string().unwrap_or_default();
-        let body: Value = serde_json::from_str(&text).unwrap_or_default();
-        match (status.as_u16(), body["expiresInMs"].as_u64()) {
-            (200, Some(ms)) => Lease::Held(Duration::from_millis(ms) / 6),
-            (503, _) if body["error"]["code"] == Code::ServerStopping.as_str() => Lease::Refused,
-            _ => Lease::NoAnswer,
-        }
+        self.server_of(instance).lease(&instance.lease)
     }
 
     /// Returns this session's lease and terminates `instance` unless another
     /// session uses it. Fails when its server does not answer.
     pub fn release(&self, instance: &Instance) -> Result<(), Error> {
-        let url = format!("{}/v1/leases/{}", instance.url, instance.lease);
-        self.ask("DELETE", &url, &instance.key);
-        match self.shut_down(&instance.url, &instance.key) {
+        let server = self.server_of(instance);
+        server.end_lease(&instance.lease);
+        match server.shut_down() {
             Some(true) => self.terminate(&instance.id),
             Some(false) => Ok(()),
             None if self.pod(&instance.id)?.is_none_or(|pod| !pod.alive()) => {
@@ -440,28 +402,9 @@ impl Runpod {
     /// The number of unfinished jobs of `pod`'s server, or `None`
     /// when it does not run or answer.
     pub fn jobs(&self, pod: &Pod) -> Option<usize> {
-        if pod.status != "RUNNING" {
-            return None;
-        }
-        let url = format!(
-            "{}/v1/jobs?status=downloading,queued,loading,running",
-            self.url(&pod.id)
-        );
-        let response = self
-            .agent
-            .get(&url)
-            .header("Authorization", format!("Bearer {}", pod.key))
-            .config()
-            .timeout_global(Some(Duration::from_secs(10)))
-            .build()
-            .call()
-            .ok()?;
-        if !response.status().is_success() {
-            return None;
-        }
-        let body: Value =
-            serde_json::from_str(&response.into_body().read_to_string().ok()?).ok()?;
-        Some(body["jobs"].as_array()?.len())
+        (pod.status == "RUNNING")
+            .then(|| self.server(&pod.id, &pod.key).jobs())
+            .flatten()
     }
 
     /// Reuses the Pod named `ggen-<name>` or creates one, and waits until its
@@ -603,7 +546,7 @@ impl Runpod {
                 "cmd": cmd,
                 "restarts": {"policy": "NEVER", "terminateOnExit": true},
             });
-            let created = self.call("POST", "pods", Some(&body));
+            let created = self.call(Call::Post(&body), "pods");
             if let Ok((200..=299, response)) = &created
                 && let Some(pod) = Pod::from_json(response)
             {
@@ -652,20 +595,7 @@ impl Runpod {
 
     /// Whether `instance`'s server answers and leases it, and when to renew the lease.
     fn healthy(&self, instance: &Instance) -> Lease {
-        let healthy = self
-            .agent
-            .get(format!("{}/v1/health", instance.url))
-            .header("Authorization", format!("Bearer {}", instance.key))
-            .config()
-            .timeout_global(Some(Duration::from_secs(10)))
-            .build()
-            .call()
-            .ok()
-            .filter(|response| response.status().is_success())
-            .and_then(|response| response.into_body().read_to_string().ok())
-            .and_then(|text| serde_json::from_str::<Value>(&text).ok())
-            .is_some_and(|health| health["version"].is_string());
-        if healthy {
+        if self.server_of(instance).healthy() {
             self.lease(instance)
         } else {
             Lease::NoAnswer
@@ -740,11 +670,6 @@ pub struct PodRelay {
     gone: OnceLock<String>,
 }
 
-/// Whether `error` is an answer that did not come from the server.
-fn from_proxy(error: &Error) -> bool {
-    error.message.starts_with("relay: ")
-}
-
 impl PodRelay {
     pub fn new(relay: Relay, runpod: Runpod, pod: String) -> Self {
         Self {
@@ -758,15 +683,15 @@ impl PodRelay {
 
     /// Sends again while the proxy answers. The job ID keeps a submission from
     /// running twice.
-    fn retried<T>(&self, send: impl Fn() -> Result<T, Error>) -> Result<T, Error> {
+    fn retried<T>(&self, send: impl Fn() -> Result<T, Failure>) -> Result<T, Error> {
         let mut attempt = 1;
         loop {
             match send() {
-                Err(error) if from_proxy(&error) && attempt < 5 => {
+                Err(Failure::Unanswered(_)) if attempt < 5 => {
                     std::thread::sleep(Duration::from_secs(1));
                     attempt += 1;
                 }
-                result => return result,
+                result => return Ok(result?),
             }
         }
     }
@@ -799,26 +724,22 @@ impl Backend for PodRelay {
         self.relay.health()
     }
     fn upload(&self, id: &str, media_type: &str, file: &Upload) -> Result<(), Error> {
-        self.retried(|| self.relay.upload(id, media_type, file))
+        self.retried(|| self.relay.send_upload(id, media_type, file))
     }
     fn submit(&self, id: &str, body: &Value) -> Result<Value, Error> {
-        self.retried(|| self.relay.submit(id, body))
+        self.retried(|| self.relay.send_job(id, body))
     }
     fn cancel(&self, id: &str) -> Result<Value, Error> {
         self.relay.cancel(id)
     }
     fn wait(&self, id: &str, since: u64) -> Result<Wait, Error> {
-        let mut info = match self.relay.wait(id, since) {
+        let mut info = match self.relay.poll(id, since) {
             Ok(Wait::Job(info)) => info,
-            Ok(Wait::NoAnswer(error)) => {
+            Ok(Wait::NoAnswer(error)) | Err(Failure::Unanswered(error)) => {
                 self.check_pod()?;
                 return Ok(Wait::NoAnswer(error));
             }
-            Err(error) if from_proxy(&error) => {
-                self.check_pod()?;
-                return Ok(Wait::NoAnswer(error));
-            }
-            Err(error) => return Err(error),
+            Err(Failure::Other(error)) => return Err(error),
         };
         if info["status"] == "failed"
             && let Some(message) = info["error"]["message"].as_str()
@@ -829,7 +750,7 @@ impl Backend for PodRelay {
         Ok(Wait::Job(info))
     }
     fn output(&self, id: &str, name: &str, index: Option<usize>) -> Result<Box<dyn Read>, Error> {
-        self.retried(|| self.relay.output(id, name, index))
+        self.retried(|| self.relay.read_output(id, name, index))
     }
     fn log(&self, id: &str, start: usize) -> Result<Vec<Value>, Error> {
         self.relay.log(id, start)

@@ -37,6 +37,8 @@ pub struct Runpod {
     broken_list: bool,
     /// Lists no Pods until this many have been created.
     listed_after: usize,
+    /// Lists this many Pods a page, or all without it.
+    page_size: Option<usize>,
     /// The Pods created, which gives each a `createdAt` a millisecond later.
     started: u32,
     /// Has a new Pod's proxy answer this many reads of a job with an empty 404.
@@ -124,6 +126,14 @@ impl Provider for Runpod {
                 "missingJobs" => {
                     self.missing_jobs = value.as_u64().ok_or("missingJobs: expected a count")?;
                 }
+                "pageSize" => {
+                    self.page_size = value
+                        .as_u64()
+                        .and_then(|count| usize::try_from(count).ok())
+                        .filter(|count| *count > 0)
+                        .map(Some)
+                        .ok_or("pageSize: expected a positive count")?;
+                }
                 "listedAfter" => {
                     self.listed_after = value
                         .as_u64()
@@ -146,7 +156,10 @@ impl Provider for Runpod {
                 instance.json["status"] = json!("EXITED");
             }
         }
-        let path = request.path.as_str();
+        let (path, query) = request
+            .path
+            .split_once('?')
+            .unwrap_or((request.path.as_str(), ""));
         match (request.method.as_str(), path) {
             ("GET", "/v2/pods") if self.broken_list => respond(client, 200, &json!({})),
             ("GET", "/v2/pods") => {
@@ -155,8 +168,29 @@ impl Provider for Runpod {
                 } else {
                     fleet.instances.iter().map(|pod| pod.json.clone()).collect()
                 };
-                let page = json!({"nextCursor": null, "hasNextPage": false});
-                respond(client, 200, &json!({"pods": pods, "pagination": page}));
+                let start = match query.strip_prefix("cursor=") {
+                    Some(cursor) => cursor
+                        .strip_prefix("after%2B")
+                        .and_then(|start| start.parse().ok())
+                        .filter(|start| *start <= pods.len()),
+                    None => Some(0),
+                };
+                let Some(start) = start else {
+                    return respond(client, 400, &json!({"detail": "invalid cursor"}));
+                };
+                let end = self
+                    .page_size
+                    .map_or(pods.len(), |size| pods.len().min(start + size));
+                let more = end < pods.len();
+                let page = json!({
+                    "nextCursor": more.then(|| format!("after+{end}")),
+                    "hasNextPage": more,
+                });
+                respond(
+                    client,
+                    200,
+                    &json!({"pods": pods[start..end], "pagination": page}),
+                );
             }
             ("POST", "/v2/pods") => {
                 let Some(body) = request.json() else {

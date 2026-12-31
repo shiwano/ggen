@@ -29,6 +29,18 @@ string_enum! { pub(super) enum StatusName {
     Failed = "failed",
     Cancelled = "cancelled",
 } }
+impl StatusName {
+    fn terminal(self) -> bool {
+        matches!(self, Self::Succeeded | Self::Failed | Self::Cancelled)
+    }
+}
+
+/// Whether `status` is the name of a status that ends a job.
+pub fn is_terminal(status: &Value) -> bool {
+    StatusName::ALL
+        .iter()
+        .any(|name| name.terminal() && status == name.as_str())
+}
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Stage {

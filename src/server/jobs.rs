@@ -2,6 +2,7 @@ use crate::error::{Code, Error};
 use crate::joblog::Level;
 use crate::operations::integral_numbers;
 use crate::session::Session;
+pub use job::is_terminal;
 use job::{Job, Outcome, Stage, StatusName};
 use request::Prepared;
 use serde_json::{Value, json};

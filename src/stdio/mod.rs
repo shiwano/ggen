@@ -1,10 +1,13 @@
 mod local;
 mod relay;
+#[cfg(test)]
+mod tests;
 
 pub use local::Local;
-pub use relay::Relay;
+pub use relay::{Failure, Relay};
 
 use crate::error::{Code, Error};
+use crate::server::jobs::is_terminal;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -13,7 +16,7 @@ use std::{
     io::{self, BufRead, Read, Write},
     path::{Path, PathBuf},
     sync::{
-        Arc, Condvar, Mutex,
+        Arc, Condvar, Mutex, MutexGuard, Once,
         atomic::{AtomicBool, AtomicU64, Ordering},
         mpsc,
     },
@@ -73,7 +76,7 @@ impl<'a> Upload<'a> {
         let file = File::open(self.path)?;
         let length = file.metadata()?.len();
         Ok((
-            Closable {
+            UploadReader {
                 inner: file,
                 stopped: self.stopped,
             },
@@ -82,12 +85,12 @@ impl<'a> Upload<'a> {
     }
 }
 
-struct Closable<'a, R> {
+struct UploadReader<'a, R> {
     inner: R,
     stopped: Stopped<'a>,
 }
 
-impl<R: Read> Read for Closable<'_, R> {
+impl<R: Read> Read for UploadReader<'_, R> {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
         if self.stopped.get() {
             return Err(io::Error::other("the upload is stopped"));
@@ -101,7 +104,8 @@ pub struct Options {
     /// How long a finished job and its outputs last without `output_dir`.
     pub output_ttl: Duration,
     pub max_line_bytes: u64,
-    pub closing: fn(),
+    /// Called once, when the session starts closing.
+    pub on_close: fn(),
 }
 
 struct Entry {
@@ -118,8 +122,8 @@ struct Entry {
     accepted: bool,
     /// Whether a cancel came before the backend took the job.
     cancel: bool,
-    /// Whether closing sent its cancel.
-    cancelled: bool,
+    /// Whether the closing session sent its cancel.
+    cancelled_by_close: bool,
     /// Names the directory of the outputs with a TTL, so that a job run again after it expired
     /// never writes to a path a client has seen.
     run: u64,
@@ -169,15 +173,15 @@ struct Shared<B> {
     queue: Mutex<Queue>,
     queued: Condvar,
     watchers: Mutex<Vec<JoinHandle<()>>>,
+    /// Whether the session is closing: it takes no new job and stops the uploads.
     closing: AtomicBool,
     no_answer_limit: Duration,
 }
 
+type Entries<'a> = MutexGuard<'a, HashMap<String, Entry>>;
+
 fn terminal(info: &Value) -> bool {
-    matches!(
-        info["status"].as_str(),
-        Some("succeeded" | "failed" | "cancelled")
-    )
+    is_terminal(&info["status"])
 }
 
 fn status_event(id: &str, info: &Value) -> Value {
@@ -268,6 +272,28 @@ fn at(error: Error, field: &str) -> Error {
 }
 
 impl<B: Backend> Shared<B> {
+    fn new(
+        backend: B,
+        dir: PathBuf,
+        ttl: Option<Duration>,
+        output: impl Fn(&Value) + Send + Sync + 'static,
+    ) -> Self {
+        Self {
+            backend,
+            output: Box::new(output),
+            dir,
+            ttl,
+            runs: AtomicU64::new(0),
+            expired: Mutex::default(),
+            entries: Mutex::default(),
+            queue: Mutex::default(),
+            queued: Condvar::new(),
+            watchers: Mutex::default(),
+            closing: AtomicBool::new(false),
+            no_answer_limit: NO_ANSWER_LIMIT,
+        }
+    }
+
     fn add_watcher(&self, watcher: JoinHandle<()>) {
         let mut watchers = self.watchers.lock().unwrap();
         watchers.retain(|watcher| !watcher.is_finished());
@@ -546,7 +572,7 @@ impl<B: Backend> Shared<B> {
 
     /// Ends a `backend.submit` of a job, deleting it if it finished meanwhile and
     /// no other submit is in flight. Returns the entries, still locked, while it runs.
-    fn end_submit(&self, id: &str) -> Option<std::sync::MutexGuard<'_, HashMap<String, Entry>>> {
+    fn end_submit(&self, id: &str) -> Option<Entries<'_>> {
         let mut entries = self.entries.lock().unwrap();
         let entry = entries.get_mut(id)?;
         entry.submitting -= 1;
@@ -563,8 +589,8 @@ impl<B: Backend> Shared<B> {
         }
         let requested = std::mem::take(&mut entry.cancel);
         let closing = self.closing.load(Ordering::Relaxed);
-        if entry.submitting == 0 && !entry.cancelled && (requested || closing) {
-            entry.cancelled = closing;
+        if entry.submitting == 0 && !entry.cancelled_by_close && (requested || closing) {
+            entry.cancelled_by_close = closing;
             drop(entries);
             if let Err(error) = self.backend.cancel(id)
                 && requested
@@ -658,7 +684,7 @@ impl<B: Backend> Shared<B> {
                 submitting: 0,
                 accepted: false,
                 cancel: false,
-                cancelled: true,
+                cancelled_by_close: true,
                 run: self.runs.fetch_add(1, Ordering::Relaxed),
                 expires: self.ttl.and_then(|ttl| Instant::now().checked_add(ttl)),
             },
@@ -684,44 +710,62 @@ impl<B: Backend> Shared<B> {
             );
         }
         let original = crate::operations::integral_numbers(request.clone());
-        if let Some(entry) = entries.get_mut(id) {
+        if entries.contains_key(id) {
             settled.store(true, Ordering::Relaxed);
-            if entry.request != original {
-                self.reject(Some(id), &Error::new(Code::JobConflict, "job conflict"));
-            } else if let Some(finished) = &entry.finished {
-                self.emit(finished.clone());
-            } else if let Some(info) = entry.unsaved.take() {
-                entry.expires = None;
-                drop(entries);
-                let (shared, id) = (self.clone(), id.to_owned());
-                self.add_watcher(std::thread::spawn(move || shared.finish(&id, &info)));
-            } else {
-                entry.submitting += 1;
-                let body = entry.body.clone();
-                drop(entries);
-                let result = self.backend.submit(id, &body);
-                let Some(mut entries) = self.end_submit(id) else {
-                    return;
-                };
-                match result {
-                    Ok(info) if !terminal(&info) => {
-                        let entry = entries.get_mut(id).unwrap();
-                        let revision = info["revision"].as_u64().unwrap_or(0);
-                        if revision >= entry.revision {
-                            entry.revision = revision;
-                            self.emit(status_event(id, &info));
-                        }
-                    }
-                    Ok(_) => {}
-                    Err(error) => self.reject(Some(id), &error),
-                }
-            }
-            return;
+            return self.resubmit(entries, id, &original);
         }
         if self.closing.load(Ordering::Relaxed) {
             return self.finish_unsent(&mut entries, submission);
         }
         drop(entries);
+        self.submit_new(submission, original);
+    }
+
+    /// Answers the submission of a job that has an entry.
+    fn resubmit(self: &Arc<Self>, mut entries: Entries, id: &str, request: &Value) {
+        let Some(entry) = entries.get_mut(id) else {
+            return;
+        };
+        if entry.request != *request {
+            return self.reject(Some(id), &Error::new(Code::JobConflict, "job conflict"));
+        }
+        if let Some(finished) = &entry.finished {
+            return self.emit(finished.clone());
+        }
+        if let Some(info) = entry.unsaved.take() {
+            entry.expires = None;
+            drop(entries);
+            let (shared, id) = (self.clone(), id.to_owned());
+            return self.add_watcher(std::thread::spawn(move || shared.finish(&id, &info)));
+        }
+        entry.submitting += 1;
+        let body = entry.body.clone();
+        drop(entries);
+        let result = self.backend.submit(id, &body);
+        let Some(mut entries) = self.end_submit(id) else {
+            return;
+        };
+        match result {
+            Ok(info) if !terminal(&info) => {
+                let entry = entries.get_mut(id).unwrap();
+                let revision = info["revision"].as_u64().unwrap_or(0);
+                if revision >= entry.revision {
+                    entry.revision = revision;
+                    self.emit(status_event(id, &info));
+                }
+            }
+            Ok(_) => {}
+            Err(error) => self.reject(Some(id), &error),
+        }
+    }
+
+    /// Uploads the files of a job without an entry and sends it to the backend.
+    fn submit_new(self: &Arc<Self>, submission: &Submission, original: Value) {
+        let Submission {
+            id,
+            request,
+            settled,
+        } = submission;
         let mut body = request.clone();
         let mut uploads = Vec::new();
         let resolved = match body.get_mut("inputs") {
@@ -756,7 +800,7 @@ impl<B: Backend> Shared<B> {
                 submitting: 1,
                 accepted: false,
                 cancel: false,
-                cancelled: false,
+                cancelled_by_close: false,
                 run: self.runs.fetch_add(1, Ordering::Relaxed),
                 expires: None,
             },
@@ -861,10 +905,10 @@ impl<B: Backend> Shared<B> {
                 entry.finished.is_none()
                     && entry.unsaved.is_none()
                     && entry.submitting == 0
-                    && !entry.cancelled
+                    && !entry.cancelled_by_close
             })
             .map(|(id, entry)| {
-                entry.cancelled = true;
+                entry.cancelled_by_close = true;
                 id.clone()
             })
             .collect();
@@ -966,24 +1010,11 @@ pub fn run(
         Err(error) => return fail(output, error.into()),
     };
     let output = Mutex::new(output);
-    let shared = Arc::new(Shared {
-        backend,
-        output: Box::new(move |message| {
-            let mut output = output.lock().unwrap();
-            let _ = writeln!(output, "{message}");
-            let _ = output.flush();
-        }),
-        dir,
-        ttl,
-        runs: AtomicU64::new(0),
-        expired: Mutex::default(),
-        entries: Mutex::default(),
-        queue: Mutex::default(),
-        queued: Condvar::new(),
-        watchers: Mutex::default(),
-        closing: AtomicBool::new(false),
-        no_answer_limit: NO_ANSWER_LIMIT,
-    });
+    let shared = Arc::new(Shared::new(backend, dir, ttl, move |message| {
+        let mut output = output.lock().unwrap();
+        let _ = writeln!(output, "{message}");
+        let _ = output.flush();
+    }));
     shared.emit(json!({"type": "ready", "health": health}));
     let submitter = std::thread::spawn({
         let shared = shared.clone();
@@ -991,34 +1022,36 @@ pub fn run(
     });
     let (send, lines) = mpsc::channel();
     let max = options.max_line_bytes;
-    let closing = {
-        let (shared, closing) = (Arc::downgrade(&shared), options.closing);
+    let begin_close = {
+        let (shared, on_close) = (Arc::downgrade(&shared), options.on_close);
+        let called = Arc::new(Once::new());
         move || {
             let shared = shared.upgrade();
             if let Some(shared) = &shared {
                 shared.closing.store(true, Ordering::Relaxed);
             }
-            closing();
+            called.call_once(on_close);
             if let Some(shared) = shared {
                 shared.cancel_pending();
             }
         }
     };
     std::thread::spawn({
-        let closing = closing.clone();
+        let begin_close = begin_close.clone();
         move || {
             read_lines(input, max, send);
-            closing();
+            begin_close();
         }
     });
     let stopped = Arc::new(stopped);
     let finished = Arc::new(AtomicBool::new(false));
     {
         let (stopped, finished) = (stopped.clone(), finished.clone());
+        let begin_close = begin_close.clone();
         std::thread::spawn(move || {
             while !finished.load(Ordering::Relaxed) {
                 if stopped() {
-                    return closing();
+                    return begin_close();
                 }
                 std::thread::sleep(Duration::from_millis(100));
             }
@@ -1037,8 +1070,7 @@ pub fn run(
             Err(_) => break,
         }
     }
-    (options.closing)();
-    shared.cancel_pending();
+    begin_close();
     shared.close_queue();
     let _ = submitter.join();
     shared.close();
@@ -1066,29 +1098,13 @@ pub fn run_once(
     }
     let id = &format!("run-{:016x}", fastrand::u64(..));
     let (send, finished) = mpsc::channel();
-    let shared = Arc::new(Shared {
-        backend,
-        output: Box::new(move |message| {
-            if matches!(
-                message["type"].as_str(),
-                Some("succeeded" | "failed" | "cancelled" | "error")
-            ) {
-                let _ = send.send(message.clone());
-            } else {
-                report(message);
-            }
-        }),
-        dir,
-        ttl: None,
-        runs: AtomicU64::new(0),
-        expired: Mutex::default(),
-        entries: Mutex::default(),
-        queue: Mutex::default(),
-        queued: Condvar::new(),
-        watchers: Mutex::default(),
-        closing: AtomicBool::new(false),
-        no_answer_limit: NO_ANSWER_LIMIT,
-    });
+    let shared = Arc::new(Shared::new(backend, dir, None, move |message| {
+        if is_terminal(&message["type"]) || message["type"] == "error" {
+            let _ = send.send(message.clone());
+        } else {
+            report(message);
+        }
+    }));
     shared.submit(&Submission::new(id, request));
     let mut cancelled = None;
     loop {
@@ -1110,729 +1126,4 @@ pub fn run_once(
     }
     shared.closing.store(true, Ordering::Relaxed);
     json!({"type": "cancelled", "id": id})
-}
-
-#[test]
-fn directory_names_differ_by_case_and_stay_inside_the_output_directory() {
-    assert_eq!(directory_name("take-1"), "take-1");
-    assert_eq!(directory_name("Take"), "_54ake");
-    assert_eq!(directory_name(".."), "_2e_2e");
-    assert_eq!(directory_name("a_b"), "a_5fb");
-    assert_eq!(directory_name("nul"), "_6eul");
-    assert_eq!(directory_name("com1"), "_63om1");
-    assert_eq!(directory_name("com"), "com");
-    let long = directory_name(&"A".repeat(128));
-    assert_eq!(long.len(), 117);
-    assert_ne!(long, directory_name(&format!("{}B", "A".repeat(127))));
-}
-
-#[test]
-fn lines_longer_than_the_limit_are_reported_and_skipped() {
-    let (send, lines) = mpsc::channel();
-    read_lines(&b"{}\n0123456789\n\r\n{\"a\":1}"[..], 8, send);
-    let lines: Vec<_> = lines
-        .into_iter()
-        .map(|line| match line {
-            Line::Text(text) => String::from_utf8(text).unwrap(),
-            Line::TooLarge => "!".into(),
-        })
-        .collect();
-    assert_eq!(lines, ["{}", "!", "{\"a\":1}"]);
-}
-
-#[test]
-fn media_types_are_detected_from_content() {
-    assert_eq!(media_type(b"\x89PNG\r\n\x1a\n...."), Some("image/png"));
-    assert_eq!(media_type(b"RIFF\0\0\0\0WAVE"), Some("audio/wav"));
-    assert_eq!(media_type(b"\x1a\x45\xdf\xa3\x01"), Some("video/webm"));
-    assert_eq!(media_type(b"GIF89a"), None);
-}
-
-#[test]
-fn outputs_that_failed_to_save_are_fetched_again_on_resubmit() {
-    use std::sync::atomic::AtomicUsize;
-    struct Broken;
-    impl Read for Broken {
-        fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
-            Err(io::Error::other("connection reset"))
-        }
-    }
-    #[derive(Default)]
-    struct Flaky {
-        submits: AtomicUsize,
-        reads: AtomicUsize,
-        deleted: AtomicUsize,
-    }
-    impl Backend for Arc<Flaky> {
-        fn health(&self) -> Result<Value, Error> {
-            Ok(json!({}))
-        }
-        fn upload(&self, _: &str, _: &str, _: &Upload) -> Result<(), Error> {
-            Ok(())
-        }
-        fn submit(&self, _: &str, _: &Value) -> Result<Value, Error> {
-            self.submits.fetch_add(1, Ordering::Relaxed);
-            Ok(json!({"status": "succeeded", "outputs":
-                [{"name": "audio", "type": "audio", "mediaType": "audio/wav"}]}))
-        }
-        fn cancel(&self, _: &str) -> Result<Value, Error> {
-            unreachable!()
-        }
-        fn wait(&self, _: &str, _: u64) -> Result<Wait, Error> {
-            unreachable!()
-        }
-        fn output(&self, _: &str, _: &str, _: Option<usize>) -> Result<Box<dyn Read>, Error> {
-            let data = io::Cursor::new(b"RIFF".to_vec());
-            if self.reads.fetch_add(1, Ordering::Relaxed) == 0 {
-                Ok(Box::new(data.chain(Broken)))
-            } else {
-                Ok(Box::new(data))
-            }
-        }
-        fn log(&self, _: &str, _: usize) -> Result<Vec<Value>, Error> {
-            Ok(vec![])
-        }
-        fn delete(&self, _: &str) {
-            self.deleted.fetch_add(1, Ordering::Relaxed);
-        }
-    }
-    let backend = Arc::new(Flaky::default());
-    let dir = tempfile::tempdir().unwrap();
-    let messages = Arc::new(Mutex::new(Vec::new()));
-    let shared = Arc::new(Shared {
-        backend: backend.clone(),
-        output: Box::new({
-            let messages = messages.clone();
-            move |message| messages.lock().unwrap().push(message.clone())
-        }),
-        dir: dir.path().to_owned(),
-        ttl: None,
-        runs: AtomicU64::new(0),
-        expired: Mutex::default(),
-        entries: Mutex::default(),
-        queue: Mutex::default(),
-        queued: Condvar::new(),
-        watchers: Mutex::default(),
-        closing: AtomicBool::new(false),
-        no_answer_limit: NO_ANSWER_LIMIT,
-    });
-    let request = json!({"kind": "a/audio.speech"});
-    let files = || std::fs::read_dir(dir.path().join("a")).unwrap().count();
-
-    shared.submit(&Submission::new("a", &request));
-    assert_eq!(messages.lock().unwrap().pop().unwrap()["type"], "failed");
-    assert_eq!(backend.deleted.load(Ordering::Relaxed), 0);
-    assert_eq!(files(), 0);
-
-    shared.submit(&Submission::new("a", &request));
-    for watcher in std::mem::take(&mut *shared.watchers.lock().unwrap()) {
-        watcher.join().unwrap();
-    }
-    let succeeded = messages.lock().unwrap().pop().unwrap();
-    assert_eq!(succeeded["type"], "succeeded", "{succeeded}");
-    let file = succeeded["outputs"][0]["file"].as_str().unwrap();
-    assert_eq!(std::fs::read(file).unwrap(), b"RIFF");
-    assert_eq!(backend.deleted.load(Ordering::Relaxed), 1);
-    assert_eq!(files(), 1);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let mode = |path| std::fs::metadata(path).unwrap().permissions().mode();
-        let created = dir.path().join("created");
-        File::create(&created).unwrap();
-        assert_eq!(mode(Path::new(file)), mode(&created));
-    }
-
-    shared.submit(&Submission::new("a", &request));
-    assert_eq!(messages.lock().unwrap().pop().unwrap(), succeeded);
-    assert_eq!(backend.reads.load(Ordering::Relaxed), 2);
-    assert_eq!(backend.submits.load(Ordering::Relaxed), 1);
-
-    backend.reads.store(0, Ordering::Relaxed);
-    shared.submit(&Submission::new("b", &request));
-    assert_eq!(messages.lock().unwrap().pop().unwrap()["type"], "failed");
-    shared.entries.lock().unwrap().get_mut("b").unwrap().expires = Some(Instant::now());
-    shared.expire();
-    assert_eq!(backend.deleted.load(Ordering::Relaxed), 2);
-}
-
-#[test]
-fn a_job_run_again_after_it_expired_writes_to_another_path() {
-    struct Succeeding;
-    impl Backend for Succeeding {
-        fn health(&self) -> Result<Value, Error> {
-            Ok(json!({}))
-        }
-        fn upload(&self, _: &str, _: &str, _: &Upload) -> Result<(), Error> {
-            Ok(())
-        }
-        fn submit(&self, _: &str, _: &Value) -> Result<Value, Error> {
-            Ok(json!({"status": "succeeded", "outputs":
-                [{"name": "audio", "type": "audio", "mediaType": "audio/wav"}]}))
-        }
-        fn cancel(&self, _: &str) -> Result<Value, Error> {
-            unreachable!()
-        }
-        fn wait(&self, _: &str, _: u64) -> Result<Wait, Error> {
-            unreachable!()
-        }
-        fn output(&self, _: &str, _: &str, _: Option<usize>) -> Result<Box<dyn Read>, Error> {
-            Ok(Box::new(io::Cursor::new(b"RIFF".to_vec())))
-        }
-        fn log(&self, _: &str, _: usize) -> Result<Vec<Value>, Error> {
-            Ok(vec![])
-        }
-    }
-    let dir = tempfile::tempdir().unwrap();
-    let messages = Arc::new(Mutex::new(Vec::new()));
-    let shared = Arc::new(Shared {
-        backend: Succeeding,
-        output: Box::new({
-            let messages = messages.clone();
-            move |message| messages.lock().unwrap().push(message.clone())
-        }),
-        dir: dir.path().to_owned(),
-        ttl: Some(Duration::from_secs(3600)),
-        runs: AtomicU64::new(0),
-        expired: Mutex::default(),
-        entries: Mutex::default(),
-        queue: Mutex::default(),
-        queued: Condvar::new(),
-        watchers: Mutex::default(),
-        closing: AtomicBool::new(false),
-        no_answer_limit: NO_ANSWER_LIMIT,
-    });
-    let run = |id: &str| {
-        shared.submit(&Submission::new(id, &json!({"kind": "a/audio.speech"})));
-        let message = messages.lock().unwrap().pop().unwrap();
-        PathBuf::from(message["outputs"][0]["file"].as_str().unwrap())
-    };
-    let first = run("a");
-    let other = run("b");
-    shared.expire();
-    assert_eq!(run("a"), first);
-    assert!(first.exists());
-
-    shared.entries.lock().unwrap().get_mut("a").unwrap().expires = Some(Instant::now());
-    shared.expire();
-    assert!(!first.exists());
-    assert!(other.exists());
-    let again = run("a");
-    assert_ne!(again, first);
-    assert!(again.exists());
-}
-
-#[test]
-fn malformed_outputs_fail_the_job() {
-    struct Fixed(Value);
-    impl Backend for Fixed {
-        fn health(&self) -> Result<Value, Error> {
-            Ok(json!({}))
-        }
-        fn upload(&self, _: &str, _: &str, _: &Upload) -> Result<(), Error> {
-            Ok(())
-        }
-        fn submit(&self, _: &str, _: &Value) -> Result<Value, Error> {
-            Ok(json!({"status": "succeeded", "outputs": self.0}))
-        }
-        fn cancel(&self, _: &str) -> Result<Value, Error> {
-            unreachable!()
-        }
-        fn wait(&self, _: &str, _: u64) -> Result<Wait, Error> {
-            unreachable!()
-        }
-        fn output(&self, _: &str, _: &str, _: Option<usize>) -> Result<Box<dyn Read>, Error> {
-            Ok(Box::new(io::Cursor::new(b"\x89PNG".to_vec())))
-        }
-        fn log(&self, _: &str, _: usize) -> Result<Vec<Value>, Error> {
-            Ok(vec![])
-        }
-        fn delete(&self, _: &str) {}
-    }
-    for outputs in [
-        json!([{"type": "audio", "mediaType": "audio/wav"}]),
-        json!([{"name": 1, "type": "audio", "mediaType": "audio/wav"}]),
-        json!([{"name": "audio", "mediaType": "audio/wav"}]),
-        json!([{"name": "audio", "type": "audio"}]),
-        json!([{"name": "images", "type": "images", "mediaType": "image/png", "items": [1]}]),
-    ] {
-        let dir = tempfile::tempdir().unwrap();
-        let messages = Arc::new(Mutex::new(Vec::new()));
-        let shared = Arc::new(Shared {
-            backend: Fixed(outputs.clone()),
-            output: Box::new({
-                let messages = messages.clone();
-                move |message| messages.lock().unwrap().push(message.clone())
-            }),
-            dir: dir.path().to_owned(),
-            ttl: None,
-            runs: AtomicU64::new(0),
-            expired: Mutex::default(),
-            entries: Mutex::default(),
-            queue: Mutex::default(),
-            queued: Condvar::new(),
-            watchers: Mutex::default(),
-            closing: AtomicBool::new(false),
-            no_answer_limit: NO_ANSWER_LIMIT,
-        });
-        shared.submit(&Submission::new("a", &json!({"kind": "a/image.generate"})));
-        let message = messages.lock().unwrap().pop().unwrap();
-        assert_eq!(message["type"], "failed", "{outputs}: {message}");
-        assert_eq!(
-            message["error"]["code"],
-            Code::Internal.as_str(),
-            "{outputs}: {message}"
-        );
-    }
-}
-
-/// Calls its function on each `upload`, `submit`, `cancel`, `wait` and `delete` with the method
-/// and the upload or job id. An upload it answers lasts until it is stopped.
-#[cfg(test)]
-struct Gated<F>(F);
-
-#[cfg(test)]
-impl<F: Fn(&str, &str) -> Option<Value> + Send + Sync + 'static> Backend for Gated<F> {
-    fn health(&self) -> Result<Value, Error> {
-        Ok(json!({}))
-    }
-    fn upload(&self, id: &str, _: &str, file: &Upload) -> Result<(), Error> {
-        if (self.0)("upload", id).is_none() {
-            return Ok(());
-        }
-        while !file.stopped() {
-            std::thread::sleep(Duration::from_millis(10));
-        }
-        Err(Error::cancelled())
-    }
-    fn submit(&self, id: &str, _: &Value) -> Result<Value, Error> {
-        Ok((self.0)("submit", id).unwrap())
-    }
-    fn cancel(&self, id: &str) -> Result<Value, Error> {
-        (self.0)("cancel", id);
-        Ok(json!({}))
-    }
-    fn wait(&self, id: &str, _: u64) -> Result<Wait, Error> {
-        Ok((self.0)("wait", id).map_or_else(
-            || Wait::NoAnswer(Error::internal("relay: HTTP 503")),
-            Wait::Job,
-        ))
-    }
-    fn output(&self, _: &str, _: &str, _: Option<usize>) -> Result<Box<dyn Read>, Error> {
-        unreachable!()
-    }
-    fn log(&self, _: &str, _: usize) -> Result<Vec<Value>, Error> {
-        Ok(vec![])
-    }
-    fn delete(&self, id: &str) {
-        (self.0)("delete", id);
-    }
-}
-
-#[cfg(test)]
-fn gated<F: Fn(&str, &str) -> Option<Value> + Send + Sync + 'static>(
-    on: F,
-) -> (Arc<Shared<Gated<F>>>, mpsc::Receiver<Value>) {
-    let (send, messages) = mpsc::channel();
-    let send = Mutex::new(send);
-    let shared = Arc::new(Shared {
-        backend: Gated(on),
-        output: Box::new(move |message| {
-            let _ = send.lock().unwrap().send(message.clone());
-        }),
-        dir: PathBuf::new(),
-        ttl: None,
-        runs: AtomicU64::new(0),
-        expired: Mutex::default(),
-        entries: Mutex::default(),
-        queue: Mutex::default(),
-        queued: Condvar::new(),
-        watchers: Mutex::default(),
-        closing: AtomicBool::new(false),
-        no_answer_limit: NO_ANSWER_LIMIT,
-    });
-    (shared, messages)
-}
-
-#[test]
-fn other_jobs_report_while_a_submit_waits_for_the_backend() {
-    let (entered, entering) = mpsc::channel();
-    let (release, released) = mpsc::channel::<()>();
-    let (advance, advancing) = mpsc::channel::<()>();
-    let (entered, released, advancing) = (
-        Mutex::new(entered),
-        Mutex::new(released),
-        Mutex::new(advancing),
-    );
-    let progressed = AtomicBool::new(false);
-    let (shared, messages) = gated(move |method, id| match (method, id) {
-        ("submit", "slow") => {
-            entered.lock().unwrap().send(()).unwrap();
-            released.lock().unwrap().recv().unwrap();
-            Some(json!({"status": "queued", "revision": 1}))
-        }
-        ("submit", _) => Some(json!({"status": "running", "revision": 1})),
-        ("wait", "fast") if !progressed.swap(true, Ordering::Relaxed) => {
-            advancing.lock().unwrap().recv().unwrap();
-            Some(json!({"status": "running", "revision": 2, "fraction": 0.5}))
-        }
-        ("wait", _) => Some(json!({"status": "cancelled", "revision": 3})),
-        _ => None,
-    });
-    let request = json!({"kind": "a/audio.speech"});
-    let timeout = Duration::from_secs(10);
-    shared.submit(&Submission::new("fast", &request));
-    assert_eq!(messages.recv_timeout(timeout).unwrap()["type"], "status");
-    let slow = std::thread::spawn({
-        let shared = shared.clone();
-        move || shared.submit(&Submission::new("slow", &request))
-    });
-    entering.recv_timeout(timeout).unwrap();
-    advance.send(()).unwrap();
-    let status = messages.recv_timeout(timeout).unwrap();
-    assert_eq!(
-        (&status["type"], &status["id"], &status["fraction"]),
-        (&json!("status"), &json!("fast"), &json!(0.5))
-    );
-    let cancelled = messages.recv_timeout(timeout).unwrap();
-    assert_eq!(
-        (&cancelled["type"], &cancelled["id"]),
-        (&json!("cancelled"), &json!("fast"))
-    );
-    release.send(()).unwrap();
-    slow.join().unwrap();
-    shared.close();
-}
-
-#[test]
-fn a_job_fails_once_its_server_stops_answering() {
-    let (mut shared, messages) = gated(|method, _| {
-        (method == "submit").then(|| json!({"status": "running", "revision": 1}))
-    });
-    Arc::get_mut(&mut shared).unwrap().no_answer_limit = Duration::from_secs(1);
-    let timeout = Duration::from_secs(10);
-    shared.submit(&Submission::new("a", &json!({"kind": "a/audio.speech"})));
-    assert_eq!(messages.recv_timeout(timeout).unwrap()["type"], "status");
-    let failed = messages.recv_timeout(timeout).unwrap();
-    assert_eq!(failed["type"], "failed", "{failed}");
-    assert_eq!(failed["error"]["code"], Code::Internal.as_str(), "{failed}");
-    assert_eq!(
-        failed["error"]["message"],
-        "relay: HTTP 503; the server did not answer for 1 seconds"
-    );
-    shared.close();
-}
-
-#[test]
-fn an_answer_restarts_the_limit_on_unanswered_waits() {
-    let waits = AtomicU64::new(0);
-    let (mut shared, messages) = gated(move |method, _| match method {
-        "submit" => Some(json!({"status": "running", "revision": 1})),
-        "wait" => match waits.fetch_add(1, Ordering::Relaxed) {
-            1 => Some(json!({"status": "running", "revision": 1})),
-            4 => Some(json!({"status": "cancelled", "revision": 2})),
-            _ => None,
-        },
-        _ => None,
-    });
-    Arc::get_mut(&mut shared).unwrap().no_answer_limit = Duration::from_secs(1);
-    shared.submit(&Submission::new("a", &json!({"kind": "a/audio.speech"})));
-    let last = std::iter::repeat_with(|| messages.recv_timeout(Duration::from_secs(10)).unwrap())
-        .find(|message| message["type"] != "status")
-        .unwrap();
-    assert_eq!(last["type"], "cancelled", "{last}");
-    shared.close();
-}
-
-#[test]
-fn a_job_that_ends_during_a_resubmit_is_deleted_after_it() {
-    let calls = Arc::new(Mutex::new(Vec::new()));
-    let submits = AtomicBool::new(false);
-    let (entered, entering) = mpsc::channel();
-    let (release, released) = mpsc::channel::<()>();
-    let (finish, finishing) = mpsc::channel::<()>();
-    let (entered, released, finishing) = (
-        Mutex::new(entered),
-        Mutex::new(released),
-        Mutex::new(finishing),
-    );
-    let (shared, messages) = gated({
-        let calls = calls.clone();
-        move |method, _| {
-            if method != "wait" {
-                calls.lock().unwrap().push(method.to_owned());
-            }
-            match method {
-                "submit" if !submits.swap(true, Ordering::Relaxed) => {
-                    Some(json!({"status": "running", "revision": 1}))
-                }
-                "submit" => {
-                    entered.lock().unwrap().send(()).unwrap();
-                    released.lock().unwrap().recv().unwrap();
-                    calls.lock().unwrap().push("submitted".into());
-                    Some(json!({"status": "cancelled", "revision": 2}))
-                }
-                "wait" => {
-                    finishing.lock().unwrap().recv().unwrap();
-                    Some(json!({"status": "cancelled", "revision": 2}))
-                }
-                _ => None,
-            }
-        }
-    });
-    let request = json!({"kind": "a/audio.speech"});
-    shared.submit(&Submission::new("a", &request));
-    let timeout = Duration::from_secs(10);
-    assert_eq!(messages.recv_timeout(timeout).unwrap()["type"], "status");
-    let resubmit = std::thread::spawn({
-        let shared = shared.clone();
-        move || shared.submit(&Submission::new("a", &request))
-    });
-    entering.recv_timeout(timeout).unwrap();
-    finish.send(()).unwrap();
-    let cancelled = messages.recv_timeout(timeout).unwrap();
-    assert_eq!(cancelled["type"], "cancelled");
-    assert!(!calls.lock().unwrap().contains(&"delete".to_owned()));
-    release.send(()).unwrap();
-    resubmit.join().unwrap();
-    shared.close();
-    assert_eq!(
-        *calls.lock().unwrap(),
-        ["submit", "submit", "submitted", "delete"]
-    );
-    assert!(messages.try_recv().is_err());
-}
-
-#[test]
-fn queued_and_uploading_jobs_are_cancelled_at_once() {
-    let (uploading, uploads) = mpsc::channel();
-    let uploading = Mutex::new(uploading);
-    let calls = Arc::new(Mutex::new(Vec::new()));
-    let (shared, messages) = gated({
-        let calls = calls.clone();
-        move |method, id| {
-            if method == "upload" {
-                uploading.lock().unwrap().send(()).unwrap();
-                return Some(json!({}));
-            }
-            calls.lock().unwrap().push(format!("{method} {id}"));
-            (method == "submit").then(|| json!({"status": "cancelled", "revision": 1}))
-        }
-    });
-    let submitter = std::thread::spawn({
-        let shared = shared.clone();
-        move || shared.run_queue()
-    });
-    let image = tempfile::NamedTempFile::new().unwrap();
-    std::fs::write(image.path(), b"\x89PNG\r\n\x1a\n....").unwrap();
-    let plain = json!({"kind": "a/image.edit"});
-    let timeout = Duration::from_secs(10);
-    let next = || {
-        let message = messages.recv_timeout(timeout).unwrap();
-        let text = |key: &str| message[key].as_str().unwrap().to_owned();
-        (text("type"), text("id"))
-    };
-    let cancelled = |id: &str| ("cancelled".to_owned(), id.to_owned());
-
-    shared.enqueue(
-        "uploading",
-        &json!({"kind": "a/image.edit", "inputs": {"image": {"path": image.path()}}}),
-    );
-    uploads.recv_timeout(timeout).unwrap();
-    shared.enqueue("queued", &plain);
-    shared.enqueue("queued", &json!({"kind": "a/audio.speech"}));
-    shared.enqueue("last", &plain);
-    shared.cancel("queued");
-    assert_eq!(next(), cancelled("queued"));
-    shared.cancel("unknown");
-    assert_eq!(next(), ("error".into(), "unknown".into()));
-    shared.cancel("uploading");
-    assert_eq!(next(), cancelled("uploading"));
-    assert_eq!(next(), ("error".into(), "queued".into()));
-    assert_eq!(next(), cancelled("last"));
-    let expire_queued = || {
-        shared
-            .entries
-            .lock()
-            .unwrap()
-            .get_mut("queued")
-            .unwrap()
-            .expires = Some(Instant::now());
-        shared.expire();
-        shared.entries.lock().unwrap().contains_key("queued")
-    };
-    shared.enqueue(
-        "uploading again",
-        &json!({"kind": "a/image.edit", "inputs": {"image": {"path": image.path()}}}),
-    );
-    uploads.recv_timeout(timeout).unwrap();
-    shared.enqueue("queued", &plain);
-    assert!(expire_queued());
-    shared.cancel("uploading again");
-    assert_eq!(next(), cancelled("uploading again"));
-    assert_eq!(next(), cancelled("queued"));
-
-    shared.close_queue();
-    submitter.join().unwrap();
-    assert!(!expire_queued());
-    shared.close();
-    assert!(messages.try_recv().is_err());
-    assert_eq!(*calls.lock().unwrap(), ["submit last", "delete last"]);
-}
-
-#[test]
-fn a_cancel_during_the_first_submit_follows_it() {
-    let (entered, entering) = mpsc::channel();
-    let (release, released) = mpsc::channel::<()>();
-    let (entered, released) = (Mutex::new(entered), Mutex::new(released));
-    let calls = Arc::new(Mutex::new(Vec::new()));
-    let (shared, messages) = gated({
-        let calls = calls.clone();
-        move |method, _| {
-            calls.lock().unwrap().push(method.to_owned());
-            match method {
-                "submit" => {
-                    entered.lock().unwrap().send(()).unwrap();
-                    released.lock().unwrap().recv().unwrap();
-                    Some(json!({"status": "queued", "revision": 1}))
-                }
-                "wait" => Some(json!({"status": "cancelled", "revision": 2})),
-                _ => None,
-            }
-        }
-    });
-    let submitter = std::thread::spawn({
-        let shared = shared.clone();
-        move || shared.run_queue()
-    });
-    let timeout = Duration::from_secs(10);
-    shared.enqueue("a", &json!({"kind": "a/audio.speech"}));
-    entering.recv_timeout(timeout).unwrap();
-    shared.cancel("a");
-    assert_eq!(*calls.lock().unwrap(), ["submit"]);
-    release.send(()).unwrap();
-    assert_eq!(messages.recv_timeout(timeout).unwrap()["type"], "status");
-    assert_eq!(messages.recv_timeout(timeout).unwrap()["type"], "cancelled");
-    shared.close_queue();
-    submitter.join().unwrap();
-    shared.close();
-    assert_eq!(
-        *calls.lock().unwrap(),
-        ["submit", "cancel", "wait", "delete"]
-    );
-}
-
-#[test]
-fn closing_stdin_during_an_upload_cancels_the_pending_jobs() {
-    #[derive(Default)]
-    struct Slow {
-        submitted: Mutex<Vec<String>>,
-        cancelled: Mutex<Vec<String>>,
-        uploading: Mutex<Option<mpsc::Sender<()>>>,
-    }
-    impl Backend for Arc<Slow> {
-        fn health(&self) -> Result<Value, Error> {
-            Ok(json!({}))
-        }
-        fn upload(&self, _: &str, _: &str, file: &Upload) -> Result<(), Error> {
-            let (mut file, _) = file.open()?;
-            if let Some(uploading) = self.uploading.lock().unwrap().take() {
-                uploading.send(()).unwrap();
-            }
-            loop {
-                io::copy(&mut (&mut file).take(1), &mut io::sink())?;
-                std::thread::sleep(Duration::from_millis(10));
-            }
-        }
-        fn submit(&self, id: &str, _: &Value) -> Result<Value, Error> {
-            self.submitted.lock().unwrap().push(id.into());
-            Ok(json!({"status": "running", "revision": 1}))
-        }
-        fn cancel(&self, id: &str) -> Result<Value, Error> {
-            self.cancelled.lock().unwrap().push(id.into());
-            Ok(json!({}))
-        }
-        fn wait(&self, id: &str, _: u64) -> Result<Wait, Error> {
-            if self.cancelled.lock().unwrap().iter().any(|c| c == id) {
-                return Ok(Wait::Job(json!({"status": "cancelled", "revision": 2})));
-            }
-            std::thread::sleep(Duration::from_millis(10));
-            Ok(Wait::Job(json!({"status": "running", "revision": 1})))
-        }
-        fn output(&self, _: &str, _: &str, _: Option<usize>) -> Result<Box<dyn Read>, Error> {
-            unreachable!()
-        }
-        fn log(&self, _: &str, _: usize) -> Result<Vec<Value>, Error> {
-            Ok(vec![])
-        }
-    }
-    #[derive(Clone, Default)]
-    struct Captured(Arc<Mutex<Vec<u8>>>);
-    impl Write for Captured {
-        fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
-            self.0.lock().unwrap().extend_from_slice(buffer);
-            Ok(buffer.len())
-        }
-        fn flush(&mut self) -> io::Result<()> {
-            Ok(())
-        }
-    }
-    let (uploading, uploaded) = mpsc::channel();
-    let backend = Arc::new(Slow {
-        uploading: Mutex::new(Some(uploading)),
-        ..Default::default()
-    });
-    let image = tempfile::NamedTempFile::new().unwrap();
-    std::fs::write(image.path(), b"\x89PNG\r\n\x1a\n....").unwrap();
-    let (input, mut stdin) = io::pipe().unwrap();
-    let output = Captured::default();
-    let (send, ended) = mpsc::channel();
-    std::thread::spawn({
-        let (backend, output) = (backend.clone(), output.clone());
-        move || {
-            let options = Options {
-                output_dir: None,
-                output_ttl: Duration::from_secs(3600),
-                max_line_bytes: 1 << 20,
-                closing: || {},
-            };
-            let status = run(
-                backend,
-                options,
-                io::BufReader::new(input),
-                Box::new(output),
-                || false,
-            );
-            send.send(status).unwrap();
-        }
-    });
-    let submit = |id: &str, inputs: Value| {
-        json!({"type": "submit", "id": id,
-            "request": {"kind": "a/image.edit", "inputs": inputs}})
-    };
-    writeln!(stdin, "{}", submit("a", json!({}))).unwrap();
-    writeln!(
-        stdin,
-        "{}",
-        submit("b", json!({"image": {"path": image.path()}}))
-    )
-    .unwrap();
-    let timeout = Duration::from_secs(10);
-    uploaded.recv_timeout(timeout).unwrap();
-    for i in 0..8 {
-        writeln!(stdin, "{}", submit(&format!("c{i}"), json!({}))).unwrap();
-    }
-    drop(stdin);
-    assert_eq!(ended.recv_timeout(timeout).unwrap(), 0);
-    assert_eq!(*backend.submitted.lock().unwrap(), ["a"]);
-    assert_eq!(*backend.cancelled.lock().unwrap(), ["a"]);
-    let output = String::from_utf8(output.0.lock().unwrap().clone()).unwrap();
-    let cancelled: Vec<_> = output
-        .lines()
-        .map(|line| serde_json::from_str::<Value>(line).unwrap())
-        .filter(|message| message["type"] == "cancelled")
-        .map(|message| message["id"].as_str().unwrap().to_owned())
-        .collect();
-    assert_eq!(cancelled.len(), 10, "{output}");
-    assert!(cancelled.contains(&"a".into()) && cancelled.contains(&"b".into()));
 }

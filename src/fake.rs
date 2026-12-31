@@ -5,7 +5,7 @@ use crate::{
     session::Session,
 };
 use serde_json::{Value, json};
-use std::{path::Path, time::Duration};
+use std::{io::Write, path::Path, time::Duration};
 
 const STEP: Duration = Duration::from_millis(20);
 const SAMPLE_RATE: u32 = 24000;
@@ -71,9 +71,48 @@ impl Session for FakeSession {
                 return Err(Error::rejected_after_load(message.trim()).at("inputs.prompt"));
             }
         }
-        let seed = inputs["seed"].as_u64().unwrap_or(0);
-        let (width, height) = input_size(request).unwrap_or((64, 64));
+        let operation = lookup(request["kind"].as_str().unwrap_or("")).unwrap();
+        let scene = Scene::of(request);
+        let mut out = OutputWriter::new()?;
+        let mut artifacts = Vec::new();
+        for (name, output) in &operation.outputs {
+            match output.kind {
+                OutputType::Images => {
+                    let count = match operation.outputs.get("detections") {
+                        Some(_) => scene.found.len(),
+                        None => (scene.frames * frame_multiplier(request)) as usize,
+                    };
+                    artifacts.extend(scene.images(&mut out, name, count)?);
+                }
+                OutputType::Audio if !output.required && !scene.video["audio"].is_string() => {}
+                kind => artifacts.push(scene.artifact(&mut out, name, kind)?),
+            }
+        }
+        Ok(artifacts)
+    }
+}
+
+/// What the outputs of a request show.
+struct Scene<'a> {
+    request: &'a Value,
+    inputs: &'a Value,
+    /// The first of the input videos, or null.
+    video: &'a Value,
+    width: u32,
+    height: u32,
+    frames: u64,
+    seconds: f64,
+    seed: u64,
+    threshold: f64,
+    /// The objects detected.
+    found: Vec<Value>,
+}
+
+impl<'a> Scene<'a> {
+    fn of(request: &'a Value) -> Self {
+        let inputs = &request["inputs"];
         let video = &inputs["videos"][0];
+        let (width, height) = input_size(request).unwrap_or((64, 64));
         let frames = inputs["length"]
             .as_u64()
             .or_else(|| video["frames"].as_array().map(|f| f.len() as u64))
@@ -94,7 +133,7 @@ impl Session for FakeSession {
             )
             .clamp(0.1, 30.);
         let threshold = inputs["scoreThreshold"].as_f64().unwrap_or(0.);
-        let found: Vec<Value> = [
+        let found = [
             (0, width / 2, "cup", 0.75),
             (width / 2, width, "spoon", 0.625),
         ]
@@ -105,225 +144,236 @@ impl Session for FakeSession {
                 "label": inputs["prompt"].as_str().unwrap_or(label), "score": score})
         })
         .collect();
-        let operation = lookup(request["kind"].as_str().unwrap_or("")).unwrap();
-        let mut out = OutputWriter::new()?;
+        Self {
+            request,
+            inputs,
+            video,
+            width,
+            height,
+            frames,
+            seconds,
+            seed: inputs["seed"].as_u64().unwrap_or(0),
+            threshold,
+            found,
+        }
+    }
+
+    fn artifact(
+        &self,
+        out: &mut OutputWriter,
+        name: &str,
+        kind: OutputType,
+    ) -> Result<Artifact, Error> {
+        let fps = &self.video["fps"];
+        match kind {
+            OutputType::Image => {
+                let bytes = png(self.width, self.height, self.seed)?;
+                Ok(out.image(name.to_owned(), |f| f.write_all(&bytes))?)
+            }
+            OutputType::Images => unreachable!("written by Scene::images"),
+            OutputType::Audio => self.audio(out, name),
+            OutputType::Raster => self.raster(out, name),
+            OutputType::Transcript => out.transcript(&self.transcript()),
+            OutputType::Beats => out.beats(&json!({
+                "beats": [0.5, 1.0, 1.5, 2.0, 2.5],
+                "downbeats": [0.5, 2.5],
+            })),
+            OutputType::Embedding => out.embedding(name, &json!({"vector": [0.6, 0.0, 0.8]})),
+            OutputType::Detections => out.detections(name, &json!({"detections": self.found})),
+            OutputType::Shots => out.shots(name, &json!({"fps": fps, "shots": self.shots()})),
+            OutputType::Tracks => out.tracks(name, &json!({"fps": fps, "tracks": self.tracks()})),
+            OutputType::Poses => out.poses(name, &json!({"poses": self.poses()})),
+            OutputType::Faces => out.faces(name, &json!({"faces": self.faces()})),
+            OutputType::Caption => out.caption(name, &json!({"text": "a cup and a spoon"})),
+            OutputType::Classes => out.classes(
+                name,
+                &json!({"classes": [
+                    {"label": "stirring", "score": 0.75},
+                    {"label": "pouring", "score": 0.25},
+                ]}),
+            ),
+            OutputType::Trajectories => out.trajectories(
+                name,
+                &json!({"fps": fps, "trajectories": self.trajectories()}),
+            ),
+            OutputType::Intrinsics => out.intrinsics(name, &json!({"matrix": self.matrix()})),
+            OutputType::Cameras => {
+                out.cameras(name, &json!({"fps": fps, "cameras": self.cameras()}))
+            }
+        }
+    }
+
+    fn images(
+        &self,
+        out: &mut OutputWriter,
+        name: &str,
+        count: usize,
+    ) -> Result<Vec<Artifact>, Error> {
+        let stills = self.request["formats"]["frames"].as_array();
         let mut artifacts = Vec::new();
-        for (name, output) in &operation.outputs {
-            match output.kind {
-                OutputType::Image => {
-                    let bytes = png(width, height, seed)?;
-                    artifacts
-                        .push(out.image(name.clone(), |f| std::io::Write::write_all(f, &bytes))?);
-                }
-                OutputType::Images => {
-                    let count = match operation.outputs.get("detections") {
-                        Some(_) => found.len(),
-                        None => (frames * frame_multiplier(request)) as usize,
-                    };
-                    for index in 0..count {
-                        let bytes = png(width, height, seed + index as u64)?;
-                        let still = request["formats"]["frames"]
-                            .as_array()
-                            .is_some_and(|frames| frames.contains(&json!(index)));
-                        for name in std::iter::once(name.as_str())
-                            .chain(still.then_some(crate::output::STILLS))
-                        {
-                            artifacts.push(out.image_item(name, index, |f| {
-                                std::io::Write::write_all(f, &bytes)
-                            })?);
-                        }
-                    }
-                }
-                OutputType::Audio if output.required || video["audio"].is_string() => {
-                    let count = (seconds * f64::from(SAMPLE_RATE)) as usize;
-                    let pitch = 220. * (1 + seed % 4) as f32;
-                    let samples: Vec<f32> = (0..count)
-                        .map(|i| {
-                            let t = i as f32 / SAMPLE_RATE as f32;
-                            0.25 * (std::f32::consts::TAU * pitch * t).sin()
-                        })
-                        .collect();
-                    artifacts.push(pcm_wav(&mut out, name, 1, SAMPLE_RATE, &samples)?);
-                }
-                OutputType::Transcript => {
-                    let speakers = if request["kind"]
-                        .as_str()
-                        .is_some_and(|k| k.starts_with("moss_transcribe_diarize/"))
-                    {
-                        [json!("S01"), json!("S02")]
-                    } else {
-                        [Value::Null, Value::Null]
-                    };
-                    let spans = if inputs["timestamps"] == false {
-                        json!([])
-                    } else {
-                        json!([
-                            {"text": "Good", "start": 0.0, "end": 0.4, "speaker": speakers[0]},
-                            {"text": "morning.", "start": 0.4, "end": 1.0, "speaker": speakers[1]},
-                        ])
-                    };
-                    artifacts.push(out.transcript(&json!({
-                        "text": "Good morning.",
-                        "language": inputs["language"].as_str().unwrap_or("en"),
-                        "spans": spans,
-                    }))?);
-                }
-                OutputType::Raster => {
-                    let channels = match name.as_str() {
-                        "depth" | "confidence" => 1,
-                        _ => 3,
-                    };
-                    let values: Vec<f32> = (0..width * height * channels)
-                        .map(|i| (i % 7) as f32 * 0.5)
-                        .collect();
-                    if inputs["videos"].is_array() {
-                        let frames = vec![&values[..]; frames as usize];
-                        artifacts.push(out.raster_frames(
-                            name,
-                            (width, height, channels),
-                            &video["fps"],
-                            frames.into_iter(),
-                        )?);
-                        continue;
-                    }
-                    artifacts.push(out.raster(name, width, height, channels, &values)?);
-                }
-                OutputType::Intrinsics => {
-                    let (w, h) = (f64::from(width), f64::from(height));
-                    artifacts.push(out.intrinsics(
-                        name,
-                        &json!({"matrix": [[w, 0.0, w / 2.0], [0.0, w, h / 2.0], [0.0, 0.0, 1.0]]}),
-                    )?);
-                }
-                OutputType::Embedding => {
-                    artifacts.push(out.embedding(name, &json!({"vector": [0.6, 0.0, 0.8]}))?);
-                }
-                OutputType::Detections => {
-                    artifacts.push(out.detections(name, &json!({"detections": found}))?);
-                }
-                OutputType::Shots => {
-                    let cut = frames / 2;
-                    let shots = if cut > 0 && 0.75 > threshold {
-                        json!([{"start": 0, "end": cut}, {"start": cut, "end": frames}])
-                    } else {
-                        json!([{"start": 0, "end": frames}])
-                    };
-                    artifacts.push(out.shots(name, &json!({"fps": video["fps"], "shots": shots}))?);
-                }
-                OutputType::Tracks => {
-                    let cuts = inputs["cuts"].as_array().into_iter().flatten();
-                    let mut edges: Vec<u64> = cuts.filter_map(Value::as_u64).collect();
-                    edges.extend([0, frames]);
-                    edges.sort_unstable();
-                    edges.dedup();
-                    let mut tracks = Vec::new();
-                    for shot in edges.windows(2) {
-                        for object in &found {
-                            let boxes: Vec<_> = (shot[0]..shot[1])
-                                .map(|frame| {
-                                    json!({"frame": frame, "score": object["score"], "box": object["box"]})
-                                })
-                                .collect();
-                            tracks.push(json!({
-                                "id": tracks.len() + 1, "label": object["label"], "boxes": boxes,
-                            }));
-                        }
-                    }
-                    artifacts
-                        .push(out.tracks(name, &json!({"fps": video["fps"], "tracks": tracks}))?);
-                }
-                OutputType::Cameras => {
-                    let (w, h) = (f64::from(width), f64::from(height));
-                    let cameras: Vec<_> = (0..frames)
-                        .map(|frame| {
-                            json!({
-                                "intrinsics": [[w, 0.0, w / 2.0], [0.0, w, h / 2.0], [0.0, 0.0, 1.0]],
-                                "extrinsics": [
-                                    [1.0, 0.0, 0.0, frame as f64],
-                                    [0.0, 1.0, 0.0, 0.0],
-                                    [0.0, 0.0, 1.0, 0.0],
-                                ],
-                            })
-                        })
-                        .collect();
-                    artifacts.push(
-                        out.cameras(name, &json!({"fps": video["fps"], "cameras": cameras}))?,
-                    );
-                }
-                OutputType::Trajectories => {
-                    let trajectories: Vec<_> = inputs["points"]
-                        .as_array()
-                        .into_iter()
-                        .flatten()
-                        .map(|point| {
-                            let x = point["x"].as_u64().unwrap();
-                            let positions: Vec<_> = (0..frames)
-                                .map(|frame| {
-                                    json!({"x": x + frame, "y": point["y"], "visible": frame == 0})
-                                })
-                                .collect();
-                            json!({"positions": positions})
-                        })
-                        .collect();
-                    artifacts.push(out.trajectories(
-                        name,
-                        &json!({"fps": video["fps"], "trajectories": trajectories}),
-                    )?);
-                }
-                OutputType::Classes => {
-                    let classes = json!([
-                        {"label": "stirring", "score": 0.75},
-                        {"label": "pouring", "score": 0.25},
-                    ]);
-                    artifacts.push(out.classes(name, &json!({"classes": classes}))?);
-                }
-                OutputType::Caption => {
-                    artifacts.push(out.caption(name, &json!({"text": "a cup and a spoon"}))?);
-                }
-                OutputType::Faces => {
-                    let faces: Vec<_> = found
-                        .iter()
-                        .map(|object| {
-                            let edge = |key: &str| object["box"][key].as_f64().unwrap();
-                            let point = |x: f64, y: f64| {
-                                json!({
-                                    "x": edge("x0") + (edge("x1") - edge("x0")) * x,
-                                    "y": edge("y0") + (edge("y1") - edge("y0")) * y,
-                                })
-                            };
-                            json!({"box": object["box"], "score": object["score"], "landmarks": [
-                                point(0.25, 0.25), point(0.75, 0.25), point(0.5, 0.5),
-                                point(0.25, 0.75), point(0.75, 0.75),
-                            ]})
-                        })
-                        .collect();
-                    artifacts.push(out.faces(name, &json!({"faces": faces}))?);
-                }
-                OutputType::Poses => {
-                    let whole = [json!({"x0": 0, "y0": 0, "x1": width, "y1": height})];
-                    let boxes = inputs["boxes"].as_array().map_or(&whole[..], Vec::as_slice);
-                    let poses: Vec<_> = boxes
-                        .iter()
-                        .map(|region| {
-                            let edge = |key: &str| region[key].as_f64().unwrap();
-                            let (x, y) = (edge("x0"), edge("y0"));
-                            json!({"keypoints": [
-                                {"x": (x + edge("x1")) / 2., "y": (y + edge("y1")) / 2., "score": 0.75},
-                                {"x": x, "y": y, "score": 0.625},
-                            ]})
-                        })
-                        .collect();
-                    artifacts.push(out.poses(name, &json!({"poses": poses}))?);
-                }
-                OutputType::Beats => {
-                    artifacts.push(out.beats(&json!({
-                        "beats": [0.5, 1.0, 1.5, 2.0, 2.5],
-                        "downbeats": [0.5, 2.5],
-                    }))?);
-                }
-                _ => {}
+        for index in 0..count {
+            let bytes = png(self.width, self.height, self.seed + index as u64)?;
+            let still = stills.is_some_and(|stills| stills.contains(&json!(index)));
+            for name in std::iter::once(name).chain(still.then_some(crate::output::STILLS)) {
+                artifacts.push(out.image_item(name, index, |f| f.write_all(&bytes))?);
             }
         }
         Ok(artifacts)
+    }
+
+    fn audio(&self, out: &mut OutputWriter, name: &str) -> Result<Artifact, Error> {
+        let count = (self.seconds * f64::from(SAMPLE_RATE)) as usize;
+        let pitch = 220. * (1 + self.seed % 4) as f32;
+        let samples: Vec<f32> = (0..count)
+            .map(|i| {
+                let t = i as f32 / SAMPLE_RATE as f32;
+                0.25 * (std::f32::consts::TAU * pitch * t).sin()
+            })
+            .collect();
+        pcm_wav(out, name, 1, SAMPLE_RATE, &samples)
+    }
+
+    fn raster(&self, out: &mut OutputWriter, name: &str) -> Result<Artifact, Error> {
+        let (width, height) = (self.width, self.height);
+        let channels = match name {
+            "depth" | "confidence" => 1,
+            _ => 3,
+        };
+        let values: Vec<f32> = (0..width * height * channels)
+            .map(|i| (i % 7) as f32 * 0.5)
+            .collect();
+        if !self.inputs["videos"].is_array() {
+            return out.raster(name, width, height, channels, &values);
+        }
+        let frames = vec![&values[..]; self.frames as usize];
+        out.raster_frames(
+            name,
+            (width, height, channels),
+            &self.video["fps"],
+            frames.into_iter(),
+        )
+    }
+
+    fn transcript(&self) -> Value {
+        let diarized = self.request["kind"]
+            .as_str()
+            .is_some_and(|kind| kind.starts_with("moss_transcribe_diarize/"));
+        let speaker = |name: &str| diarized.then(|| name.to_owned());
+        let spans = if self.inputs["timestamps"] == false {
+            json!([])
+        } else {
+            json!([
+                {"text": "Good", "start": 0.0, "end": 0.4, "speaker": speaker("S01")},
+                {"text": "morning.", "start": 0.4, "end": 1.0, "speaker": speaker("S02")},
+            ])
+        };
+        json!({
+            "text": "Good morning.",
+            "language": self.inputs["language"].as_str().unwrap_or("en"),
+            "spans": spans,
+        })
+    }
+
+    fn shots(&self) -> Value {
+        let cut = self.frames / 2;
+        if cut > 0 && 0.75 > self.threshold {
+            json!([{"start": 0, "end": cut}, {"start": cut, "end": self.frames}])
+        } else {
+            json!([{"start": 0, "end": self.frames}])
+        }
+    }
+
+    /// A track of each object in each of the shots between the cuts.
+    fn tracks(&self) -> Vec<Value> {
+        let cuts = self.inputs["cuts"].as_array().into_iter().flatten();
+        let mut edges: Vec<u64> = cuts.filter_map(Value::as_u64).collect();
+        edges.extend([0, self.frames]);
+        edges.sort_unstable();
+        edges.dedup();
+        let mut tracks = Vec::new();
+        for shot in edges.windows(2) {
+            for object in &self.found {
+                let boxes: Vec<_> = (shot[0]..shot[1])
+                    .map(|frame| {
+                        json!({"frame": frame, "score": object["score"], "box": object["box"]})
+                    })
+                    .collect();
+                tracks.push(json!({
+                    "id": tracks.len() + 1, "label": object["label"], "boxes": boxes,
+                }));
+            }
+        }
+        tracks
+    }
+
+    fn poses(&self) -> Vec<Value> {
+        let whole = [json!({"x0": 0, "y0": 0, "x1": self.width, "y1": self.height})];
+        let boxes = self.inputs["boxes"]
+            .as_array()
+            .map_or(&whole[..], Vec::as_slice);
+        boxes
+            .iter()
+            .map(|region| {
+                let edge = |key: &str| region[key].as_f64().unwrap();
+                let (x, y) = (edge("x0"), edge("y0"));
+                json!({"keypoints": [
+                    {"x": (x + edge("x1")) / 2., "y": (y + edge("y1")) / 2., "score": 0.75},
+                    {"x": x, "y": y, "score": 0.625},
+                ]})
+            })
+            .collect()
+    }
+
+    fn faces(&self) -> Vec<Value> {
+        self.found
+            .iter()
+            .map(|object| {
+                let edge = |key: &str| object["box"][key].as_f64().unwrap();
+                let point = |x: f64, y: f64| {
+                    json!({
+                        "x": edge("x0") + (edge("x1") - edge("x0")) * x,
+                        "y": edge("y0") + (edge("y1") - edge("y0")) * y,
+                    })
+                };
+                json!({"box": object["box"], "score": object["score"], "landmarks": [
+                    point(0.25, 0.25), point(0.75, 0.25), point(0.5, 0.5),
+                    point(0.25, 0.75), point(0.75, 0.75),
+                ]})
+            })
+            .collect()
+    }
+
+    fn trajectories(&self) -> Vec<Value> {
+        let points = self.inputs["points"].as_array().into_iter().flatten();
+        points
+            .map(|point| {
+                let x = point["x"].as_u64().unwrap();
+                let positions: Vec<_> = (0..self.frames)
+                    .map(|frame| json!({"x": x + frame, "y": point["y"], "visible": frame == 0}))
+                    .collect();
+                json!({"positions": positions})
+            })
+            .collect()
+    }
+
+    /// The camera's intrinsic matrix.
+    fn matrix(&self) -> Value {
+        let (w, h) = (f64::from(self.width), f64::from(self.height));
+        json!([[w, 0.0, w / 2.0], [0.0, w, h / 2.0], [0.0, 0.0, 1.0]])
+    }
+
+    fn cameras(&self) -> Vec<Value> {
+        (0..self.frames)
+            .map(|frame| {
+                json!({
+                    "intrinsics": self.matrix(),
+                    "extrinsics": [
+                        [1.0, 0.0, 0.0, frame as f64],
+                        [0.0, 1.0, 0.0, 0.0],
+                        [0.0, 0.0, 1.0, 0.0],
+                    ],
+                })
+            })
+            .collect()
     }
 }

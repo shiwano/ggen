@@ -551,6 +551,28 @@ fn a_pod_named_ggen_without_ggen_tokens_is_neither_listed_nor_stopped() {
 }
 
 #[test]
+fn pods_are_listed_over_every_page() {
+    let runpod = Runpod::new(&[]);
+    runpod.set(json!({"pageSize": 2}));
+    let names: Vec<_> = (0..5).map(|i| format!("p{i}")).collect();
+    for name in &names {
+        runpod.0.insert(
+            json!({"id": name, "name": format!("ggen-{name}"), "image": "ggen",
+                "env": {"GGEN_API_KEY": "key", "GGEN_TOKENS": "digest"},
+                "gpu": {"id": "A"}, "status": "EXITED", "createdAt": "2026-12-13T00:00:00Z"}),
+        );
+    }
+    let listed = runpod.instances(&["list"]);
+    let listed: Vec<_> = listed
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|pod| pod["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(listed, names);
+}
+
+#[test]
 fn the_end_of_input_while_the_pod_starts_terminates_it() {
     let runpod = Runpod::new(&["A"]);
     runpod.set(json!({"starting": true}));
