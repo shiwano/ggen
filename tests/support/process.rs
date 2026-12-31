@@ -11,8 +11,10 @@ use std::{
 const MESSAGE_TIMEOUT: Duration = Duration::from_secs(20);
 const EXIT_TIMEOUT: Duration = Duration::from_secs(60);
 
+pub const GGEN: &str = env!("CARGO_BIN_EXE_ggen");
+
 pub fn ggen(args: &[&str]) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_ggen"));
+    let mut command = Command::new(GGEN);
     command.args(args).env_remove("GGEN_API_KEY");
     command
 }

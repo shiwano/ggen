@@ -4,7 +4,7 @@ use std::{
     io::{BufRead, BufReader, Write},
     net::TcpListener,
     path::Path,
-    process::{Command, Output, Stdio},
+    process::{Output, Stdio},
     sync::{
         Arc,
         atomic::{AtomicBool, AtomicUsize, Ordering},
@@ -13,15 +13,12 @@ use std::{
 };
 
 mod support;
-use support::{wait_until, within};
+use support::{process, wait_until, within};
 
 const REQUESTED: Duration = Duration::from_secs(30);
 
 fn ggen(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_ggen"))
-        .args(args)
-        .output()
-        .unwrap()
+    process::ggen(args).output().unwrap()
 }
 
 #[test]
@@ -319,7 +316,7 @@ fn bundle_fails_on_a_server_that_never_answers() {
         let _held: Vec<_> = listener.incoming().collect();
     });
     let dir = tempfile::tempdir().unwrap();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_ggen"))
+    let mut child = process::ggen(&[])
         .args([
             "bundle",
             "--binary-dir",
@@ -395,7 +392,7 @@ fn bundle_runs_side_by_side_in_one_binary_dir() {
             .to_string(),
         )
         .unwrap();
-        Command::new(env!("CARGO_BIN_EXE_ggen"))
+        process::ggen(&[])
             .args([
                 "bundle",
                 "--binary-dir",

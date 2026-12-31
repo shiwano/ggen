@@ -3,16 +3,11 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::io::Read;
 
+mod support;
+use support::wait_for;
+
 fn finished(jobs: &Jobs, id: &str) -> Value {
-    let mut job = jobs.get(id, None, 0).unwrap();
-    while !matches!(
-        job["status"].as_str(),
-        Some("succeeded" | "failed" | "cancelled")
-    ) {
-        job = jobs.get(id, job["revision"].as_u64(), 1000).unwrap();
-    }
-    assert_eq!(job["status"], "succeeded", "{job}");
-    job
+    wait_for(jobs, id, &["succeeded"])
 }
 
 fn output(jobs: &Jobs, id: &str, name: &str) -> Vec<u8> {

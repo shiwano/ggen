@@ -6,7 +6,11 @@
 
 use ggen_fake_providers::{Fake, Options};
 use serde_json::json;
-use std::{io::Read, path::PathBuf, process::ExitCode};
+use std::{
+    io::{Read, Write},
+    path::PathBuf,
+    process::ExitCode,
+};
 
 fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
@@ -48,7 +52,11 @@ fn main() -> ExitCode {
         .iter()
         .map(|(name, value)| (name.clone(), json!(value)))
         .collect();
-    println!("{}", json!({"env": env, "control": fake.control()}));
+    let started = json!({"env": env, "control": fake.control()});
+    if let Err(error) = writeln!(std::io::stdout(), "{started}") {
+        eprintln!("stdout: {error}");
+        return ExitCode::FAILURE;
+    }
     let _ = std::io::stdin().read_to_end(&mut Vec::new());
     ExitCode::SUCCESS
 }

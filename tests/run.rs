@@ -2,11 +2,14 @@ use serde_json::{Value, json};
 use std::{
     io::Write,
     path::Path,
-    process::{Command, Output, Stdio},
+    process::{Output, Stdio},
 };
 
+mod support;
+use support::process::ggen;
+
 fn run(dir: &Path, models: &Path, args: &[&str], stdin: &str) -> Output {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_ggen"))
+    let mut child = ggen(&[])
         .current_dir(dir)
         .args(["run", "--engine", "fake", "--model-dir"])
         .arg(models)
@@ -261,7 +264,7 @@ fn run_takes_component_files_and_loras_as_flags() {
 fn an_unwritable_stdout_fails_the_command_and_a_closed_one_does_not() {
     let (dir, models) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     let run = |args: &[&str], stdout: Stdio| {
-        Command::new(env!("CARGO_BIN_EXE_ggen"))
+        ggen(&[])
             .current_dir(dir.path())
             .args(args)
             .stdin(Stdio::null())

@@ -629,3 +629,81 @@ fn every_shared_input_is_used() {
         );
     }
 }
+
+#[test]
+fn an_input_equal_to_a_shared_one_names_it() {
+    let shared: Map<String, Value> = serde_json::from_str(SHARED).unwrap();
+    for source in SOURCES {
+        let source: Value = serde_json::from_str(source).unwrap();
+        for (key, input) in source["inputs"].as_object().unwrap() {
+            for (name, definition) in &shared {
+                let mut fields = definition.as_object().unwrap().iter();
+                assert!(
+                    !fields.all(|(field, value)| input.get(field) == Some(value)),
+                    "{}: inputs.{key} repeats shared.json; use \"shared\": \"{name}\"",
+                    kind(&source)
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn operations_with_the_same_components_name_one_of_them() {
+    let mut seen: Vec<(Value, String)> = Vec::new();
+    for source in SOURCES {
+        let mut source: Value = serde_json::from_str(source).unwrap();
+        let kind = kind(&source);
+        let components = source["components"].take();
+        if components.is_string() {
+            continue;
+        }
+        if let Some((_, other)) = seen.iter().find(|(seen, _)| *seen == components) {
+            panic!("{kind}: the components of {other}; use \"components\": \"{other}\"");
+        }
+        seen.push((components, kind));
+    }
+}
+
+#[test]
+fn a_number_without_bounds_is_known_to_be_safe() {
+    let safe = |operation: &Operation, key: &str| match key {
+        // The engines take any finite scale.
+        "cfgScale" => true,
+        // `rules.rs` bounds the frames it gives.
+        "duration" => operation.operation.starts_with("video."),
+        // It only cuts the song.
+        "maxDuration" => operation.family == "yue2",
+        _ => false,
+    };
+    for operation in &REGISTRY.operations {
+        for (key, input) in &operation.inputs {
+            if let InputType::Number { min, max } = &input.kind {
+                assert!(
+                    (min.is_some() && max.is_some()) || safe(operation, key),
+                    "{}: inputs.{key} needs a min and a max",
+                    operation.kind
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_required_text_of_speech_is_not_blank() {
+    for operation in &REGISTRY.operations {
+        for (key, input) in &operation.inputs {
+            if let InputType::String {
+                choices: None,
+                non_blank,
+            } = &input.kind
+            {
+                assert!(
+                    operation.operation != "audio.speech" || !input.mandatory() || *non_blank,
+                    "{}: inputs.{key} needs nonBlank",
+                    operation.kind
+                );
+            }
+        }
+    }
+}

@@ -13,6 +13,7 @@ use support::{
     request, within,
 };
 
+#[allow(clippy::too_many_lines)]
 #[test]
 fn jobs_and_uploads_over_http() {
     let dir = tempfile::tempdir().unwrap();

@@ -8,7 +8,7 @@ use std::{
 };
 
 mod support;
-use support::process::{Process, ggen};
+use support::process::{GGEN, Process, ggen};
 
 const KEY: &str = "test-key";
 
@@ -18,7 +18,7 @@ struct Runpod(Fake);
 impl Runpod {
     fn new(placeable: &[&str]) -> Self {
         let options = Options {
-            ggen: env!("CARGO_BIN_EXE_ggen").into(),
+            ggen: GGEN.into(),
             api_key: KEY.into(),
             lease_ttl: 1,
         };

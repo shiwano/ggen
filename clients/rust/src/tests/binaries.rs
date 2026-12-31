@@ -288,6 +288,7 @@ async fn catching<T: Send + 'static>(
     tokio::spawn(call).await.map_err(|e| e.into_panic())
 }
 
+#[allow(clippy::too_many_lines)]
 async fn run_step(
     release: &Release,
     step: &Value,
