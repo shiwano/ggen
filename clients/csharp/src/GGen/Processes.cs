@@ -103,6 +103,19 @@ internal static class Processes
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 }
 
+internal static class Tasks
+{
+    /// <summary>Returns once <paramref name="task"/> ended, however it did, or <paramref name="ct"/> is cancelled, without throwing.</summary>
+    public static async Task EndOrCancel(this Task task, CancellationToken ct)
+    {
+        var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using (ct.Register(() => cancelled.TrySetResult(true)))
+        {
+            await Task.WhenAny(task, cancelled.Task).ConfigureAwait(false);
+        }
+    }
+}
+
 /// <summary>A process and the end of its stderr.</summary>
 internal sealed class Child : IDisposable
 {

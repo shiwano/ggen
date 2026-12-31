@@ -83,7 +83,7 @@ internal sealed class Session
                 }
             }))
             {
-                await Task.WhenAny(session._ready.Task, Task.Delay(Timeout.Infinite, ct)).ConfigureAwait(false);
+                await session._ready.Task.EndOrCancel(ct).ConfigureAwait(false);
             }
             if (ct.IsCancellationRequested)
             {

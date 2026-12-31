@@ -56,7 +56,7 @@ public sealed class GGenServer : IAsyncDisposable, IDisposable
         string? line;
         using (ct.Register(child.Kill))
         {
-            await Task.WhenAny(first, Task.Delay(Timeout.Infinite, ct)).ConfigureAwait(false);
+            await first.EndOrCancel(ct).ConfigureAwait(false);
             ct.ThrowIfCancellationRequested();
             try
             {
