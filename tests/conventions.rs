@@ -120,19 +120,43 @@ fn optional_inputs_without_a_default_describe_the_omission() {
     }
 }
 
+/// The keys read as `group["key"]` or, through `src/ffi/fields.rs`, as `group.text("key")`.
 fn fields_read(source: &str, group: &str) -> Vec<(usize, String)> {
     let mut fields = Vec::new();
-    for prefix in [format!("{group}[\""), format!("[\"{group}\"][\"")] {
+    for prefix in [group.to_owned(), format!("[\"{group}\"]")] {
         for (at, _) in source.match_indices(&prefix) {
             let before = source[..at].chars().next_back();
-            if prefix.starts_with('[') || !before.is_some_and(|c| c.is_alphanumeric() || c == '_') {
-                let rest = &source[at + prefix.len()..];
-                let key = &rest[..rest.find('"').unwrap()];
-                fields.push((at, key.to_owned()));
+            if !prefix.starts_with('[')
+                && before.is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '"' | '.'))
+            {
+                continue;
+            }
+            let rest = source[at + prefix.len()..].trim_start();
+            let key = rest.strip_prefix("[\"").or_else(|| {
+                let (method, arguments) = rest.strip_prefix('.')?.split_once('(')?;
+                ["text", "number", "integer", "list", "texts", "first"]
+                    .contains(&method)
+                    .then(|| arguments.trim_start().strip_prefix('"'))?
+            });
+            if let Some(key) = key {
+                fields.push((at, key[..key.find('"').unwrap()].to_owned()));
             }
         }
     }
     fields
+}
+
+#[test]
+fn fields_are_found_however_they_are_read() {
+    let source = r#"inputs["a"]; body["inputs"]["b"]; inputs.integer("c")?;
+        body["inputs"]
+            .first("d"); set_inputs["x"]; inputs.get("x"); inputs[key];"#;
+    let mut keys: Vec<_> = fields_read(source, "inputs")
+        .into_iter()
+        .map(|(_, key)| key)
+        .collect();
+    keys.sort();
+    assert_eq!(keys, ["a", "b", "c", "d"]);
 }
 
 #[test]

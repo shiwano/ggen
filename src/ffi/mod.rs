@@ -5,6 +5,8 @@ pub mod sd {
 pub mod audio {
     include!(concat!(env!("OUT_DIR"), "/audio.rs"));
 }
+mod fields;
+mod frames;
 pub mod image;
 pub mod imaging;
 mod load;

@@ -171,6 +171,13 @@ impl ReferenceCache {
     }
 }
 
+enum Sound {
+    /// Heard in full by the prompt too.
+    Reference,
+    /// Cut to the latents left in the output.
+    Guide { latents: i64 },
+}
+
 #[derive(Default)]
 struct References {
     tensors: Vec<(CString, Tensor)>,
@@ -251,17 +258,18 @@ impl References {
         name
     }
 
-    fn sound(&mut self, path: &str, limit: i64) -> Result<(), Error> {
+    fn sound(&mut self, path: &str, sound: Sound) -> Result<(), Error> {
         let (tensor, rate) = wav_tensor(path)?;
         let input = self.bind(tensor);
         let name = format!("sound_{}", self.sounds.len());
-        let slice = if limit == 0 {
-            self.media.push(format!(
-                "{{audio = {{samples = {input}, sample_rate = {rate}}}}}"
-            ));
-            String::new()
-        } else {
-            format!("[:{limit}]")
+        let slice = match sound {
+            Sound::Reference => {
+                self.media.push(format!(
+                    "{{audio = {{samples = {input}, sample_rate = {rate}}}}}"
+                ));
+                String::new()
+            }
+            Sound::Guide { latents } => format!("[:{latents}]"),
         };
         writeln!(
             self.code,
@@ -274,62 +282,86 @@ impl References {
 
     fn prepare(request: &Value, frames: i64, cache: &mut ReferenceCache) -> Result<Self, Error> {
         let inputs = &request["inputs"];
-        let items = |key: &str| inputs[key].as_array().into_iter().flatten();
-        let w = inputs["width"].as_f64().unwrap();
-        let h = inputs["height"].as_f64().unwrap();
+        let size = (inputs.number("width")?, inputs.number("height")?);
         let mut refs = Self::default();
-        for guide in items("guideImages") {
-            let pixels = refs.guide_pixels(guide["file"].as_str().unwrap(), w, h)?;
-            let index = guide["frame"].as_i64().unwrap();
-            refs.blocks.push(format!(
+        refs.guide_images(inputs, size)?;
+        refs.guide_audios(inputs, frames)?;
+        if rules::h3_takes_references(request["variant"].as_str()) {
+            refs.reference_images(inputs, size.0 * size.1, cache)?;
+        } else {
+            refs.keyframes(inputs, size)?;
+        }
+        refs.reference_videos(inputs, frames)?;
+        refs.reference_audios(inputs)?;
+        Ok(refs)
+    }
+
+    fn guide_images(&mut self, inputs: &Value, (width, height): (f64, f64)) -> Result<(), Error> {
+        for guide in inputs["guideImages"].as_array().into_iter().flatten() {
+            let pixels = self.guide_pixels(guide.text("file")?, width, height)?;
+            let index: i64 = guide.integer("frame")?;
+            self.blocks.push(format!(
                 "{{kind = \"video\", video = {}, frame_index = {index}}}",
-                refs.visuals.len()
+                self.visuals.len()
             ));
-            refs.visual(&format!("visual_latent(vae, {pixels}, rng)"));
+            self.visual(&format!("visual_latent(vae, {pixels}, rng)"));
         }
-        for guide in items("guideAudios") {
-            let index = guide["frame"].as_i64().unwrap();
-            refs.blocks.push(format!(
+        Ok(())
+    }
+
+    fn guide_audios(&mut self, inputs: &Value, frames: i64) -> Result<(), Error> {
+        for guide in inputs["guideAudios"].as_array().into_iter().flatten() {
+            let index: i64 = guide.integer("frame")?;
+            self.blocks.push(format!(
                 "{{kind = \"audio\", audio = {}, frame_index = {index}}}",
-                refs.sounds.len()
+                self.sounds.len()
             ));
-            refs.sound(
-                guide["file"].as_str().unwrap(),
-                (frames * 5 + 1) / 3 - (5 * index + 2) / 3,
-            )?;
+            let latents = (frames * 5 + 1) / 3 - (5 * index + 2) / 3;
+            self.sound(guide.text("file")?, Sound::Guide { latents })?;
         }
-        let keyframes = !rules::h3_takes_references(request["variant"].as_str());
-        for (index, image) in items("images").filter(|_| keyframes).enumerate() {
-            let pixels = refs.guide_pixels(image.as_str().unwrap(), w, h)?;
-            refs.visual(&format!("visual_latent(vae, {pixels}, rng)"));
-            refs.keyframes
+        Ok(())
+    }
+
+    fn keyframes(&mut self, inputs: &Value, (width, height): (f64, f64)) -> Result<(), Error> {
+        for (index, image) in optional_texts(inputs, "images")?.into_iter().enumerate() {
+            let pixels = self.guide_pixels(image, width, height)?;
+            self.visual(&format!("visual_latent(vae, {pixels}, rng)"));
+            self.keyframes
                 .push(if index == 0 { "0" } else { "frames - 1" }.into());
-            refs.media.push(format!("{pixels}[:, :, 0]"));
+            self.media.push(format!("{pixels}[:, :, 0]"));
         }
-        for image in items("images").filter(|_| !keyframes) {
-            let tensor = frame_tensor(&[image.as_str().unwrap()])?;
+        Ok(())
+    }
+
+    /// `area` is the pixels of the output.
+    fn reference_images(
+        &mut self,
+        inputs: &Value,
+        area: f64,
+        cache: &mut ReferenceCache,
+    ) -> Result<(), Error> {
+        for image in optional_texts(inputs, "images")? {
+            let tensor = frame_tensor(&[image])?;
             let (sw, sh) = dimensions(&tensor);
-            let (width, height) =
-                image_dimensions(request["inputs"]["refImageSize"] == "max", sw, sh, w * h);
+            let (width, height) = image_dimensions(inputs["refImageSize"] == "max", sw, sh, area);
             let key = ReferenceKey::new(&tensor, width, height);
-            let input = refs.bind(tensor);
+            let input = self.bind(tensor);
             let pixels = format!("{input}_pixels");
-            writeln!(refs.code, "{pixels} = image::to_f32(tensor::interpolate({input}[:, :, :, 0], size = [{width}, {height}], axes = [1, 2]), channels = 3)").unwrap();
-            refs.blocks.push(format!(
+            writeln!(self.code, "{pixels} = image::to_f32(tensor::interpolate({input}[:, :, :, 0], size = [{width}, {height}], axes = [1, 2]), channels = 3)").unwrap();
+            self.blocks.push(format!(
                 "{{kind = \"image\", video = {}}}",
-                refs.visuals.len()
+                self.visuals.len()
             ));
-            let latent = refs.still_latent(cache, key, &pixels);
-            refs.visual(&latent);
-            refs.media.push(format!("{{image = {pixels}}}"));
+            let latent = self.still_latent(cache, key, &pixels);
+            self.visual(&latent);
+            self.media.push(format!("{{image = {pixels}}}"));
         }
-        for video in items("videos") {
-            let paths: Vec<_> = video["frames"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|p| p.as_str().unwrap())
-                .collect();
+        Ok(())
+    }
+
+    fn reference_videos(&mut self, inputs: &Value, frames: i64) -> Result<(), Error> {
+        for video in inputs["videos"].as_array().into_iter().flatten() {
+            let paths = video.texts("frames")?;
             let tensor = frame_tensor(&paths)?;
             let (sw, sh) = dimensions(&tensor);
             let fps = video["fps"].as_f64().unwrap_or(24.);
@@ -348,32 +380,43 @@ impl References {
             if sw * sh < (width * height) as f64 {
                 (width, height) = (grid(sw), grid(sh));
             }
-            let input = refs.bind(tensor);
+            let input = self.bind(tensor);
             let pixels = format!("{input}_pixels");
-            writeln!(refs.code, "{pixels} = image::to_f32(tensor::interpolate(tensor::index_select({input}, axis = 3, indices = {indices:?}), size = [{width}, {height}], axes = [1, 2]), channels = 3)").unwrap();
+            writeln!(self.code, "{pixels} = image::to_f32(tensor::interpolate(tensor::index_select({input}, axis = 3, indices = {indices:?}), size = [{width}, {height}], axes = [1, 2]), channels = 3)").unwrap();
             let kind = if let Some(path) = video["audio"].as_str() {
-                let index = refs.sounds.len();
-                refs.sound(path, 0)?;
+                let index = self.sounds.len();
+                self.sound(path, Sound::Reference)?;
                 format!("kind = \"video_audio\", audio = {index}")
             } else {
                 "kind = \"video\"".into()
             };
-            refs.blocks
-                .push(format!("{{{kind}, video = {}}}", refs.visuals.len()));
-            refs.visual(&format!("visual_latent(vae, {pixels}, rng)"));
-            refs.media.push(format!(
+            self.blocks
+                .push(format!("{{{kind}, video = {}}}", self.visuals.len()));
+            self.visual(&format!("visual_latent(vae, {pixels}, rng)"));
+            self.media.push(format!(
                 "{{video = {{frames = {pixels}, fps_num = 24, fps_den = 1}}, stride = 12}}"
             ));
         }
-        for audio in items("audios") {
-            refs.blocks.push(format!(
-                "{{kind = \"audio\", audio = {}}}",
-                refs.sounds.len()
-            ));
-            refs.sound(audio.as_str().unwrap(), 0)?;
-        }
-        Ok(refs)
+        Ok(())
     }
+
+    fn reference_audios(&mut self, inputs: &Value) -> Result<(), Error> {
+        for audio in optional_texts(inputs, "audios")? {
+            self.blocks.push(format!(
+                "{{kind = \"audio\", audio = {}}}",
+                self.sounds.len()
+            ));
+            self.sound(audio, Sound::Reference)?;
+        }
+        Ok(())
+    }
+}
+
+fn optional_texts<'a>(inputs: &'a Value, key: &str) -> Result<Vec<&'a str>, Error> {
+    if inputs[key].is_null() {
+        return Ok(Vec::new());
+    }
+    inputs.texts(key)
 }
 
 fn dimensions(tensor: &Tensor) -> (f64, f64) {
@@ -420,8 +463,8 @@ pub(super) fn run(
     notify: &mut Progress,
 ) -> Result<Vec<Artifact>, Error> {
     let inputs = &request["inputs"];
-    let frames = inputs["length"].as_i64().unwrap();
-    cache.refresh(loaders.vae.as_str().unwrap());
+    let frames = inputs.integer("length")?;
+    cache.refresh(loaders.vae.as_str().unwrap_or(""));
     let refs = References::prepare(request, frames, cache)?;
     let bindings: Vec<_> = refs
         .tensors
@@ -653,8 +696,11 @@ fn main({inputs}) {{
 #[test]
 fn audio_guide_graph_compiles_without_loading_weights() {
     let mut refs = References::default();
-    refs.sound("tests/models/media/voice-reference.wav", 8)
-        .unwrap();
+    refs.sound(
+        "tests/models/media/voice-reference.wav",
+        Sound::Guide { latents: 8 },
+    )
+    .unwrap();
     let source = CString::new(format!(
         "fn main(input_0) {{\naudio_vae = load_audio_vae(\"unused\")\n{}return sound_0\n}}",
         refs.code

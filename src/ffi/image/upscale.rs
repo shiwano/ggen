@@ -48,18 +48,12 @@ impl Upscaler {
         let inputs = &request["inputs"];
         let video = &inputs["videos"][0];
         let (input, name, count) = if self.video {
-            let frames: Vec<_> = video["frames"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|f| f.as_str().unwrap())
-                .collect();
+            let frames = video.texts("frames")?;
             (frame_tensor(&frames)?, c"frames", frames.len())
         } else {
-            let path = inputs["images"][0].as_str().unwrap();
-            (image_tensor(path)?, c"source", 1)
+            (image_tensor(inputs.first("images")?)?, c"source", 1)
         };
-        let source = source(&self.loaders, self.program, self.video, &request["inputs"])?;
+        let source = source(&self.loaders, self.program, self.video, inputs)?;
         let binding = input.dgl_input(name);
         let mut events = Events::new(
             notify,
@@ -72,9 +66,8 @@ impl Upscaler {
                         sd_tensor_dim(input.0.as_ptr(), 2),
                     )
                 };
-                let scale = request["inputs"]["scale"].as_i64().unwrap();
                 Counting::Passes {
-                    total: tiles(width, height, scale),
+                    total: tiles(width, height, inputs.integer("scale")?),
                     done: 0,
                 }
             },
@@ -125,7 +118,10 @@ fn preload(loaders: &str, video: bool) -> Result<CString, Error> {
 
 unsafe fn first_i64(tensor: *const sd_tensor_t) -> Option<i64> {
     unsafe {
-        if tensor.is_null() || sd_tensor_type(tensor) != 3 || sd_tensor_byte_size(tensor) < 8 {
+        if tensor.is_null()
+            || sd_tensor_type(tensor) != SD_TENSOR_I64
+            || sd_tensor_byte_size(tensor) < 8
+        {
             return None;
         }
         Some(*sd_tensor_data(tensor).cast::<i64>())
@@ -147,7 +143,7 @@ fn source(loaders: &str, program: &str, video: bool, inputs: &Value) -> Result<C
             inputs["seed"], inputs["windowSize"]
         )
     } else {
-        let scale = inputs["scale"].as_i64().unwrap();
+        let scale: i64 = inputs.integer("scale")?;
         let timestep = if scale == 4 { 0.244 } else { 0.15 };
         format!("scale = {scale}\ntimestep = {timestep}")
     };

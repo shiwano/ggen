@@ -395,6 +395,8 @@ fn main() {
             .header(header)
             .allowlist_function(prefix)
             .allowlist_type(prefix)
+            .allowlist_var("SD_TENSOR_.*")
+            .default_macro_constant_type(bindgen::MacroTypeVariation::Signed)
             .layout_tests(false)
             .generate()
             .unwrap()

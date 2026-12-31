@@ -2,15 +2,15 @@ mod h3;
 pub mod seedvr2;
 pub mod upscale;
 
-use super::sd::*;
+use super::{fields::Fields, frames::*, sd::*};
 use crate::codec::write_png;
 use crate::error::{Code, Error};
-use crate::output::{Artifact, OutputWriter, STILLS};
+use crate::output::{Artifact, OutputWriter};
 use serde_json::Value;
 use std::{
     ffi::{CStr, CString},
-    fs::File,
-    io::{self, Write},
+    io::Write,
+    path::Path,
     ptr::{self, NonNull},
 };
 
@@ -58,6 +58,14 @@ impl Drop for Options {
     }
 }
 
+pub struct Weights<'a> {
+    pub diffusion: &'a str,
+    pub llm: &'a str,
+    pub vae: &'a str,
+    pub audio_vae: Option<&'a str>,
+    pub loras: Loras,
+}
+
 #[derive(Clone, Default)]
 pub struct Loras {
     pub dit: Vec<(String, f32)>,
@@ -80,6 +88,28 @@ pub struct Session {
 
 struct Tensor(NonNull<sd_tensor_t>);
 impl Tensor {
+    /// Copies `chunks`, which are as long as each other.
+    fn new<T>(kind: sd_tensor_type_t, shape: &[i64], chunks: &[&[T]]) -> Result<Self, Error> {
+        let size = chunks.first().map_or(0, |chunk| size_of_val(*chunk));
+        if chunks.iter().any(|chunk| size_of_val(*chunk) != size) {
+            return Err(Error::internal("tensor chunks of different sizes"));
+        }
+        let data: Vec<_> = chunks.iter().map(|chunk| chunk.as_ptr().cast()).collect();
+        let tensor = unsafe {
+            sd_tensor_create_from_chunks(
+                kind,
+                shape.len(),
+                shape.as_ptr(),
+                data.as_ptr(),
+                data.len(),
+                size,
+            )
+        };
+        NonNull::new(tensor)
+            .map(Self)
+            .ok_or_else(|| Error::out_of_memory("tensor allocation failed"))
+    }
+
     fn dgl_input<'a>(&'a self, name: &'a CStr) -> DglInput<'a> {
         DglInput(
             sd_dgl_input_t {
@@ -314,14 +344,18 @@ impl Drop for Dgl<'_> {
 
 impl Session {
     pub fn load(
-        diffusion: &str,
-        llm: &str,
-        vae: &str,
-        audio_vae: Option<&str>,
-        loras: &Loras,
+        family: &str,
+        weights: &Weights,
         files: &[(&CStr, &str)],
         backend: &str,
     ) -> Result<Self, Error> {
+        let &Weights {
+            diffusion,
+            llm,
+            vae,
+            audio_vae,
+            ref loras,
+        } = weights;
         let opts = Options::new(unsafe { sd_ctx_opt_create() })?;
         for (key, value) in [
             (c"diffusion_model_path", diffusion),
@@ -330,16 +364,14 @@ impl Session {
             (c"backend", backend),
         ]
         .into_iter()
+        .chain(audio_vae.map(|file| (c"audio_vae_path", file)))
         .chain(files.iter().copied())
         {
             opts.string(key, value)?;
         }
-        let h3_loaders = if let Some(audio) = audio_vae {
-            opts.string(c"audio_vae_path", audio)?;
-            Some(h3::loaders(diffusion, llm, vae, audio, loras, backend))
-        } else {
-            None
-        };
+        let h3_loaders = audio_vae
+            .filter(|_| family == "minimax_h3")
+            .map(|audio| h3::loaders(diffusion, llm, vae, audio, loras, backend));
         let dit_loras = loras
             .dit
             .iter()
@@ -384,10 +416,11 @@ impl Session {
                 sd_img_gen_opt_create()
             }
         })?;
-        if let Some(images) = inputs["images"].as_array() {
-            let tensors = images
-                .iter()
-                .map(|image| image_tensor(image.as_str().unwrap()))
+        if inputs["images"].is_array() {
+            let tensors = inputs
+                .texts("images")?
+                .into_iter()
+                .map(image_tensor)
                 .collect::<Result<Vec<_>, _>>()?;
             if video {
                 for (key, tensor) in [c"init_image", c"end_image"].into_iter().zip(&tensors) {
@@ -408,35 +441,25 @@ impl Session {
             }
         }
         if video {
-            opts.integer(c"video_frames", inputs["length"].as_i64().unwrap())?;
-            opts.integer(c"fps", inputs["fps"].as_i64().unwrap())?;
-            let strength = inputs["imageStrength"].as_f64().unwrap();
+            opts.integer(c"video_frames", inputs.integer("length")?)?;
+            opts.integer(c"fps", inputs.integer("fps")?)?;
+            let strength = inputs.number("imageStrength")?;
             check(unsafe { sd_opt_set_float(opts.0.as_ptr(), c"strength".as_ptr(), strength) })?;
         }
         for (key, value) in [
-            (c"prompt", &inputs["prompt"]),
-            (c"sample.method", &inputs["sampler"]),
-            (c"sample.scheduler", &inputs["scheduler"]),
+            (c"prompt", inputs.text("prompt")?),
+            (c"sample.method", inputs.text("sampler")?),
+            (c"sample.scheduler", inputs.text("scheduler")?),
         ] {
-            opts.string(
-                key,
-                value
-                    .as_str()
-                    .ok_or_else(|| Error::internal("expected string"))?,
-            )?;
+            opts.string(key, value)?;
         }
         for (key, value) in [
-            (c"width", &inputs["width"]),
-            (c"height", &inputs["height"]),
-            (c"seed", &inputs["seed"]),
-            (c"sample.steps", &inputs["steps"]),
+            (c"width", inputs.integer("width")?),
+            (c"height", inputs.integer("height")?),
+            (c"seed", inputs.integer("seed")?),
+            (c"sample.steps", inputs.integer("steps")?),
         ] {
-            opts.integer(
-                key,
-                value
-                    .as_i64()
-                    .ok_or_else(|| Error::internal("expected integer"))?,
-            )?;
+            opts.integer(key, value)?;
         }
         if let Some(eta) = inputs["eta"].as_f64() {
             check(unsafe { sd_opt_set_float(opts.0.as_ptr(), c"sample.eta".as_ptr(), eta) })?;
@@ -468,9 +491,7 @@ impl Session {
                 )
             })?;
         }
-        let cfg = inputs["cfgScale"]
-            .as_f64()
-            .ok_or_else(|| Error::internal("expected cfgScale"))?;
+        let cfg = inputs.number("cfgScale")?;
         check(unsafe {
             sd_opt_set_float(opts.0.as_ptr(), c"sample.guidance.txt_cfg".as_ptr(), cfg)
         })?;
@@ -530,13 +551,9 @@ impl Session {
 }
 
 fn image_tensor(path: &str) -> Result<Tensor, Error> {
-    let (w, h, channels, pixels) = crate::codec::read_png_with_alpha(std::path::Path::new(path))?;
+    let (w, h, channels, pixels) = crate::codec::read_png_with_alpha(Path::new(path))?;
     let shape = [i64::from(channels), i64::from(w), i64::from(h)];
-    let ptr =
-        unsafe { sd_tensor_create(1, 3, shape.as_ptr(), pixels.as_ptr().cast(), pixels.len()) };
-    NonNull::new(ptr)
-        .map(Tensor)
-        .ok_or_else(|| Error::out_of_memory("reference allocation failed"))
+    Tensor::new(SD_TENSOR_U8, &shape, &[&pixels])
 }
 
 fn artifacts(
@@ -547,18 +564,12 @@ fn artifacts(
 ) -> Result<Vec<Artifact>, Error> {
     let inputs = &request["inputs"];
     let mut out = OutputWriter::new()?;
-    let width = inputs["width"]
-        .as_u64()
-        .and_then(|n| u32::try_from(n).ok())
-        .unwrap_or(0);
-    let height = inputs["height"]
-        .as_u64()
-        .and_then(|n| u32::try_from(n).ok())
-        .unwrap_or(0);
+    let width: u32 = inputs.integer("width")?;
+    let height: u32 = inputs.integer("height")?;
     let (pixels, frame_size, channels) = unsafe {
         let channels = if t.is_null() { 0 } else { sd_tensor_dim(t, 0) };
         if t.is_null()
-            || sd_tensor_type(t) != 1
+            || sd_tensor_type(t) != SD_TENSOR_U8
             || sd_tensor_rank(t) != if video { 4 } else { 3 }
             || !(channels == 3 || (!video && channels == 4))
             || sd_tensor_dim(t, 1) != i64::from(width)
@@ -660,7 +671,7 @@ fn encode_wav(out: &mut OutputWriter, audio: &sd_audio_t) -> Result<Artifact, Er
     unsafe {
         if data.is_null()
             || audio.sample_rate == 0
-            || sd_tensor_type(data) != 4
+            || sd_tensor_type(data) != SD_TENSOR_F32
             || sd_tensor_rank(data) != 2
         {
             return Err(error());
@@ -679,135 +690,22 @@ fn encode_wav(out: &mut OutputWriter, audio: &sd_audio_t) -> Result<Artifact, Er
     }
 }
 
-pub(super) fn copy_audio(out: &mut OutputWriter, path: &str) -> Result<Artifact, Error> {
-    let reader = hound::WavReader::open(path).map_err(|e| Error::internal(e.to_string()))?;
-    let spec = reader.spec();
-    if spec.bits_per_sample == 16 && spec.sample_format == hound::SampleFormat::Int {
-        return Ok(out.audio("audio", |file| {
-            io::copy(&mut File::open(path)?, file).map(drop)
-        })?);
-    }
-    let (channels, rate, samples) = crate::codec::read_wav(std::path::Path::new(path))?;
-    crate::output::pcm_wav(out, "audio", channels, rate, &samples)
-}
-
-/// `temporary` writes faster, for a frame that is only the source of a WebM.
-pub(super) fn write_frame(
-    file: &mut Vec<u8>,
-    width: u32,
-    height: u32,
-    frame: &[u8],
-    temporary: bool,
-) -> Result<(), Error> {
-    if temporary {
-        crate::codec::write_temporary_png(file, width, height, frame)?;
-    } else {
-        write_png(file, width, height, frame)?;
-    }
-    Ok(())
-}
-
-/// `first` is the index of the first of `frames` in the output. `encode` is told whether the
-/// frame is only the source of a WebM; the frames of `formats.frames` are encoded again as
-/// `STILLS`.
-pub(super) fn encode_frames<T: Sync>(
-    out: &mut OutputWriter,
-    formats: &Value,
-    first: usize,
-    frames: &[&[T]],
-    max_threads: usize,
-    encode: impl Fn(&mut Vec<u8>, &[T], bool) -> Result<(), Error> + Sync,
-) -> Result<Vec<Artifact>, Error> {
-    let threads = std::thread::available_parallelism()
-        .map_or(1, usize::from)
-        .min(max_threads)
-        .max(1);
-    let encode = &encode;
-    let temporary = formats["video"] == "webm";
-    let mut files = Vec::with_capacity(frames.len());
-    for batch in frames.chunks(threads) {
-        let encoded = std::thread::scope(|scope| {
-            let workers: Vec<_> = batch
-                .iter()
-                .map(|frame| {
-                    let work = move || {
-                        let mut bytes = Vec::new();
-                        encode(&mut bytes, frame, temporary).map(|()| bytes)
-                    };
-                    std::thread::Builder::new()
-                        .spawn_scoped(scope, work)
-                        .map_err(|_| work)
-                })
-                .collect();
-            workers
-                .into_iter()
-                .map(|worker| match worker {
-                    Ok(handle) => handle.join().unwrap(),
-                    Err(work) => work(),
-                })
-                .collect::<Result<Vec<_>, _>>()
-        })?;
-        for bytes in encoded {
-            let index = first + files.len();
-            files.push(out.image_item("frames", index, |file| file.write_all(&bytes))?);
-        }
-    }
-    let stills = formats["frames"].as_array().into_iter().flatten();
-    for index in stills.filter_map(|index| usize::try_from(index.as_u64()?).ok()) {
-        let Some(frame) = index.checked_sub(first).and_then(|i| frames.get(i)) else {
-            continue;
-        };
-        let mut bytes = Vec::new();
-        encode(&mut bytes, frame, false)?;
-        files.push(out.image_item(STILLS, index, |file| file.write_all(&bytes))?);
-    }
-    Ok(files)
-}
-
 fn wav_tensor(path: &str) -> Result<(Tensor, u32), Error> {
-    let (channels, rate, samples) = crate::codec::read_wav(std::path::Path::new(path))?;
+    let (channels, rate, samples) = crate::codec::read_wav(Path::new(path))?;
     let shape = [
         i64::from(channels),
         (samples.len() / usize::from(channels)) as i64,
     ];
-    let ptr = unsafe {
-        sd_tensor_create(
-            4,
-            2,
-            shape.as_ptr(),
-            samples.as_ptr().cast(),
-            std::mem::size_of_val(samples.as_slice()),
-        )
-    };
-    Ok((
-        Tensor(
-            NonNull::new(ptr)
-                .ok_or_else(|| Error::out_of_memory("audio reference allocation failed"))?,
-        ),
-        rate,
-    ))
+    Ok((Tensor::new(SD_TENSOR_F32, &shape, &[&samples])?, rate))
 }
 
-fn frame_tensor(frames: &[&str]) -> Result<Tensor, Error> {
-    let mut pixels = Vec::new();
-    let mut dimensions = None;
-    for path in frames {
-        let (width, height, frame) = crate::codec::read_png(std::path::Path::new(path))?;
-        if dimensions
-            .replace((width, height))
-            .is_some_and(|old| old != (width, height))
-        {
-            return Err(Error::internal("inconsistent frame dimensions"));
-        }
-        pixels.extend(frame);
-    }
-    let (width, height) = dimensions.ok_or_else(|| Error::internal("empty video"))?;
+fn frame_tensor(paths: &[&str]) -> Result<Tensor, Error> {
+    let (width, height, frames) = read_frames(paths, &mut |_, _, _| true, |path| {
+        Ok(crate::codec::read_png(path)?)
+    })?;
     let shape = [3, i64::from(width), i64::from(height), frames.len() as i64];
-    let data =
-        unsafe { sd_tensor_create(1, 4, shape.as_ptr(), pixels.as_ptr().cast(), pixels.len()) };
-    NonNull::new(data)
-        .map(Tensor)
-        .ok_or_else(|| Error::out_of_memory("video allocation failed"))
+    let frames: Vec<_> = frames.iter().map(Vec::as_slice).collect();
+    Tensor::new(SD_TENSOR_U8, &shape, &frames)
 }
 
 struct DglOutput(*mut sd_dgl_result_t);
@@ -818,7 +716,7 @@ impl DglOutput {
         unsafe {
             let tensor = sd_dgl_value_tensor(sd_dgl_result_root(self.0));
             if tensor.is_null()
-                || sd_tensor_type(tensor) != 1
+                || sd_tensor_type(tensor) != SD_TENSOR_U8
                 || sd_tensor_rank(tensor) != 4
                 || sd_tensor_dim(tensor, 0) != 3
                 || sd_tensor_dim(tensor, 3) != count as i64
@@ -949,35 +847,4 @@ fn video_frames_add_up_across_overlapping_windows() {
         })
         .collect();
     assert_eq!(done, [0, 1, 2, 3, 4, 4, 4, 5, 6, 7, 7, 7, 8, 9, 10]);
-}
-
-#[test]
-fn frames_keep_order_when_encoded_in_parallel() {
-    let pixels: Vec<Vec<u8>> = (0..37u8).map(|i| vec![i; 4 * 3 * 3]).collect();
-    let frames: Vec<&[u8]> = pixels.iter().map(Vec::as_slice).collect();
-    let mut out = OutputWriter::new().unwrap();
-    let formats = serde_json::json!({"images": "png"});
-    let files = encode_frames(&mut out, &formats, 0, &frames, 8, |file, frame, _| {
-        write_png(file, 4, 3, frame)
-    })
-    .unwrap();
-    assert_eq!(files.len(), frames.len());
-    for (i, file) in files.iter().enumerate() {
-        let mut expected = Vec::new();
-        write_png(&mut expected, 4, 3, frames[i]).unwrap();
-        assert_eq!((file.name.as_str(), file.index), ("frames", Some(i)));
-        let mut actual = Vec::new();
-        io::Read::read_to_end(&mut file.reader().unwrap(), &mut actual).unwrap();
-        assert_eq!(actual, expected);
-    }
-    assert!(
-        encode_frames(&mut out, &formats, 0, &frames, usize::MAX, |_, frame, _| {
-            if frame[0] == 20 {
-                Err(Error::internal("failed"))
-            } else {
-                Ok(())
-            }
-        })
-        .is_err()
-    );
 }

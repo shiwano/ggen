@@ -2,8 +2,9 @@ pub mod sys {
     include!(concat!(env!("OUT_DIR"), "/imaging.rs"));
 }
 
+use super::{fields::Fields, frames::*};
 use crate::{
-    codec::{write_gray_png, write_png, write_rgba_png, write_temporary_png},
+    codec::{write_gray_png, write_png, write_rgba_png},
     error::{Code, Error},
     output::{Artifact, OutputWriter},
 };
@@ -11,6 +12,7 @@ use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, HashMap, hash_map::Entry},
     ffi::{CStr, CString, c_char, c_void},
+    marker::PhantomData,
     mem::MaybeUninit,
     path::Path,
     ptr::{self, NonNull},
@@ -105,11 +107,6 @@ impl Drop for Model {
     }
 }
 
-/// The pixels a request borrows.
-type Buffers = Vec<Vec<u8>>;
-/// A width and a height.
-type Size = (u32, u32);
-
 struct Options(NonNull<imaging_options>);
 impl Options {
     fn set(&self, key: &CStr, value: &str) -> Result<(), Error> {
@@ -126,14 +123,337 @@ impl Drop for Options {
     }
 }
 
-struct Request(NonNull<imaging_request>);
-impl Drop for Request {
+struct Image {
+    width: u32,
+    height: u32,
+    channels: usize,
+    pixels: Vec<u8>,
+}
+impl Image {
+    fn read(path: &str) -> Result<Self, Error> {
+        let (width, height, pixels) = crate::codec::read_png(Path::new(path))?;
+        Ok(Self {
+            width,
+            height,
+            channels: 3,
+            pixels,
+        })
+    }
+
+    fn read_gray(path: &str) -> Result<Self, Error> {
+        let (width, height, pixels) = crate::codec::read_png_gray(Path::new(path))?;
+        Ok(Self {
+            width,
+            height,
+            channels: 1,
+            pixels,
+        })
+    }
+
+    fn raw(&self) -> imaging_image {
+        imaging_image {
+            data: self.pixels.as_ptr(),
+            size: self.pixels.len(),
+            stride: self.width as usize * self.channels,
+            width: self.width as i32,
+            height: self.height as i32,
+            format: match self.channels {
+                3 => imaging_format_IMAGING_RGB8,
+                4 => imaging_format_IMAGING_RGBA8,
+                _ => imaging_format_IMAGING_GRAY8,
+            },
+        }
+    }
+
+    /// Copies the rows of `image` without their padding.
+    ///
+    /// # Safety
+    /// `image.data` is null or points to `image.size` bytes.
+    unsafe fn from_raw(image: &imaging_image) -> Result<Self, Error> {
+        let channels = match image.format {
+            imaging_format_IMAGING_RGB8 => 3,
+            imaging_format_IMAGING_RGBA8 => 4,
+            _ => 1,
+        };
+        let (width, height) = (image.width as usize, image.height as usize);
+        if image.data.is_null()
+            || height == 0
+            || image.size < image.stride * (height - 1) + width * channels
+        {
+            return Err(Error::internal("invalid image"));
+        }
+        let bytes = unsafe { crate::raw::slice(image.data, image.size) };
+        let pixels = (0..height)
+            .flat_map(|row| &bytes[row * image.stride..][..width * channels])
+            .copied()
+            .collect();
+        Ok(Self {
+            width: width as u32,
+            height: height as u32,
+            channels,
+            pixels,
+        })
+    }
+}
+
+/// Borrows its images, frames and masks for `'a`.
+struct Request<'a>(NonNull<imaging_request>, PhantomData<&'a [u8]>);
+impl<'a> Request<'a> {
+    fn new(request: *mut imaging_request) -> Result<Self, Error> {
+        NonNull::new(request)
+            .map(|request| Self(request, PhantomData))
+            .ok_or_else(|| Error::internal("empty request"))
+    }
+
+    fn of_text(task: &CStr, text: &str) -> Result<Self, Error> {
+        let mut request = ptr::null_mut();
+        check(
+            unsafe {
+                imaging_request_create_for_text(
+                    task.as_ptr(),
+                    text.as_ptr().cast(),
+                    text.len(),
+                    &mut request,
+                )
+            },
+            Some("inputs.prompt"),
+        )?;
+        Self::new(request)
+    }
+
+    fn of_image(task: &CStr, image: &'a Image, field: &str) -> Result<Self, Error> {
+        let mut request = ptr::null_mut();
+        check(
+            unsafe { imaging_request_create_for_task(task.as_ptr(), &image.raw(), &mut request) },
+            Some(field),
+        )?;
+        Self::new(request)
+    }
+
+    fn of_frames(
+        task: &CStr,
+        width: u32,
+        height: u32,
+        frames: impl IntoIterator<Item = &'a [u8]>,
+    ) -> Result<Self, Error> {
+        let chunks = frame_chunks(width, height, 3, frames);
+        let mut request = ptr::null_mut();
+        check(
+            unsafe {
+                imaging_request_create_for_frames(
+                    task.as_ptr(),
+                    chunks.as_ptr(),
+                    chunks.len(),
+                    &mut request,
+                )
+            },
+            Some("inputs.videos[0]"),
+        )?;
+        Self::new(request)
+    }
+
+    // Exclusive, because `&Request<'a>` would pass for one of a shorter `'a`.
+    fn set_mask(&mut self, mask: &'a Image) -> Result<(), Error> {
+        check(
+            unsafe { imaging_request_set_mask(self.0.as_ptr(), &mask.raw()) },
+            Some("inputs.masks[0]"),
+        )
+    }
+
+    fn set_masks(&mut self, width: u32, height: u32, masks: &'a [Vec<u8>]) -> Result<(), Error> {
+        let chunks = frame_chunks(width, height, 1, masks.iter().map(Vec::as_slice));
+        check(
+            unsafe { imaging_request_set_masks(self.0.as_ptr(), chunks.as_ptr(), chunks.len()) },
+            Some("inputs.masks[0]"),
+        )
+    }
+
+    fn set_text(&self, text: &str) -> Result<(), Error> {
+        check(
+            unsafe { imaging_request_set_text(self.0.as_ptr(), text.as_ptr().cast(), text.len()) },
+            Some("inputs.prompt"),
+        )
+    }
+
+    fn set_int(&self, name: &CStr, value: i32, field: Option<&str>) -> Result<(), Error> {
+        check(
+            unsafe { imaging_request_set_int(self.0.as_ptr(), name.as_ptr(), value) },
+            field,
+        )
+    }
+
+    fn set_score_threshold(&self, threshold: f32, field: Option<&str>) -> Result<(), Error> {
+        check(
+            unsafe { imaging_request_set_score_threshold(self.0.as_ptr(), threshold) },
+            field,
+        )
+    }
+}
+impl Drop for Request<'_> {
     fn drop(&mut self) {
         unsafe { imaging_request_free(self.0.as_ptr()) }
     }
 }
 
+fn frame_chunks<'a>(
+    width: u32,
+    height: u32,
+    channels: usize,
+    frames: impl IntoIterator<Item = &'a [u8]>,
+) -> Vec<imaging_frames> {
+    frames
+        .into_iter()
+        .map(|frame| imaging_frames {
+            data: frame.as_ptr(),
+            size: frame.len(),
+            row_stride: width as usize * channels,
+            frame_stride: frame.len(),
+            width: width as i32,
+            height: height as i32,
+            count: 1,
+            format: if channels == 1 {
+                imaging_format_IMAGING_FRAMES_GRAY8
+            } else {
+                imaging_format_IMAGING_FRAMES_RGB8
+            },
+        })
+        .collect()
+}
+
 struct Output(NonNull<imaging_result>);
+
+type GetList<T> = unsafe extern "C" fn(
+    *const imaging_result,
+    *const c_char,
+    *mut *const T,
+    *mut usize,
+) -> imaging_status;
+
+struct Map<'a> {
+    width: usize,
+    height: usize,
+    channels: usize,
+    values: &'a [f32],
+}
+
+impl Output {
+    fn names(&self) -> impl Iterator<Item = Result<&CStr, Error>> {
+        (0..unsafe { imaging_result_count(self.0.as_ptr()) }).map(|i| {
+            let name = unsafe { imaging_result_name(self.0.as_ptr(), i) };
+            if name.is_null() {
+                return Err(Error::internal("missing output name"));
+            }
+            Ok(unsafe { CStr::from_ptr(name) })
+        })
+    }
+
+    fn format(&self, name: &CStr) -> Result<imaging_format, Error> {
+        let mut info = imaging_output_info {
+            format: 0,
+            width: 0,
+            height: 0,
+            channels: 0,
+        };
+        check(
+            unsafe { imaging_result_info(self.0.as_ptr(), name.as_ptr(), &mut info) },
+            None,
+        )?;
+        Ok(info.format)
+    }
+
+    /// What `get` gives as a pointer and a count.
+    fn list<T>(&self, name: &CStr, get: GetList<T>) -> Result<&[T], Error> {
+        let (mut data, mut count) = (ptr::null(), 0);
+        check(
+            unsafe { get(self.0.as_ptr(), name.as_ptr(), &mut data, &mut count) },
+            None,
+        )?;
+        if data.is_null() && count > 0 {
+            return Err(missing_data(name));
+        }
+        Ok(unsafe { crate::raw::slice(data, count) })
+    }
+
+    fn vector(&self, name: &CStr) -> Result<&[f32], Error> {
+        self.list(name, imaging_result_get_vector)
+    }
+
+    fn image(&self, name: &CStr) -> Result<Image, Error> {
+        let mut image = imaging_image {
+            data: ptr::null(),
+            size: 0,
+            stride: 0,
+            width: 0,
+            height: 0,
+            format: 0,
+        };
+        check(
+            unsafe { imaging_result_get_image(self.0.as_ptr(), name.as_ptr(), &mut image) },
+            None,
+        )?;
+        unsafe { Image::from_raw(&image) }
+    }
+
+    fn map(&self, name: &CStr) -> Result<Map<'_>, Error> {
+        let mut map = imaging_map {
+            data: ptr::null(),
+            width: 0,
+            height: 0,
+            channels: 0,
+        };
+        check(
+            unsafe { imaging_result_get_map(self.0.as_ptr(), name.as_ptr(), &mut map) },
+            None,
+        )?;
+        if map.data.is_null() {
+            return Err(missing_data(name));
+        }
+        let (width, height, channels) = (
+            map.width as usize,
+            map.height as usize,
+            map.channels as usize,
+        );
+        Ok(Map {
+            width,
+            height,
+            channels,
+            values: unsafe { crate::raw::slice(map.data, width * height * channels) },
+        })
+    }
+
+    /// The `count` values of the map `name`.
+    fn map_values(&self, name: &CStr, count: usize) -> Result<&[f32], Error> {
+        let values = self.map(name)?.values;
+        if values.len() != count {
+            return Err(Error::internal("unexpected map size"));
+        }
+        Ok(values)
+    }
+
+    /// The matrix `name`, row by row.
+    fn matrix(&self, name: &CStr) -> Result<Vec<&[f32]>, Error> {
+        let mut matrix = imaging_matrix {
+            data: ptr::null(),
+            rows: 0,
+            cols: 0,
+        };
+        check(
+            unsafe { imaging_result_get_matrix(self.0.as_ptr(), name.as_ptr(), &mut matrix) },
+            None,
+        )?;
+        if matrix.data.is_null() {
+            return Err(missing_data(name));
+        }
+        let (rows, cols) = (matrix.rows as usize, matrix.cols as usize);
+        let values = unsafe { crate::raw::slice(matrix.data, rows * cols) };
+        Ok(values.chunks(cols.max(1)).collect())
+    }
+}
+
+fn missing_data(name: &CStr) -> Error {
+    Error::internal(format!("{}: missing output data", name.to_string_lossy()))
+}
+
 impl Drop for Output {
     fn drop(&mut self) {
         unsafe { imaging_result_free(self.0.as_ptr()) }
@@ -413,118 +733,33 @@ impl ImagingSession {
         Ok(loaded)
     }
 
-    fn request(&self, body: &Value) -> Result<(Request, Buffers, Size), Error> {
+    /// Runs a task that reads one image, or the prompt alone.
+    fn read_image(
+        &mut self,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
         let inputs = &body["inputs"];
-        let operation = body["operation"].as_str().unwrap_or("");
         let task = request_task(body)?;
-        let mut request = ptr::null_mut();
-        if operation == "text.embed" {
-            let text = inputs["prompt"]
-                .as_str()
-                .ok_or_else(|| Error::internal("missing prompt"))?;
-            check(
-                unsafe {
-                    imaging_request_create_for_text(
-                        task.as_ptr(),
-                        text.as_ptr().cast(),
-                        text.len(),
-                        &mut request,
-                    )
-                },
-                Some("inputs.prompt"),
-            )?;
-            let request =
-                Request(NonNull::new(request).ok_or_else(|| Error::internal("empty request"))?);
-            return Ok((request, Vec::new(), (0, 0)));
+        if body["operation"] == "text.embed" {
+            let request = Request::of_text(task, inputs.text("prompt")?)?;
+            let result = self.run(&request, Some("inputs.prompt"), notify)?;
+            return artifacts(&result, None, (0, 0));
         }
-        let source = inputs["images"][0]
+        let image = Image::read(inputs.first("images")?)?;
+        let mask = inputs["masks"][0]
             .as_str()
-            .ok_or_else(|| Error::internal("missing image"))?;
-        let (width, height, pixels) = crate::codec::read_png(Path::new(source))?;
-        let image = imaging_image {
-            data: pixels.as_ptr(),
-            size: pixels.len(),
-            stride: width as usize * 3,
-            width: width as i32,
-            height: height as i32,
-            format: imaging_format_IMAGING_RGB8,
-        };
-        check(
-            unsafe { imaging_request_create_for_task(task.as_ptr(), &image, &mut request) },
-            Some("inputs.images[0]"),
-        )?;
-        let request =
-            Request(NonNull::new(request).ok_or_else(|| Error::internal("empty request"))?);
-        let mut buffers = vec![pixels];
-        for (key, name) in [
-            ("tokens", c"tokens"),
-            ("refineSteps", c"refine_steps"),
-            ("inputSize", c"input_size"),
-            ("refineForeground", c"refine_foreground"),
-            ("trimapRadius", c"trimap_radius"),
-            ("cropPadding", c"crop_padding"),
-            ("lowerBound", c"lower_bound"),
-            ("upperBound", c"upper_bound"),
-            ("minSize", c"min_size"),
-        ] {
-            let value = match &inputs[key] {
-                Value::Bool(b) => i32::from(*b),
-                value => match value.as_i64() {
-                    Some(n) => i32::try_from(n).map_err(|_| Error::internal("integer overflow"))?,
-                    None => continue,
-                },
-            };
-            check(
-                unsafe { imaging_request_set_int(request.0.as_ptr(), name.as_ptr(), value) },
-                Some(&format!("inputs.{key}")),
-            )?;
-        }
-        if operation == "image.pose" {
-            let parts = [("drawBody", 1), ("drawHands", 2), ("drawFace", 4)]
-                .into_iter()
-                .filter(|(key, _)| inputs[*key] == true)
-                .fold(0, |parts, (_, bit)| parts | bit);
-            check(
-                unsafe {
-                    imaging_request_set_int(request.0.as_ptr(), c"pose_parts".as_ptr(), parts)
-                },
-                None,
-            )?;
-        }
-        if let Some(text) = inputs["prompt"].as_str() {
-            check(
-                unsafe {
-                    imaging_request_set_text(request.0.as_ptr(), text.as_ptr().cast(), text.len())
-                },
-                Some("inputs.prompt"),
-            )?;
-        }
-        if let Some(threshold) = inputs["scoreThreshold"].as_f64() {
-            check(
-                unsafe {
-                    imaging_request_set_score_threshold(request.0.as_ptr(), threshold as f32)
-                },
-                Some("inputs.scoreThreshold"),
-            )?;
-        }
+            .map(Image::read_gray)
+            .transpose()?;
+        let mut request = Request::of_image(task, &image, "inputs.images[0]")?;
+        set_options(&request, body)?;
         set_subject(&request, inputs)?;
-        if let Some(path) = inputs["masks"][0].as_str() {
-            let (width, height, mask) = crate::codec::read_png_gray(Path::new(path))?;
-            let image = imaging_image {
-                data: mask.as_ptr(),
-                size: mask.len(),
-                stride: width as usize,
-                width: width as i32,
-                height: height as i32,
-                format: imaging_format_IMAGING_GRAY8,
-            };
-            check(
-                unsafe { imaging_request_set_mask(request.0.as_ptr(), &image) },
-                Some("inputs.masks[0]"),
-            )?;
-            buffers.push(mask);
+        if let Some(mask) = &mask {
+            request.set_mask(mask)?;
         }
-        Ok((request, buffers, (width, height)))
+        let prompt = inputs["prompt"].as_str();
+        let result = self.run(&request, prompt.map(|_| "inputs.prompt"), notify)?;
+        artifacts(&result, prompt, (image.width, image.height))
     }
 
     fn run(
@@ -578,37 +813,25 @@ impl ImagingSession {
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
         let video = &body["inputs"]["videos"][0];
-        let paths = video["frames"]
-            .as_array()
-            .ok_or_else(|| Error::internal("missing frames"))?;
-        let (width, height, frames) = read_frames(paths, notify, |path| {
+        let paths = video.texts("frames")?;
+        let (width, height, frames) = read_frames(&paths, notify, |path| {
             let (width, height, pixels) = crate::codec::read_png(path)?;
             let small = (SHOTS_WIDTH, SHOTS_HEIGHT);
             let pixels = crate::codec::resize::bicubic(&pixels, (width, height), small);
             Ok((small.0, small.1, pixels))
         })?;
-        let slices: Vec<_> = frames.iter().map(Vec::as_slice).collect();
-        let request = frames_request(task("video.shots", None)?, width, height, &slices)?;
-        let result = self.run(&request, Some("inputs.videos[0]"), notify)?;
-        let (mut data, mut count) = (ptr::null(), 0);
-        check(
-            unsafe {
-                imaging_result_get_vector(
-                    result.0.as_ptr(),
-                    c"probabilities".as_ptr(),
-                    &mut data,
-                    &mut count,
-                )
-            },
-            None,
+        let request = Request::of_frames(
+            task("video.shots", None)?,
+            width,
+            height,
+            frames.iter().map(Vec::as_slice),
         )?;
-        let probabilities = unsafe { floats(data, count) }?;
-        if count != paths.len() {
+        let result = self.run(&request, Some("inputs.videos[0]"), notify)?;
+        let probabilities = result.vector(c"probabilities")?;
+        if probabilities.len() != paths.len() {
             return Err(Error::internal("unexpected number of probabilities"));
         }
-        let threshold = body["inputs"]["scoreThreshold"]
-            .as_f64()
-            .ok_or_else(|| Error::internal("missing scoreThreshold"))?;
+        let threshold = body["inputs"].number("scoreThreshold")?;
         let shots: Vec<_> = shots(probabilities, threshold)
             .into_iter()
             .map(|(start, end)| json!({"start": start, "end": end}))
@@ -629,16 +852,9 @@ impl ImagingSession {
     ) -> Result<Vec<Artifact>, Error> {
         let video = &body["inputs"]["videos"][0];
         let inputs = &body["inputs"];
-        let paths = video["frames"]
-            .as_array()
-            .ok_or_else(|| Error::internal("missing frames"))?;
-        let threshold = inputs["scoreThreshold"]
-            .as_f64()
-            .ok_or_else(|| Error::internal("missing scoreThreshold"))?;
-        let lost = inputs["maxLostFrames"]
-            .as_i64()
-            .and_then(|n| i32::try_from(n).ok())
-            .ok_or_else(|| Error::internal("missing maxLostFrames"))?;
+        let paths = video.texts("frames")?;
+        let threshold = inputs.number("scoreThreshold")?;
+        let lost: i32 = inputs.integer("maxLostFrames")?;
         let session = self.session.as_ptr();
         check(
             unsafe { imaging_session_set_track_params(session, threshold as f32, lost) },
@@ -649,24 +865,22 @@ impl ImagingSession {
         let total = paths.len() as i64 * PROGRESS_STEPS;
         let mut found = Vec::<Value>::new();
         let mut indices = HashMap::new();
-        read_ahead(paths, |index, width, height, pixels| {
+        read_ahead(&paths, |index, image| {
             if cuts.contains(&(index as u64)) {
                 check(unsafe { imaging_session_reset_tracks(session) }, None)?;
                 indices.clear();
             }
-            let request = image_request(task, width, height, &pixels)?;
-            check(
-                unsafe {
-                    imaging_request_set_score_threshold(request.0.as_ptr(), TRACKED_DETECTION_SCORE)
-                },
-                None,
-            )?;
+            let request = Request::of_image(task, &image, "inputs.videos[0]")?;
+            request.set_score_threshold(TRACKED_DETECTION_SCORE, None)?;
             let result = self.run(&request, Some("inputs.videos[0]"), &mut |stage, done, _| {
                 notify(stage, index as i64 * PROGRESS_STEPS + done, total)
             })?;
             for track in update_tracks(session, &result)? {
-                let Some(region) = inside([track.x0, track.y0, track.x1, track.y1], width, height)
-                else {
+                let Some(region) = inside(
+                    [track.x0, track.y0, track.x1, track.y1],
+                    image.width,
+                    image.height,
+                ) else {
                     continue;
                 };
                 let at = match indices.entry(track.track_id) {
@@ -702,55 +916,26 @@ impl ImagingSession {
     ) -> Result<Vec<Artifact>, Error> {
         let task = task("video.segment", None)?;
         let video = &body["inputs"]["videos"][0];
-        let paths = video["frames"]
-            .as_array()
-            .ok_or_else(|| Error::internal("missing frames"))?;
+        let paths = video.texts("frames")?;
         let (width, height, frames) =
-            read_frames(paths, notify, |path| Ok(crate::codec::read_png(path)?))?;
-        let slices: Vec<_> = frames.iter().map(Vec::as_slice).collect();
-        let request = frames_request(task, width, height, &slices)?;
-        check(
-            unsafe {
-                imaging_request_set_text(request.0.as_ptr(), prompt.as_ptr().cast(), prompt.len())
-            },
-            Some("inputs.prompt"),
-        )?;
-        check(
-            unsafe { imaging_request_set_int(request.0.as_ptr(), c"indexed_masks".as_ptr(), 1) },
-            None,
-        )?;
-        let threshold = body["inputs"]["scoreThreshold"]
-            .as_f64()
-            .ok_or_else(|| Error::internal("missing scoreThreshold"))?;
-        check(
-            unsafe { imaging_request_set_score_threshold(request.0.as_ptr(), threshold as f32) },
-            Some("inputs.scoreThreshold"),
-        )?;
-        for (key, name, value) in [
-            (
-                "memoryHistory",
-                c"memory_history",
-                &body["inputs"]["memoryHistory"],
-            ),
-            (
-                "pointerHistory",
-                c"pointer_history",
-                &body["inputs"]["pointerHistory"],
-            ),
+            read_frames(&paths, notify, |path| Ok(crate::codec::read_png(path)?))?;
+        let request = Request::of_frames(task, width, height, frames.iter().map(Vec::as_slice))?;
+        request.set_text(prompt)?;
+        request.set_int(c"indexed_masks", 1, None)?;
+        let threshold = body["inputs"].number("scoreThreshold")?;
+        request.set_score_threshold(threshold as f32, Some("inputs.scoreThreshold"))?;
+        for (key, name) in [
+            ("memoryHistory", c"memory_history"),
+            ("pointerHistory", c"pointer_history"),
         ] {
-            let value = value
-                .as_i64()
-                .and_then(|value| i32::try_from(value).ok())
-                .ok_or_else(|| Error::internal("expected integer"))?;
-            check(
-                unsafe { imaging_request_set_int(request.0.as_ptr(), name.as_ptr(), value) },
-                Some(&format!("inputs.{key}")),
-            )?;
+            let value = body["inputs"].integer(key)?;
+            request.set_int(name, value, Some(&format!("inputs.{key}")))?;
         }
         let result = self.run(&request, Some("inputs.prompt"), notify)?;
         drop(request);
         drop(frames);
-        let mut masks = indexed_masks(&result, width as usize * height as usize)?;
+        let tracks = result.list(c"tracks", imaging_result_get_tracks)?;
+        let mut masks = indexed_masks(tracks, width as usize * height as usize)?;
         let mut found = Vec::<Value>::new();
         let mut ids = HashMap::new();
         for mask in &mut masks {
@@ -765,11 +950,11 @@ impl ImagingSession {
                 }
             }
         }
-        let mut frames = vec![&[][..]; paths.len()];
+        let mut frames = vec![None; paths.len()];
         for mask in &masks {
             *frames
                 .get_mut(mask.frame)
-                .ok_or_else(|| Error::internal("unexpected frame"))? = std::slice::from_ref(mask);
+                .ok_or_else(|| Error::internal("unexpected frame"))? = Some(mask);
         }
         let formats = &body["formats"];
         let webm = formats["video"] == "webm";
@@ -785,29 +970,23 @@ impl ImagingSession {
             Some(frame) => frames.get(frame..=frame).unwrap_or(&[]),
             None => &frames[..],
         };
-        let mut out = OutputWriter::new()?;
-        let mut files = Vec::with_capacity(shown.len() + 1);
-        for (i, batch) in shown.chunks(FRAME_BATCH).enumerate() {
-            files.extend(super::image::encode_frames(
-                &mut out,
-                formats,
-                only.unwrap_or(i * FRAME_BATCH),
-                batch,
-                FRAME_BATCH,
-                |file, masks, temporary| {
-                    let mut values = [0; 256];
-                    let Some(mask) = masks.first() else {
-                        let blank = std::iter::repeat_n(0, width as usize * height as usize);
-                        return write_gray_frame(file, width, height, blank, temporary);
-                    };
-                    for (value, (id, _)) in values[1..].iter_mut().zip(&mask.objects) {
-                        *value = if temporary { 255 } else { *id as u8 };
-                    }
-                    let gray = mask.data.iter().map(|v| values[usize::from(*v)]);
-                    write_gray_frame(file, width, height, gray, temporary)
-                },
-            )?);
+        let encode = |file: &mut Vec<u8>, mask: &Option<&IndexedMask>, temporary: bool| {
+            let mut values = [0; 256];
+            let Some(mask) = mask else {
+                let blank = std::iter::repeat_n(0, width as usize * height as usize);
+                return write_gray_frame(file, width, height, blank, temporary);
+            };
+            for (value, (id, _)) in values[1..].iter_mut().zip(&mask.objects) {
+                *value = if temporary { 255 } else { *id as u8 };
+            }
+            let gray = mask.data.iter().map(|v| values[usize::from(*v)]);
+            write_gray_frame(file, width, height, gray, temporary)
+        };
+        let mut sink = FrameSink::new(formats, only.unwrap_or(0), encode)?;
+        for mask in shown {
+            sink.push(*mask)?;
         }
+        let (mut out, mut files) = sink.finish()?;
         let mut content = json!({"fps": video["fps"]});
         content["tracks"] = Value::Array(found);
         files.push(out.tracks("tracks", &content)?);
@@ -822,17 +1001,16 @@ impl ImagingSession {
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
         let task = task("video.segment", None)?;
-        let paths = body["inputs"]["videos"][0]["frames"]
-            .as_array()
-            .ok_or_else(|| Error::internal("missing frames"))?;
+        let paths = video_frames(body)?;
         let only = body["formats"]["frame"].as_u64().map(|n| n as usize);
-        let paths = only.and_then(|frame| paths.get(..=frame)).unwrap_or(paths);
+        let paths = only.and_then(|frame| paths.get(..=frame)).unwrap_or(&paths);
         let total = paths.len() as i64 * PROGRESS_STEPS;
-        let mut out = OutputWriter::new()?;
-        let mut files = Vec::with_capacity(paths.len());
-        let mut pending = Vec::with_capacity(FRAME_BATCH);
-        read_ahead(paths, |index, width, height, frame| {
-            let request = image_request(task, width, height, &frame)?;
+        let encode = |file: &mut Vec<u8>, (size, mask): &((u32, u32), Vec<u8>), temporary: bool| {
+            write_gray_frame(file, size.0, size.1, mask.iter().copied(), temporary)
+        };
+        let mut sink = FrameSink::new(&body["formats"], only.unwrap_or(0), encode)?;
+        read_ahead(paths, |index, image| {
+            let request = Request::of_image(task, &image, "inputs.videos[0]")?;
             if index == 0 {
                 set_subject(&request, &body["inputs"])?;
             }
@@ -842,25 +1020,10 @@ impl ImagingSession {
             if only.is_some_and(|frame| frame != index) {
                 return Ok(());
             }
-            let (_, _, _, mask) = pixels(result.0.as_ptr(), c"mask".as_ptr())?;
-            pending.push(mask);
-            if pending.len() >= FRAME_BATCH || index + 1 == paths.len() {
-                let masks: Vec<_> = pending.iter().map(Vec::as_slice).collect();
-                files.extend(super::image::encode_frames(
-                    &mut out,
-                    &body["formats"],
-                    only.unwrap_or(index + 1 - masks.len()),
-                    &masks,
-                    FRAME_BATCH,
-                    |file, mask, temporary| {
-                        write_gray_frame(file, width, height, mask.iter().copied(), temporary)
-                    },
-                )?);
-                pending.clear();
-            }
-            Ok(())
+            let mask = result.image(c"mask")?.pixels;
+            sink.push(((image.width, image.height), mask))
         })?;
-        Ok(files)
+        Ok(sink.finish()?.1)
     }
 
     fn geometry(
@@ -869,23 +1032,17 @@ impl ImagingSession {
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
         let video = &body["inputs"]["videos"][0];
-        let paths = video["frames"]
-            .as_array()
-            .ok_or_else(|| Error::internal("missing frames"))?;
-        let input_size = body["inputs"]["inputSize"]
-            .as_i64()
-            .and_then(|n| i32::try_from(n).ok())
-            .ok_or_else(|| Error::internal("missing inputSize"))?;
+        let paths = video.texts("frames")?;
+        let input_size = body["inputs"].integer("inputSize")?;
         let (width, height, frames) =
-            read_frames(paths, notify, |path| Ok(crate::codec::read_png(path)?))?;
-        let slices: Vec<_> = frames.iter().map(Vec::as_slice).collect();
-        let request = frames_request(task("video.geometry", None)?, width, height, &slices)?;
-        check(
-            unsafe {
-                imaging_request_set_int(request.0.as_ptr(), c"input_size".as_ptr(), input_size)
-            },
-            Some("inputs.inputSize"),
+            read_frames(&paths, notify, |path| Ok(crate::codec::read_png(path)?))?;
+        let request = Request::of_frames(
+            task("video.geometry", None)?,
+            width,
+            height,
+            frames.iter().map(Vec::as_slice),
         )?;
+        request.set_int(c"input_size", input_size, Some("inputs.inputSize"))?;
         let result = self.run(&request, Some("inputs.videos[0]"), notify)?;
         drop(request);
         drop(frames);
@@ -894,8 +1051,8 @@ impl ImagingSession {
             return Err(Error::internal("unexpected number of depth maps"));
         }
         let formats = &body["formats"];
-        let mut out = OutputWriter::new()?;
         if formats["raster"].is_string() {
+            let mut out = OutputWriter::new()?;
             let size = (width, height, 1);
             let maps = depth.iter().copied();
             return Ok(vec![out.raster_frames(
@@ -912,21 +1069,15 @@ impl ImagingSession {
             Some(frame) => depth.get(frame..=frame).unwrap_or(&[]),
             None => &depth[..],
         };
-        let mut files = Vec::with_capacity(shown.len());
-        for (i, batch) in shown.chunks(FRAME_BATCH).enumerate() {
-            files.extend(super::image::encode_frames(
-                &mut out,
-                formats,
-                only.unwrap_or(i * FRAME_BATCH),
-                batch,
-                FRAME_BATCH,
-                |file, map, temporary| {
-                    let gray = map.iter().map(|v| ((v - low) * scale).round() as u8);
-                    write_gray_frame(file, width, height, gray, temporary)
-                },
-            )?);
+        let encode = |file: &mut Vec<u8>, map: &&[f32], temporary: bool| {
+            let gray = map.iter().map(|v| ((v - low) * scale).round() as u8);
+            write_gray_frame(file, width, height, gray, temporary)
+        };
+        let mut sink = FrameSink::new(formats, only.unwrap_or(0), encode)?;
+        for map in shown {
+            sink.push(*map)?;
         }
-        Ok(files)
+        Ok(sink.finish()?.1)
     }
 
     fn reconstruct(
@@ -937,18 +1088,16 @@ impl ImagingSession {
         let video = &body["inputs"]["videos"][0];
         let paths = video_frames(body)?;
         let (width, height, frames) =
-            read_frames(paths, notify, |path| Ok(crate::codec::read_png(path)?))?;
-        let slices: Vec<_> = frames.iter().map(Vec::as_slice).collect();
-        let request = frames_request(request_task(body)?, width, height, &slices)?;
+            read_frames(&paths, notify, |path| Ok(crate::codec::read_png(path)?))?;
+        let request = Request::of_frames(
+            request_task(body)?,
+            width,
+            height,
+            frames.iter().map(Vec::as_slice),
+        )?;
         for (key, name) in [("inputSize", c"input_size"), ("window", c"window")] {
-            let value = body["inputs"][key]
-                .as_i64()
-                .and_then(|n| i32::try_from(n).ok())
-                .ok_or_else(|| Error::internal(format!("missing {key}")))?;
-            check(
-                unsafe { imaging_request_set_int(request.0.as_ptr(), name.as_ptr(), value) },
-                Some(&format!("inputs.{key}")),
-            )?;
+            let value = body["inputs"].integer(key)?;
+            request.set_int(name, value, Some(&format!("inputs.{key}")))?;
         }
         let result = self.run(&request, Some("inputs.videos[0]"), notify)?;
         drop(request);
@@ -958,15 +1107,15 @@ impl ImagingSession {
             |output: &str, frame: usize| CString::new(format!("{output}_{frame}")).expect("no NUL");
         let maps = |output: &str, channels: usize| {
             (0..paths.len())
-                .map(|i| map_values(&result, named(output, i).as_ptr(), pixels * channels))
+                .map(|i| result.map_values(&named(output, i), pixels * channels))
                 .collect::<Result<Vec<_>, Error>>()
         };
         let (depth, points) = (maps("depth", 1)?, maps("points", 3)?);
         let cameras = (0..paths.len())
             .map(|i| {
                 Ok(json!({
-                    "intrinsics": matrix_rows(&result, &named("intrinsics", i))?,
-                    "extrinsics": matrix_rows(&result, &named("extrinsics", i))?,
+                    "intrinsics": result.matrix(&named("intrinsics", i))?,
+                    "extrinsics": result.matrix(&named("extrinsics", i))?,
                 }))
             })
             .collect::<Result<Vec<_>, Error>>()?;
@@ -984,18 +1133,17 @@ impl ImagingSession {
     fn read_video(
         &mut self,
         body: &Value,
-        paths: &[Value],
+        paths: &[&str],
         repeat: usize,
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Output, Error> {
         let task = request_task(body)?;
         let (width, height, frames) =
             read_frames(paths, notify, |path| Ok(crate::codec::read_png(path)?))?;
-        let slices: Vec<_> = frames
+        let slices = frames
             .iter()
-            .flat_map(|frame| std::iter::repeat_n(frame.as_slice(), repeat))
-            .collect();
-        let request = frames_request(task, width, height, &slices)?;
+            .flat_map(|frame| std::iter::repeat_n(frame.as_slice(), repeat));
+        let request = Request::of_frames(task, width, height, slices)?;
         add_points(&request, "inputs.points", &body["inputs"]["points"])?;
         self.run(&request, Some("inputs.videos[0]"), notify)
     }
@@ -1007,27 +1155,15 @@ impl ImagingSession {
     ) -> Result<Vec<Artifact>, Error> {
         let paths = video_frames(body)?;
         let points = body["inputs"]["points"].as_array().map_or(0, Vec::len);
-        let result = self.read_video(body, paths, 1, notify)?;
-        let mut map = imaging_map {
-            data: ptr::null(),
-            width: 0,
-            height: 0,
-            channels: 0,
-        };
-        check(
-            unsafe {
-                imaging_result_get_map(result.0.as_ptr(), c"point_tracks".as_ptr(), &mut map)
-            },
-            None,
-        )?;
-        let shape = (map.width as usize, map.height as usize, map.channels);
-        if shape != (points, paths.len(), 3) {
+        let result = self.read_video(body, &paths, 1, notify)?;
+        let map = result.map(c"point_tracks")?;
+        if (map.width, map.height, map.channels) != (points, paths.len(), 3) {
             return Err(Error::internal("unexpected size of the point tracks"));
         }
-        let values = unsafe { floats(map.data, points * paths.len() * 3) }?;
         let trajectories: Vec<_> = (0..points)
             .map(|point| {
-                let positions: Vec<_> = values
+                let positions: Vec<_> = map
+                    .values
                     .chunks(points * 3)
                     .map(|frame| {
                         let at = &frame[point * 3..][..3];
@@ -1050,26 +1186,13 @@ impl ImagingSession {
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
         let paths: Vec<_> = video_frames(body)?
-            .iter()
+            .into_iter()
             .step_by(CLASSIFIED_STEP)
             .take(CLASSIFIED_FRAMES)
-            .cloned()
             .collect();
         let result = self.read_video(body, &paths, CLASSIFIED_STEP, notify)?;
-        let (mut data, mut count) = (ptr::null(), 0);
-        check(
-            unsafe {
-                imaging_result_get_vector(
-                    result.0.as_ptr(),
-                    c"class_probabilities".as_ptr(),
-                    &mut data,
-                    &mut count,
-                )
-            },
-            None,
-        )?;
-        let scores = unsafe { floats(data, count) }?;
-        let mut order: Vec<usize> = (0..count).collect();
+        let scores = result.vector(c"class_probabilities")?;
+        let mut order: Vec<usize> = (0..scores.len()).collect();
         order.sort_by(|a, b| scores[*b].total_cmp(&scores[*a]));
         let classes = order
             .into_iter()
@@ -1094,62 +1217,47 @@ impl ImagingSession {
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
         let video = &body["inputs"]["videos"][0];
-        let paths = video["frames"]
-            .as_array()
-            .ok_or_else(|| Error::internal("missing frames"))?;
-        let read = |index: usize| {
-            let path = paths[index].as_str().unwrap_or("");
-            crate::codec::read_png(Path::new(path)).map_err(Error::from)
-        };
+        let paths = video.texts("frames")?;
+        let read =
+            |index: usize| crate::codec::read_png(Path::new(paths[index])).map_err(Error::from);
         let task = task("video.interpolate", None)?;
         let cuts = cuts(body);
         let pairs = paths.len() as i64 - 1;
-        let mut out = OutputWriter::new()?;
-        let mut files = Vec::with_capacity(paths.len() * 2 + 1);
-        let mut pending = Vec::with_capacity(FRAME_BATCH);
-        let mut written = 0;
         let (width, height, mut frame) = read(0)?;
+        let encode = |file: &mut Vec<u8>, frame: &Vec<u8>, temporary: bool| {
+            write_frame(file, width, height, frame, temporary)
+        };
+        let mut sink = FrameSink::new(&body["formats"], 0, encode)?;
         for index in 0..paths.len() {
-            if index + 1 < paths.len() {
+            let pair = if index + 1 < paths.len() {
                 let (_, _, next) = read(index + 1)?;
                 if cuts.contains(&(index as u64 + 1)) {
                     let done = (index as i64 + 1) * PROGRESS_STEPS;
                     if !notify("run", done, pairs * PROGRESS_STEPS) {
                         return Err(Error::cancelled());
                     }
-                    pending.extend([frame.clone(), std::mem::replace(&mut frame, next)]);
+                    [frame.clone(), std::mem::replace(&mut frame, next)]
                 } else {
-                    let request = frames_request(task, width, height, &[&frame, &next])?;
+                    let request = Request::of_frames(task, width, height, [&frame[..], &next])?;
                     let result =
                         self.run(&request, Some("inputs.videos[0]"), &mut |stage, done, _| {
                             let done = index as i64 * PROGRESS_STEPS + done;
                             notify(stage, done, pairs * PROGRESS_STEPS)
                         })?;
                     drop(request);
-                    let (_, _, _, middle) = pixels(result.0.as_ptr(), c"image".as_ptr())?;
-                    pending.extend([std::mem::replace(&mut frame, next), middle]);
+                    let middle = result.image(c"image")?.pixels;
+                    [std::mem::replace(&mut frame, next), middle]
                 }
             } else {
-                pending.extend([frame.clone(), std::mem::take(&mut frame)]);
-            }
-            if pending.len() >= FRAME_BATCH || index + 1 == paths.len() {
-                let frames: Vec<_> = pending.iter().map(Vec::as_slice).collect();
-                files.extend(super::image::encode_frames(
-                    &mut out,
-                    &body["formats"],
-                    written,
-                    &frames,
-                    FRAME_BATCH,
-                    |file, frame, temporary| {
-                        super::image::write_frame(file, width, height, frame, temporary)
-                    },
-                )?);
-                written += frames.len();
-                pending.clear();
+                [frame.clone(), std::mem::take(&mut frame)]
+            };
+            for frame in pair {
+                sink.push(frame)?;
             }
         }
+        let (mut out, mut files) = sink.finish()?;
         if let Some(path) = video["audio"].as_str() {
-            files.push(super::image::copy_audio(&mut out, path)?);
+            files.push(copy_audio(&mut out, path)?);
         }
         Ok(files)
     }
@@ -1163,24 +1271,18 @@ impl ImagingSession {
     ) -> Result<Vec<Artifact>, Error> {
         let video = &body["inputs"]["videos"][0];
         let masks = &body["inputs"]["masks"][0];
-        let (Some(paths), Some(mask_paths)) =
-            (video["frames"].as_array(), masks["frames"].as_array())
-        else {
-            return Err(Error::internal("missing frames"));
-        };
-        let grow = body["inputs"]["maskGrow"]
-            .as_u64()
-            .ok_or_else(|| Error::internal("missing maskGrow"))? as usize;
+        let (paths, mask_paths) = (video.texts("frames")?, masks.texts("frames")?);
+        let grow = body["inputs"].integer("maskGrow")?;
         let least = if masks["lossy"] == true { 128 } else { 1 };
         let holes = hole_values(&body["inputs"]["trackIds"], least);
         let count = paths.len() as i64;
         let (width, height, frames) = read_frames(
-            paths,
+            &paths,
             &mut |stage, done, _| notify(stage, done, count * 2),
             |path| Ok(crate::codec::read_png(path)?),
         )?;
         let (_, _, masks) = read_frames(
-            mask_paths,
+            &mask_paths,
             &mut |stage, done, _| notify(stage, count + done, count * 2),
             |path| {
                 let (width, height, mut mask) = crate::codec::read_png_gray(path)?;
@@ -1191,25 +1293,13 @@ impl ImagingSession {
                 Ok((width, height, mask))
             },
         )?;
-        let slices: Vec<_> = frames.iter().map(Vec::as_slice).collect();
-        let request = frames_request(task("video.inpaint", None)?, width, height, &slices)?;
-        let chunks: Vec<_> = masks
-            .iter()
-            .map(|mask| imaging_frames {
-                data: mask.as_ptr(),
-                size: mask.len(),
-                row_stride: width as usize,
-                frame_stride: mask.len(),
-                width: width as i32,
-                height: height as i32,
-                count: 1,
-                format: imaging_format_IMAGING_FRAMES_GRAY8,
-            })
-            .collect();
-        check(
-            unsafe { imaging_request_set_masks(request.0.as_ptr(), chunks.as_ptr(), chunks.len()) },
-            Some("inputs.masks[0]"),
+        let mut request = Request::of_frames(
+            task("video.inpaint", None)?,
+            width,
+            height,
+            frames.iter().map(Vec::as_slice),
         )?;
+        request.set_masks(width, height, &masks)?;
         let result = self.run(&request, Some("inputs.videos[0]"), notify)?;
         drop(request);
         drop(frames);
@@ -1234,23 +1324,16 @@ impl ImagingSession {
             return Err(Error::internal("unexpected frames"));
         }
         let filled = unsafe { crate::raw::slice(filled.data, filled.size) };
-        let frames: Vec<_> = filled.chunks_exact(frame).collect();
-        let mut out = OutputWriter::new()?;
-        let mut files = Vec::with_capacity(frames.len() + 1);
-        for (i, batch) in frames.chunks(FRAME_BATCH).enumerate() {
-            files.extend(super::image::encode_frames(
-                &mut out,
-                &body["formats"],
-                i * FRAME_BATCH,
-                batch,
-                FRAME_BATCH,
-                |file, frame, temporary| {
-                    super::image::write_frame(file, width, height, frame, temporary)
-                },
-            )?);
+        let encode = |file: &mut Vec<u8>, frame: &&[u8], temporary: bool| {
+            write_frame(file, width, height, frame, temporary)
+        };
+        let mut sink = FrameSink::new(&body["formats"], 0, encode)?;
+        for frame in filled.chunks_exact(frame) {
+            sink.push(frame)?;
         }
+        let (mut out, mut files) = sink.finish()?;
         if let Some(path) = video["audio"].as_str() {
-            files.push(super::image::copy_audio(&mut out, path)?);
+            files.push(copy_audio(&mut out, path)?);
         }
         Ok(files)
     }
@@ -1310,22 +1393,6 @@ fn cuts(body: &Value) -> Vec<u64> {
         .collect()
 }
 
-/// `write_frame` for a gray frame.
-fn write_gray_frame(
-    file: &mut Vec<u8>,
-    width: u32,
-    height: u32,
-    gray: impl Iterator<Item = u8>,
-    temporary: bool,
-) -> Result<(), Error> {
-    if temporary {
-        let rgb: Vec<_> = gray.flat_map(|v| [v; 3]).collect();
-        write_temporary_png(file, width, height, &rgb)
-    } else {
-        write_gray_png(file, width, height, &gray.collect::<Vec<_>>())
-    }
-}
-
 /// The IDs and scores of the objects in a frame. A pixel of `data` holds the 1-based position of
 /// its object, or 0.
 struct IndexedMask<'a> {
@@ -1335,21 +1402,11 @@ struct IndexedMask<'a> {
 }
 
 /// The mask of every frame with an object.
-fn indexed_masks(result: &Output, pixels: usize) -> Result<Vec<IndexedMask<'_>>, Error> {
-    let (mut data, mut count) = (ptr::null(), 0);
-    check(
-        unsafe {
-            imaging_result_get_tracks(result.0.as_ptr(), c"tracks".as_ptr(), &mut data, &mut count)
-        },
-        None,
-    )?;
-    if count == 0 {
-        return Ok(Vec::new());
-    }
-    if data.is_null() {
-        return Err(Error::internal("missing tracks"));
-    }
-    unsafe { crate::raw::slice(data, count) }
+fn indexed_masks(
+    tracks: &[imaging_mask_track],
+    pixels: usize,
+) -> Result<Vec<IndexedMask<'_>>, Error> {
+    tracks
         .chunk_by(|a, b| a.frame_index == b.frame_index)
         .map(|tracks| {
             let mask = &tracks[0].mask;
@@ -1396,46 +1453,10 @@ fn mask_regions(mask: &[u8], width: usize, count: usize) -> Result<Vec<Value>, E
 
 /// The depth of every frame, `pixels` values each.
 fn depth_maps(result: &Output, pixels: usize) -> Result<Vec<&[f32]>, Error> {
-    (0..unsafe { imaging_result_count(result.0.as_ptr()) })
-        .map(|i| {
-            let name = unsafe { imaging_result_name(result.0.as_ptr(), i) };
-            map_values(result, name, pixels)
-        })
+    result
+        .names()
+        .map(|name| result.map_values(name?, pixels))
         .collect()
-}
-
-/// The `count` values of the map `name`.
-fn map_values(result: &Output, name: *const c_char, count: usize) -> Result<&[f32], Error> {
-    let mut map = imaging_map {
-        data: ptr::null(),
-        width: 0,
-        height: 0,
-        channels: 0,
-    };
-    check(
-        unsafe { imaging_result_get_map(result.0.as_ptr(), name, &mut map) },
-        None,
-    )?;
-    if map.width as usize * map.height as usize * map.channels as usize != count {
-        return Err(Error::internal("unexpected map size"));
-    }
-    unsafe { floats(map.data, count) }
-}
-
-/// The matrix `name`, row by row.
-fn matrix_rows<'a>(result: &'a Output, name: &CStr) -> Result<Vec<&'a [f32]>, Error> {
-    let mut matrix = imaging_matrix {
-        data: ptr::null(),
-        rows: 0,
-        cols: 0,
-    };
-    check(
-        unsafe { imaging_result_get_matrix(result.0.as_ptr(), name.as_ptr(), &mut matrix) },
-        None,
-    )?;
-    let (rows, cols) = (matrix.rows as usize, matrix.cols as usize);
-    let values = unsafe { floats(matrix.data, rows * cols) }?;
-    Ok(values.chunks(cols.max(1)).collect())
 }
 
 /// The smallest and the largest value of all maps.
@@ -1445,6 +1466,44 @@ fn range(maps: &[&[f32]]) -> (f32, f32) {
         .fold((f32::INFINITY, f32::NEG_INFINITY), |(low, high), v| {
             (low.min(*v), high.max(*v))
         })
+}
+
+fn set_options(request: &Request, body: &Value) -> Result<(), Error> {
+    let inputs = &body["inputs"];
+    for (key, name) in [
+        ("tokens", c"tokens"),
+        ("refineSteps", c"refine_steps"),
+        ("inputSize", c"input_size"),
+        ("refineForeground", c"refine_foreground"),
+        ("trimapRadius", c"trimap_radius"),
+        ("cropPadding", c"crop_padding"),
+        ("lowerBound", c"lower_bound"),
+        ("upperBound", c"upper_bound"),
+        ("minSize", c"min_size"),
+    ] {
+        let value = match &inputs[key] {
+            Value::Bool(b) => i32::from(*b),
+            value => match value.as_i64() {
+                Some(n) => i32::try_from(n).map_err(|_| Error::internal("integer overflow"))?,
+                None => continue,
+            },
+        };
+        request.set_int(name, value, Some(&format!("inputs.{key}")))?;
+    }
+    if body["operation"] == "image.pose" {
+        let parts = [("drawBody", 1), ("drawHands", 2), ("drawFace", 4)]
+            .into_iter()
+            .filter(|(key, _)| inputs[*key] == true)
+            .fold(0, |parts, (_, bit)| parts | bit);
+        request.set_int(c"pose_parts", parts, None)?;
+    }
+    if let Some(text) = inputs["prompt"].as_str() {
+        request.set_text(text)?;
+    }
+    if let Some(threshold) = inputs["scoreThreshold"].as_f64() {
+        request.set_score_threshold(threshold as f32, Some("inputs.scoreThreshold"))?;
+    }
+    Ok(())
 }
 
 fn add_points(request: &Request, field: &str, points: &Value) -> Result<(), Error> {
@@ -1493,45 +1552,23 @@ fn set_subject(request: &Request, inputs: &Value) -> Result<(), Error> {
 
 /// Reads the next frame while `each` runs on the one before it.
 fn read_ahead(
-    paths: &[Value],
-    mut each: impl FnMut(usize, u32, u32, Vec<u8>) -> Result<(), Error>,
+    paths: &[&str],
+    mut each: impl FnMut(usize, Image) -> Result<(), Error>,
 ) -> Result<(), Error> {
     std::thread::scope(|scope| {
         let (sender, frames) = std::sync::mpsc::sync_channel(1);
         scope.spawn(move || {
             for path in paths {
-                let frame = crate::codec::read_png(Path::new(path.as_str().unwrap_or("")));
-                if sender.send(frame).is_err() {
+                if sender.send(Image::read(path)).is_err() {
                     break;
                 }
             }
         });
         for (index, frame) in frames.into_iter().enumerate() {
-            let (width, height, pixels) = frame?;
-            each(index, width, height, pixels)?;
+            each(index, frame?)?;
         }
         Ok(())
     })
-}
-
-/// The request borrows `pixels`, which must outlive it.
-fn image_request(task: &CStr, width: u32, height: u32, pixels: &[u8]) -> Result<Request, Error> {
-    let image = imaging_image {
-        data: pixels.as_ptr(),
-        size: pixels.len(),
-        stride: width as usize * 3,
-        width: width as i32,
-        height: height as i32,
-        format: imaging_format_IMAGING_RGB8,
-    };
-    let mut request = ptr::null_mut();
-    check(
-        unsafe { imaging_request_create_for_task(task.as_ptr(), &image, &mut request) },
-        Some("inputs.videos[0]"),
-    )?;
-    Ok(Request(
-        NonNull::new(request).ok_or_else(|| Error::internal("empty request"))?,
-    ))
 }
 
 /// Advances the tracker of `session` by the detections of a frame.
@@ -1539,21 +1576,18 @@ fn update_tracks(
     session: *mut imaging_session,
     result: &Output,
 ) -> Result<Vec<imaging_track>, Error> {
-    let (mut data, mut count) = (ptr::null(), 0);
-    check(
-        unsafe {
-            imaging_result_get_detections(
-                result.0.as_ptr(),
-                c"detections".as_ptr(),
-                &mut data,
-                &mut count,
-            )
-        },
-        None,
-    )?;
+    let detections = result.list(c"detections", imaging_result_get_detections)?;
     let (mut tracks, mut found) = (ptr::null(), 0);
     check(
-        unsafe { imaging_session_update_tracks(session, data, count, &mut tracks, &mut found) },
+        unsafe {
+            imaging_session_update_tracks(
+                session,
+                detections.as_ptr(),
+                detections.len(),
+                &mut tracks,
+                &mut found,
+            )
+        },
         None,
     )?;
     if found == 0 {
@@ -1574,20 +1608,17 @@ fn inside([x0, y0, x1, y1]: [f32; 4], width: u32, height: u32) -> Option<Value> 
 }
 
 /// The frames the engine would pick from the whole video: the middle one of each of `count` parts.
-fn middle_frames(paths: &[Value], count: usize) -> Vec<Value> {
+fn middle_frames<T: Copy>(paths: &[T], count: usize) -> Vec<T> {
     if paths.len() <= count {
         return paths.to_vec();
     }
     (0..count)
-        .map(|i| paths[(2 * i + 1) * paths.len() / (2 * count)].clone())
+        .map(|i| paths[(2 * i + 1) * paths.len() / (2 * count)])
         .collect()
 }
 
-fn video_frames(body: &Value) -> Result<&[Value], Error> {
-    body["inputs"]["videos"][0]["frames"]
-        .as_array()
-        .map(Vec::as_slice)
-        .ok_or_else(|| Error::internal("missing frames"))
+fn video_frames(body: &Value) -> Result<Vec<&str>, Error> {
+    body["inputs"]["videos"][0].texts("frames")
 }
 
 /// The frames VideoPrism reads.
@@ -1602,38 +1633,6 @@ const CLASSIFIED_STEP: usize = 4;
 
 const SHOTS_WIDTH: u32 = 48;
 const SHOTS_HEIGHT: u32 = 27;
-
-/// Reads every frame of a video on several threads.
-fn read_frames(
-    paths: &[Value],
-    notify: &mut dyn FnMut(&str, i64, i64) -> bool,
-    read: impl Fn(&Path) -> Result<(u32, u32, Vec<u8>), Error> + Sync,
-) -> Result<(u32, u32, Vec<Vec<u8>>), Error> {
-    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(16));
-    let read = &read;
-    let mut size = (0, 0);
-    let mut frames = Vec::with_capacity(paths.len());
-    for batch in paths.chunks(threads) {
-        if !notify("decode", frames.len() as i64, paths.len() as i64) {
-            return Err(Error::cancelled());
-        }
-        let batch = std::thread::scope(|scope| {
-            let workers: Vec<_> = batch
-                .iter()
-                .map(|path| scope.spawn(move || read(Path::new(path.as_str().unwrap_or("")))))
-                .collect();
-            workers
-                .into_iter()
-                .map(|worker| worker.join().unwrap())
-                .collect::<Result<Vec<_>, _>>()
-        })?;
-        for (width, height, pixels) in batch {
-            size = (width, height);
-            frames.push(pixels);
-        }
-    }
-    Ok((size.0, size.1, frames))
-}
 
 /// The shots `[start, end)` between the frames whose probability of a transition exceeds the
 /// threshold. The first frame of a transition ends the shot before it.
@@ -1657,81 +1656,9 @@ fn shots(probabilities: &[f32], threshold: f64) -> Vec<(usize, usize)> {
     shots
 }
 
-/// The request borrows `frames`, which must outlive it.
-fn frames_request(
-    task: &CStr,
-    width: u32,
-    height: u32,
-    frames: &[&[u8]],
-) -> Result<Request, Error> {
-    let chunks: Vec<_> = frames
-        .iter()
-        .map(|frame| imaging_frames {
-            data: frame.as_ptr(),
-            size: frame.len(),
-            row_stride: width as usize * 3,
-            frame_stride: frame.len(),
-            width: width as i32,
-            height: height as i32,
-            count: 1,
-            format: imaging_format_IMAGING_FRAMES_RGB8,
-        })
-        .collect();
-    let mut request = ptr::null_mut();
-    check(
-        unsafe {
-            imaging_request_create_for_frames(
-                task.as_ptr(),
-                chunks.as_ptr(),
-                chunks.len(),
-                &mut request,
-            )
-        },
-        Some("inputs.videos[0]"),
-    )?;
-    Ok(Request(
-        NonNull::new(request).ok_or_else(|| Error::internal("empty request"))?,
-    ))
-}
-
 const PROGRESS_STEPS: i64 = 1000;
-/// The frames held in memory to be encoded in parallel.
-const FRAME_BATCH: usize = 8;
 
 type Progress<'a> = dyn FnMut(&str, i64, i64) -> bool + 'a;
-
-fn pixels(
-    result: *const imaging_result,
-    name: *const c_char,
-) -> Result<(u32, u32, usize, Vec<u8>), Error> {
-    let mut image = imaging_image {
-        data: ptr::null(),
-        size: 0,
-        stride: 0,
-        width: 0,
-        height: 0,
-        format: 0,
-    };
-    check(
-        unsafe { imaging_result_get_image(result, name, &mut image) },
-        None,
-    )?;
-    let channels = match image.format {
-        imaging_format_IMAGING_RGB8 => 3,
-        imaging_format_IMAGING_RGBA8 => 4,
-        _ => 1,
-    };
-    let (width, height) = (image.width as usize, image.height as usize);
-    if image.data.is_null() || image.size < image.stride * (height - 1) + width * channels {
-        return Err(Error::internal("invalid image"));
-    }
-    let bytes = unsafe { crate::raw::slice(image.data, image.size) };
-    let pixels = (0..height)
-        .flat_map(|row| &bytes[row * image.stride..][..width * channels])
-        .copied()
-        .collect();
-    Ok((width as u32, height as u32, channels, pixels))
-}
 
 /// `label` names the class of every detection of a model that takes a prompt.
 fn artifacts(
@@ -1739,163 +1666,96 @@ fn artifacts(
     label: Option<&str>,
     size: (u32, u32),
 ) -> Result<Vec<Artifact>, Error> {
-    let result = result.0.as_ptr();
     let mut out = OutputWriter::new()?;
-    let mut files = Vec::new();
-    for i in 0..unsafe { imaging_result_count(result) } {
-        let name = unsafe { imaging_result_name(result, i) };
-        if name.is_null() {
-            return Err(Error::internal("missing output name"));
+    result
+        .names()
+        .map(|name| artifact(&mut out, result, name?, label, size))
+        .collect()
+}
+
+fn artifact(
+    out: &mut OutputWriter,
+    result: &Output,
+    name: &CStr,
+    label: Option<&str>,
+    size: (u32, u32),
+) -> Result<Artifact, Error> {
+    let key = name.to_string_lossy();
+    match result.format(name)? {
+        imaging_format_IMAGING_RGB8
+        | imaging_format_IMAGING_RGBA8
+        | imaging_format_IMAGING_GRAY8 => image_artifact(out, &key, &result.image(name)?),
+        imaging_format_IMAGING_F32_MAP => map_artifact(out, &key, &result.map(name)?),
+        imaging_format_IMAGING_F32_MATRIX => {
+            let rows = result.matrix(name)?;
+            out.intrinsics(&key, &BTreeMap::from([("matrix", rows)]))
         }
-        let key = unsafe { CStr::from_ptr(name) }
-            .to_string_lossy()
-            .into_owned();
-        let mut info = imaging_output_info {
-            format: 0,
-            width: 0,
-            height: 0,
-            channels: 0,
-        };
-        check(
-            unsafe { imaging_result_info(result, name, &mut info) },
-            None,
-        )?;
-        let file = match info.format {
-            imaging_format_IMAGING_RGB8
-            | imaging_format_IMAGING_RGBA8
-            | imaging_format_IMAGING_GRAY8 => {
-                let (width, height, channels, pixels) = pixels(result, name)?;
-                let write = |file: &mut _| match channels {
-                    3 => write_png(file, width, height, &pixels),
-                    4 => write_rgba_png(file, width, height, &pixels),
-                    _ => write_gray_png(file, width, height, &pixels),
-                };
-                match key.strip_prefix("mask_").and_then(|n| n.parse().ok()) {
-                    Some(index) => out.image_item("masks", index, write)?,
-                    None => out.image(key, write)?,
-                }
-            }
-            imaging_format_IMAGING_F32_MAP => {
-                let mut map = imaging_map {
-                    data: ptr::null(),
-                    width: 0,
-                    height: 0,
-                    channels: 0,
-                };
-                check(
-                    unsafe { imaging_result_get_map(result, name, &mut map) },
-                    None,
-                )?;
-                let values = unsafe {
-                    floats(
-                        map.data,
-                        map.width as usize * map.height as usize * map.channels as usize,
-                    )
-                }?;
-                if values.len() != map.width as usize * map.height as usize * map.channels as usize
-                {
-                    return Err(Error::internal(format!("{key}: invalid map")));
-                }
-                if key == "poses" {
-                    out.poses(&key, &poses(values))?
-                } else {
-                    out.raster(
-                        &key,
-                        map.width as u32,
-                        map.height as u32,
-                        map.channels as u32,
-                        values,
-                    )?
-                }
-            }
-            imaging_format_IMAGING_F32_MATRIX => {
-                let mut matrix = imaging_matrix {
-                    data: ptr::null(),
-                    rows: 0,
-                    cols: 0,
-                };
-                check(
-                    unsafe { imaging_result_get_matrix(result, name, &mut matrix) },
-                    None,
-                )?;
-                let (rows, cols) = (matrix.rows as usize, matrix.cols as usize);
-                let values = unsafe { floats(matrix.data, rows * cols) }?;
-                let rows: Vec<_> = values.chunks(cols.max(1)).collect();
-                out.intrinsics(&key, &BTreeMap::from([("matrix", rows)]))?
-            }
-            imaging_format_IMAGING_F32_VECTOR => {
-                let (mut data, mut count) = (ptr::null(), 0);
-                check(
-                    unsafe { imaging_result_get_vector(result, name, &mut data, &mut count) },
-                    None,
-                )?;
-                let values = unsafe { floats(data, count) }?;
-                out.embedding(&key, &BTreeMap::from([("vector", values)]))?
-            }
-            imaging_format_IMAGING_DETECTIONS => {
-                let (mut data, mut count) = (ptr::null(), 0);
-                check(
-                    unsafe { imaging_result_get_detections(result, name, &mut data, &mut count) },
-                    None,
-                )?;
-                let found = if count == 0 {
-                    &[]
-                } else if data.is_null() {
-                    return Err(Error::internal(format!("{key}: missing detections")));
-                } else {
-                    unsafe { crate::raw::slice(data, count) }
-                };
-                let detections = found
-                    .iter()
-                    .map(|d| {
-                        let label = match label {
-                            Some(label) => label,
-                            None => rf_detr_label(d.class_id)?,
-                        };
-                        Ok(json!({
-                            "box": {"x0": d.x0, "y0": d.y0, "x1": d.x1, "y1": d.y1},
-                            "label": label,
-                            "score": d.score,
-                        }))
-                    })
-                    .collect::<Result<Vec<_>, Error>>()?;
-                out.detections(&key, &json!({"detections": detections}))?
-            }
-            imaging_format_IMAGING_FACES => {
-                let (mut data, mut count) = (ptr::null(), 0);
-                check(
-                    unsafe { imaging_result_get_faces(result, name, &mut data, &mut count) },
-                    None,
-                )?;
-                let found = if count == 0 {
-                    &[]
-                } else if data.is_null() {
-                    return Err(Error::internal(format!("{key}: missing faces")));
-                } else {
-                    unsafe { crate::raw::slice(data, count) }
-                };
-                out.faces(&key, &faces(found, size))?
-            }
-            imaging_format_IMAGING_UTF8 => {
-                let (mut data, mut size) = (ptr::null(), 0);
-                check(
-                    unsafe { imaging_result_get_text(result, name, &mut data, &mut size) },
-                    None,
-                )?;
-                let text = if size == 0 {
-                    &[]
-                } else if data.is_null() {
-                    return Err(Error::internal(format!("{key}: missing text")));
-                } else {
-                    unsafe { crate::raw::slice(data.cast::<u8>(), size) }
-                };
-                out.caption(&key, &json!({"text": String::from_utf8_lossy(text)}))?
-            }
-            _ => return Err(Error::internal(format!("{key}: unknown output format"))),
-        };
-        files.push(file);
+        imaging_format_IMAGING_F32_VECTOR => {
+            let values = result.vector(name)?;
+            out.embedding(&key, &BTreeMap::from([("vector", values)]))
+        }
+        imaging_format_IMAGING_DETECTIONS => {
+            let found = result.list(name, imaging_result_get_detections)?;
+            out.detections(&key, &detections(found, label)?)
+        }
+        imaging_format_IMAGING_FACES => {
+            let found = result.list(name, imaging_result_get_faces)?;
+            out.faces(&key, &faces(found, size))
+        }
+        imaging_format_IMAGING_UTF8 => {
+            let text: Vec<_> = result
+                .list(name, imaging_result_get_text)?
+                .iter()
+                .map(|byte| *byte as u8)
+                .collect();
+            out.caption(&key, &json!({"text": String::from_utf8_lossy(&text)}))
+        }
+        _ => Err(Error::internal(format!("{key}: unknown output format"))),
     }
-    Ok(files)
+}
+
+fn image_artifact(out: &mut OutputWriter, key: &str, image: &Image) -> Result<Artifact, Error> {
+    let (width, height) = (image.width, image.height);
+    let write = |file: &mut _| match image.channels {
+        3 => write_png(file, width, height, &image.pixels),
+        4 => write_rgba_png(file, width, height, &image.pixels),
+        _ => write_gray_png(file, width, height, &image.pixels),
+    };
+    match key.strip_prefix("mask_").and_then(|n| n.parse().ok()) {
+        Some(index) => out.image_item("masks", index, write),
+        None => out.image(key.to_owned(), write),
+    }
+}
+
+fn map_artifact(out: &mut OutputWriter, key: &str, map: &Map) -> Result<Artifact, Error> {
+    if key == "poses" {
+        return out.poses(key, &poses(map.values));
+    }
+    out.raster(
+        key,
+        map.width as u32,
+        map.height as u32,
+        map.channels as u32,
+        map.values,
+    )
+}
+
+fn detections(found: &[imaging_detection], label: Option<&str>) -> Result<Value, Error> {
+    let detections = found
+        .iter()
+        .map(|d| {
+            let label = match label {
+                Some(label) => label,
+                None => rf_detr_label(d.class_id)?,
+            };
+            Ok(json!({
+                "box": {"x0": d.x0, "y0": d.y0, "x1": d.x1, "y1": d.y1},
+                "label": label,
+                "score": d.score,
+            }))
+        })
+        .collect::<Result<Vec<_>, Error>>()?;
+    Ok(json!({"detections": detections}))
 }
 
 /// The faces with a part inside the image, whose size is `width` × `height`.
@@ -1926,15 +1786,6 @@ fn poses(values: &[f32]) -> Value {
         })
         .collect();
     json!({"poses": people})
-}
-
-/// # Safety
-/// `data` must point to `count` floats that outlive the returned slice.
-unsafe fn floats<'a>(data: *const f32, count: usize) -> Result<&'a [f32], Error> {
-    if data.is_null() {
-        return Err(Error::internal("missing output data"));
-    }
-    Ok(unsafe { crate::raw::slice(data, count) })
 }
 
 impl crate::session::Session for ImagingSession {
@@ -1974,22 +1825,19 @@ impl crate::session::Session for ImagingSession {
             return self.shots(body, notify);
         }
         if body["operation"] == "video.embed" {
-            let paths = middle_frames(video_frames(body)?, EMBEDDED_FRAMES);
+            let paths = middle_frames(&video_frames(body)?, EMBEDDED_FRAMES);
             let result = self.read_video(body, &paths, 1, notify)?;
             return artifacts(&result, None, (0, 0));
         }
         if body["operation"] == "video.caption" {
-            let paths = middle_frames(video_frames(body)?, CAPTIONED_FRAMES);
+            let paths = middle_frames(&video_frames(body)?, CAPTIONED_FRAMES);
             let result = self.read_video(body, &paths, 1, notify)?;
             return artifacts(&result, None, (0, 0));
         }
         if body["operation"] == "video.classify" {
             return self.classify(body, notify);
         }
-        let (request, _buffers, size) = self.request(body)?;
-        let prompt = body["inputs"]["prompt"].as_str();
-        let result = self.run(&request, prompt.map(|_| "inputs.prompt"), notify)?;
-        artifacts(&result, prompt, size)
+        self.read_image(body, notify)
     }
 }
 
@@ -2010,7 +1858,7 @@ fn shots_end_with_the_first_frame_of_a_transition() {
 #[test]
 fn middle_frames_are_those_of_equal_parts() {
     let picked = |frames: u64, count| {
-        let paths: Vec<_> = (0..frames).map(Value::from).collect();
+        let paths: Vec<_> = (0..frames).collect();
         middle_frames(&paths, count)
     };
     assert_eq!(picked(12, 6), [1, 3, 5, 7, 9, 11]);
@@ -2075,4 +1923,80 @@ fn a_tracked_region_is_the_part_inside_the_frame() {
     assert_eq!(region(-3.2, 1.6, 70.1, 48.4), Some(expected));
     assert_eq!(region(-9., 1., -0.6, 9.), None);
     assert_eq!(region(64.2, 1., 80., 9.), None);
+}
+
+#[cfg(test)]
+fn raw_image(bytes: &[u8], stride: usize, (width, height): (i32, i32)) -> imaging_image {
+    imaging_image {
+        data: bytes.as_ptr(),
+        size: bytes.len(),
+        stride,
+        width,
+        height,
+        format: imaging_format_IMAGING_RGB8,
+    }
+}
+
+#[test]
+fn an_image_is_copied_without_the_padding_of_its_rows() {
+    let bytes = [1, 2, 3, 4, 5, 6, 0, 0, 7, 8, 9, 10, 11, 12];
+    let read = |image| unsafe { Image::from_raw(&image) };
+    let image = read(raw_image(&bytes, 8, (2, 2))).unwrap();
+    assert_eq!((image.width, image.height, image.channels), (2, 2, 3));
+    assert_eq!(image.pixels, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    let gray = imaging_image {
+        format: imaging_format_IMAGING_GRAY8,
+        ..raw_image(&bytes, 7, (2, 2))
+    };
+    assert_eq!(read(gray).unwrap().pixels, [1, 2, 0, 7]);
+    for invalid in [
+        raw_image(&bytes[..13], 8, (2, 2)),
+        raw_image(&bytes, 8, (2, 0)),
+        imaging_image {
+            data: ptr::null(),
+            ..raw_image(&bytes, 8, (2, 2))
+        },
+    ] {
+        assert!(read(invalid).is_err());
+    }
+}
+
+#[test]
+fn the_objects_of_a_frame_share_its_mask() {
+    let (first, second) = ([0, 1, 2, 2], [1, 1, 0, 0]);
+    let track = |frame_index, track_id, score, mask: &[u8]| imaging_mask_track {
+        frame_index,
+        track_id,
+        score,
+        mask: imaging_image {
+            format: imaging_format_IMAGING_GRAY8,
+            ..raw_image(mask, 2, (2, 2))
+        },
+    };
+    let tracks = [
+        track(0, 7, 0.5, &first),
+        track(0, 9, 0.25, &first),
+        track(3, 9, 0.75, &second),
+    ];
+    let masks = indexed_masks(&tracks, 4).unwrap();
+    let masks: Vec<_> = masks
+        .iter()
+        .map(|mask| (mask.frame, &mask.objects[..], mask.data))
+        .collect();
+    assert_eq!(
+        masks,
+        [
+            (0, &[(7, 0.5), (9, 0.25)][..], &first[..]),
+            (3, &[(9, 0.75)][..], &second[..])
+        ]
+    );
+    assert!(indexed_masks(&[], 4).unwrap().is_empty());
+    assert!(indexed_masks(&tracks, 5).is_err());
+    let apart = [track(0, 7, 0.5, &first), track(0, 9, 0.5, &second)];
+    assert!(indexed_masks(&apart, 4).is_err());
+}
+
+#[test]
+fn a_range_spans_every_map() {
+    assert_eq!(range(&[&[0.5, 2.], &[-1., 1.]]), (-1., 2.));
 }

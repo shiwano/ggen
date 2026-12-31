@@ -1,4 +1,4 @@
-use super::{image, sound};
+use super::{fields::Fields, image, sound};
 use crate::{error::Error, output::Artifact, session::Session};
 use serde_json::Value;
 use std::{collections::HashMap, path::PathBuf};
@@ -16,8 +16,9 @@ impl Session for image::Session {
 }
 
 fn path<'a>(paths: &'a Paths, key: &str) -> Result<&'a str, Error> {
-    paths[key]
-        .to_str()
+    paths
+        .get(key)
+        .and_then(|path| path.to_str())
         .ok_or_else(|| Error::internal("invalid model path"))
 }
 
@@ -33,7 +34,7 @@ fn loras(request: &Value, paths: &Paths, component: &str) -> Result<Vec<(String,
         .enumerate()
         .map(|(i, lora)| {
             let file = path(paths, &format!("{component}.loras[{i}]"))?;
-            Ok((file.to_owned(), lora["strength"].as_f64().unwrap() as f32))
+            Ok((file.to_owned(), lora.number("strength")? as f32))
         })
         .collect()
 }
@@ -56,12 +57,7 @@ pub(crate) fn prepare(
         let references: Vec<_> = references.filter(|r| r.get("text").is_none()).collect();
         let files = references
             .iter()
-            .map(|reference| {
-                reference["audio"]
-                    .as_str()
-                    .map(str::to_owned)
-                    .ok_or_else(|| Error::internal("missing reference audio"))
-            })
+            .map(|reference| reference.text("audio").map(str::to_owned))
             .collect::<Result<Vec<_>, _>>()?;
         let texts = sound::transcribe(asr, backend, &files, active)?;
         for (reference, text) in references.into_iter().zip(texts) {
@@ -80,7 +76,7 @@ pub(crate) fn load(
     backend: &str,
     upscale_factor: i64,
 ) -> Result<Box<dyn Session>, Error> {
-    let family = request["family"].as_str().unwrap();
+    let family = request.text("family")?;
     if crate::operations::rules::imaging(family) {
         return Ok(Box::new(super::imaging::ImagingSession::load(
             path(paths, "model")?,
@@ -110,33 +106,31 @@ pub(crate) fn load(
             backend,
         )?));
     }
-    let h3 = family == "minimax_h3";
     let mut files = Vec::new();
-    let audio_vae = (!h3).then_some((c"audio_vae_path", "audioVae"));
     for (key, component) in [
         (c"uncond_diffusion_model_path", "uncondDiffusionModel"),
         (c"tokenizer", "tokenizer"),
         (c"embeddings_connectors_path", "embeddingsConnectors"),
-    ]
-    .into_iter()
-    .chain(audio_vae)
-    {
+    ] {
         if let Some(file) = optional_path(paths, component)? {
             files.push((key, file));
         }
     }
-    if (h3 || matches!(family, "minimax_h3_image" | "ltx2")) && !backend.starts_with("cpu") {
+    if matches!(family, "minimax_h3" | "minimax_h3_image" | "ltx2") && !backend.starts_with("cpu") {
         // GiB of weights kept in RAM, which otherwise grow until 1 GiB is free.
         files.push((c"max_ram", "24"));
     }
     Ok(Box::new(image::Session::load(
-        path(paths, "diffusionModel")?,
-        path(paths, "llm")?,
-        path(paths, "vae")?,
-        optional_path(paths, "audioVae")?.filter(|_| h3),
-        &image::Loras {
-            dit: loras(request, paths, "diffusionModel")?,
-            text: loras(request, paths, "llm")?,
+        family,
+        &image::Weights {
+            diffusion: path(paths, "diffusionModel")?,
+            llm: path(paths, "llm")?,
+            vae: path(paths, "vae")?,
+            audio_vae: optional_path(paths, "audioVae")?,
+            loras: image::Loras {
+                dit: loras(request, paths, "diffusionModel")?,
+                text: loras(request, paths, "llm")?,
+            },
         },
         &files,
         backend,
