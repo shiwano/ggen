@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -450,6 +451,39 @@ public class GGenTests
             await Task.Delay(20, Token);
         }
         Assert.Fail($"process {pid} still runs");
+    }
+
+    [Fact]
+    public void ACloneHasEveryOptionAndItsOwnModelDirs()
+    {
+        var options = new GGenOptions
+        {
+            ModelDirs = { "models" },
+            BinaryDir = "bin",
+            PruneBinaries = false,
+            Backend = GGenBackend.Vulkan,
+            Device = 1,
+            Download = false,
+            Engine = "fake",
+            HfToken = "hf",
+            CivitaiToken = "civitai",
+            Url = "http://localhost:1",
+            ApiKey = "key",
+            Runpod = new GGenRunpodOptions(),
+            ProvisionProgress = new Progress<GGenProvision>(),
+            OutputTtl = 60,
+            DownloadProgress = new Progress<GGenDownloadProgress>(),
+            Releases = "https://releases.invalid",
+        };
+        var defaults = new GGenOptions();
+        var clone = options.Clone();
+        foreach (var property in typeof(GGenOptions).GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+        {
+            Assert.NotEqual(property.GetValue(defaults), property.GetValue(options));
+            Assert.Equal(property.GetValue(options), property.GetValue(clone));
+        }
+        clone.ModelDirs.Add("more");
+        Assert.Equal(["models"], options.ModelDirs);
     }
 
     [Fact]

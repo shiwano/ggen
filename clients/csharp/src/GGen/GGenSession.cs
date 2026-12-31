@@ -63,6 +63,14 @@ public sealed class GGenOptions : GGenLocalOptions
 
     /// <summary>The seconds a finished job and its unsaved outputs last. <c>null</c> is 3600.</summary>
     public int? OutputTtl { get; set; }
+
+    /// <summary>A copy with its own <see cref="GGenLocalOptions.ModelDirs"/>. It shares the <see cref="Runpod"/> and the progress receivers.</summary>
+    public GGenOptions Clone()
+    {
+        var copy = (GGenOptions)MemberwiseClone();
+        copy.ModelDirs = ModelDirs.ToList();
+        return copy;
+    }
 }
 
 /// <summary>The options of <see cref="GGenSession.ServeAsync(GGenServeOptions, CancellationToken)"/>: those of a local session, and where to listen.</summary>
@@ -163,7 +171,8 @@ public sealed class GGenSession : IAsyncDisposable, IDisposable
     /// <summary>The process ID of <c>ggen session</c>.</summary>
     public int ProcessId => _session.ProcessId;
 
-    internal bool HasExited => _session.HasExited;
+    /// <summary>Whether the process has exited; after that, every job fails.</summary>
+    public bool HasExited => _session.HasExited;
 
     /// <summary>Opens a session with the default options.</summary>
     public static Task<GGenSession> OpenAsync(CancellationToken cancellationToken = default) =>
