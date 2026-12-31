@@ -2,13 +2,11 @@ use super::{
     Jobs, Paths,
     job::{Outcome, Stage, Tracker},
 };
+use crate::downloads;
 use crate::error::Error;
 use crate::joblog::Level;
 use crate::models::{Record, find_model, read_record};
-use crate::server::{
-    downloads,
-    progress::{Bytes, Count},
-};
+use crate::server::progress::{Bytes, Count};
 use serde_json::Value;
 use std::{
     collections::HashMap,
@@ -85,7 +83,10 @@ fn file(component: &Value) -> &str {
 /// Whether a file of the request is in none of `dirs`.
 pub(super) fn missing(dirs: &[PathBuf], request: &Value) -> Result<bool, Error> {
     for (_, component) in model_files(&request["components"]) {
-        if find_model(dirs, file(component))?.is_none() {
+        if find_model(dirs, file(component))
+            .map_err(Error::model_io)?
+            .is_none()
+        {
             return Ok(true);
         }
     }
@@ -210,12 +211,12 @@ impl Jobs {
 
     pub(super) fn locate(&self, component: &Value) -> Result<Option<Local>, Error> {
         let file = file(component);
-        let Some(path) = find_model(&self.dirs, file)? else {
+        let Some(path) = find_model(&self.dirs, file).map_err(Error::model_io)? else {
             return Ok(None);
         };
         let record = component["sha256"].as_str().map(|_| read_record(&path));
         Ok(Some(Local {
-            size: std::fs::metadata(&path)?.len(),
+            size: std::fs::metadata(&path).map_err(Error::model_io)?.len(),
             path,
             record,
         }))
@@ -253,9 +254,9 @@ impl Jobs {
             .dirs
             .first()
             .ok_or_else(|| Error::unavailable("model dir missing"))?;
-        let path = crate::models::model_path(root, file)?;
+        let path = crate::models::model_path(root, file).map_err(Error::model_io)?;
         let parent = path.parent().unwrap_or(Path::new("."));
-        std::fs::create_dir_all(parent)?;
+        std::fs::create_dir_all(parent).map_err(Error::model_io)?;
         let lock = crate::models::DownloadLock::acquire(&path, || {
             self.report(meter, Step::Wait)?;
             std::thread::sleep(Duration::from_millis(200));
@@ -272,7 +273,8 @@ impl Jobs {
             .write(true)
             .create(true)
             .truncate(false)
-            .open(&part)?;
+            .open(&part)
+            .map_err(Error::model_io)?;
         let partial = downloads::Partial {
             etag: etag.as_deref(),
             source: source.as_deref(),
@@ -303,7 +305,7 @@ impl Jobs {
         let size = temp.metadata().map(|m| m.len()).unwrap_or_default();
         drop(temp);
         crate::models::remove_partial_record(&part);
-        let temp = tempfile::TempPath::try_from_path(&part)?;
+        let temp = tempfile::TempPath::try_from_path(&part).map_err(Error::model_io)?;
         match temp.persist_noclobber(&path) {
             Ok(()) => {}
             Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists && path.is_file() => {
@@ -313,7 +315,7 @@ impl Jobs {
             }
             Err(e) => {
                 let _ = e.path.keep();
-                return Err(e.error.into());
+                return Err(Error::model_io(e.error));
             }
         }
         if let Some(expected) = component["sha256"].as_str() {
@@ -338,7 +340,7 @@ impl Jobs {
         let file = file(component);
         let record = match rehash {
             true => Record::Stale,
-            false => record.map_err(|e| Error::from(e).about(file))?,
+            false => record.map_err(|e| Error::model_io(e).about(file))?,
         };
         let digest = match record {
             Record::Current(digest) => digest,
@@ -363,5 +365,6 @@ pub(super) fn stamps(paths: &Paths, family: &str) -> Result<Stamps, Error> {
             let stamp = (path.clone(), metadata.len(), metadata.modified()?);
             Ok((name.clone(), stamp))
         })
-        .collect()
+        .collect::<std::io::Result<_>>()
+        .map_err(Error::model_io)
 }

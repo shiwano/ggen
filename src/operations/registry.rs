@@ -179,8 +179,10 @@ fn model_file(
             return Err(invalid(&format!("{field}.url")));
         }
     }
-    let local =
-        crate::models::find_model(dirs, file).map_err(|_| invalid(&format!("{field}.file")))?;
+    let local = crate::models::find_model(dirs, file).map_err(|e| match e.kind() {
+        std::io::ErrorKind::InvalidInput => invalid(&format!("{field}.file")),
+        _ => error(Code::ModelUnavailable, field, &e.to_string()),
+    })?;
     if local.is_none() && (value.get("url").is_none() || hosts.is_none()) {
         return Err(error(Code::ModelUnavailable, field, "model file not found"));
     }

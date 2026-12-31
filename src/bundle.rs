@@ -1,10 +1,9 @@
+use crate::downloads;
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 use std::{
     fs::{self, File},
-    io::{self, Read, Seek, SeekFrom},
+    io::{self, Read, Seek, SeekFrom, Write},
     path::{Component, Path, PathBuf},
-    time::Duration,
 };
 
 pub fn default_manifest() -> String {
@@ -36,17 +35,19 @@ pub fn platform() -> String {
     format!("{os}-{arch}")
 }
 
-fn get(url: &str) -> Result<impl Read, String> {
+fn check_scheme(url: &str) -> Result<(), String> {
     if !url.starts_with("https://") && !url.starts_with("http://") {
         return Err(format!("{url}: not an HTTP URL"));
     }
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_connect(Some(Duration::from_secs(15)))
-        .timeout_recv_response(Some(Duration::from_secs(30)))
-        .timeout_per_read(Some(Duration::from_secs(30)))
-        .build()
-        .new_agent();
-    let response = agent.get(url).call().map_err(|e| format!("{url}: {e}"))?;
+    Ok(())
+}
+
+fn get(url: &str) -> Result<impl Read, String> {
+    check_scheme(url)?;
+    let response = downloads::agent()
+        .get(url)
+        .call()
+        .map_err(|e| format!("{url}: {e}"))?;
     Ok(response.into_body().into_reader())
 }
 
@@ -158,10 +159,10 @@ fn update_manifest(
         return Ok(false);
     };
     fs::create_dir_all(binary_dir).map_err(error)?;
-    let temp = binary_dir.join(format!(".manifest.json.{}", std::process::id()));
+    let mut temp = crate::temp::shared_file(binary_dir).map_err(error)?;
     let text = serde_json::to_string_pretty(&written).map_err(|e| e.to_string())? + "\n";
-    fs::write(&temp, text).map_err(error)?;
-    fs::rename(&temp, &path).map_err(error)?;
+    temp.write_all(text.as_bytes()).map_err(error)?;
+    temp.persist(&path).map_err(|e| error(e.error))?;
     Ok(created)
 }
 
@@ -202,6 +203,17 @@ pub fn record_manifest(manifest: &Value, keys: &[String], binary_dir: &Path) -> 
         Some(written)
     })
     .map(|_| ())
+}
+
+fn download(url: &str, sha256: &str, archive: &Path) -> Result<(), String> {
+    check_scheme(url)?;
+    let mut file = File::create_new(archive).map_err(|e| e.to_string())?;
+    let partial = downloads::Partial {
+        etag: None,
+        source: None,
+        save: &mut |_, _| {},
+    };
+    downloads::fetch(url, &mut file, Some(sha256), partial, |_| Ok(())).map_err(|e| e.message)
 }
 
 /// Places the archive of `<platform>-<backend>` as `<binary_dir>/<platform>-<backend>/`, unless present.
@@ -261,25 +273,7 @@ pub fn install(
         .tempdir_in(binary_dir)
         .map_err(|e| e.to_string())?;
     let archive = temp.path().join("archive.zip");
-    let mut file = File::create(&archive).map_err(|e| e.to_string())?;
-    let mut hasher = Sha256::new();
-    let mut reader = get(url)?;
-    let mut buffer = vec![0; 1 << 16];
-    loop {
-        let n = reader
-            .read(&mut buffer)
-            .map_err(|e| format!("{url}: {e}"))?;
-        if n == 0 {
-            break;
-        }
-        hasher.update(&buffer[..n]);
-        io::Write::write_all(&mut file, &buffer[..n]).map_err(|e| e.to_string())?;
-    }
-    drop(file);
-    let actual = hex(&hasher.finalize());
-    if !actual.eq_ignore_ascii_case(expected) {
-        return Err(format!("{url}: SHA-256 {actual} does not match {expected}"));
-    }
+    download(url, expected, &archive).map_err(|e| format!("{url}: {e}"))?;
     let extracted = temp.path().join(&key);
     extract(&archive, &extracted)?;
     if !extracted.join(&executable).is_file() {
@@ -312,10 +306,6 @@ fn remove_interrupted(binary_dir: &Path, key: &str) -> Result<(), String> {
         }
     }
     Ok(())
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 fn u16_at(bytes: &[u8], offset: usize) -> u16 {

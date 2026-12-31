@@ -1,5 +1,5 @@
 use crate::error::Error;
-use serde_json::{Value, json};
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
@@ -10,6 +10,7 @@ use std::{
     time::UNIX_EPOCH,
 };
 
+/// The path of `file` in `root`; an `InvalidInput` error if a link leads outside it.
 pub fn model_path(root: &Path, file: &str) -> io::Result<PathBuf> {
     let path = root.join(file);
     let base = match root.canonicalize() {
@@ -25,7 +26,7 @@ pub fn model_path(root: &Path, file: &str) -> io::Result<PathBuf> {
                 let real = current.canonicalize()?;
                 if !real.starts_with(&base) {
                     return Err(io::Error::new(
-                        io::ErrorKind::PermissionDenied,
+                        io::ErrorKind::InvalidInput,
                         "model outside model dir",
                     ));
                 }
@@ -49,7 +50,7 @@ pub fn find_model(dirs: &[PathBuf], file: &str) -> io::Result<Option<PathBuf>> {
 }
 
 /// The stamp and SHA-256 of each file whose record could not be written.
-static UNRECORDED: Mutex<Option<HashMap<PathBuf, (Value, String)>>> = Mutex::new(None);
+static UNRECORDED: Mutex<Option<HashMap<PathBuf, (Stamp, String)>>> = Mutex::new(None);
 
 pub enum Record {
     Missing,
@@ -57,26 +58,58 @@ pub enum Record {
     Stale,
 }
 
+const RECORD: &str = ".ggen.json";
+const PARTIAL: &str = ".ggen-part";
+const PARTIAL_RECORD: &str = ".ggen-part.json";
+const LOCK: &str = ".ggen-lock";
+
+/// Whether the name is one that ggen gives to a file beside a model file.
 pub fn reserved(file: &str) -> bool {
-    [".ggen.json", ".ggen-part", ".ggen-part.json", ".ggen-lock"]
+    [RECORD, PARTIAL, PARTIAL_RECORD, LOCK]
         .iter()
         .any(|suffix| file.ends_with(suffix))
 }
 
-fn record_path(path: &Path) -> PathBuf {
+fn beside(path: &Path, suffix: &str) -> PathBuf {
     let mut name = path.as_os_str().to_owned();
-    name.push(".ggen.json");
+    name.push(suffix);
     name.into()
 }
 
-fn stamp(path: &Path) -> io::Result<Value> {
+#[derive(Clone, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Stamp {
+    size: u64,
+    mtime_ns: u64,
+}
+
+/// What `<file>.ggen.json` holds.
+#[derive(Deserialize, Serialize)]
+struct FileRecord {
+    #[serde(flatten)]
+    stamp: Stamp,
+    sample: Option<String>,
+    sha256: String,
+}
+
+/// What `<file>.ggen-part.json` holds.
+#[derive(Default, Deserialize, Serialize)]
+struct PartialRecord {
+    url: String,
+    etag: Option<String>,
+    source: Option<String>,
+}
+
+fn stamp(path: &Path) -> io::Result<Stamp> {
     let metadata = std::fs::metadata(path)?;
     let mtime = metadata
         .modified()?
         .duration_since(UNIX_EPOCH)
         .map_err(io::Error::other)?;
-    let mtime = u64::try_from(mtime.as_nanos()).map_err(io::Error::other)?;
-    Ok(json!({"size": metadata.len(), "mtimeNs": mtime}))
+    Ok(Stamp {
+        size: metadata.len(),
+        mtime_ns: u64::try_from(mtime.as_nanos()).map_err(io::Error::other)?,
+    })
 }
 
 const SAMPLES: u64 = 16;
@@ -117,7 +150,7 @@ pub fn read_record(path: &Path) -> io::Result<Record> {
 }
 
 fn read_written_record(path: &Path) -> io::Result<Record> {
-    let text = match std::fs::read_to_string(record_path(path)) {
+    let text = match std::fs::read_to_string(beside(path, RECORD)) {
         Ok(text) => text,
         Err(e)
             if matches!(
@@ -129,26 +162,24 @@ fn read_written_record(path: &Path) -> io::Result<Record> {
         }
         Err(e) => return Err(e),
     };
-    let record: Value = serde_json::from_str(&text).unwrap_or_default();
     let current = stamp(path)?;
-    let Some(digest) = record["sha256"]
-        .as_str()
-        .filter(|d| d.len() == 64 && d.bytes().all(|c| c.is_ascii_hexdigit()))
-        .map(str::to_ascii_lowercase)
+    let Some(record) = serde_json::from_str::<FileRecord>(&text)
+        .ok()
+        .filter(|record| record.stamp.size == current.size)
+        .filter(|FileRecord { sha256, .. }| {
+            sha256.len() == 64 && sha256.bytes().all(|c| c.is_ascii_hexdigit())
+        })
     else {
         return Ok(Record::Stale);
     };
-    if record["size"] != current["size"] {
-        return Ok(Record::Stale);
-    }
-    if record["mtimeNs"] == current["mtimeNs"] {
+    let digest = record.sha256.to_ascii_lowercase();
+    if record.stamp == current {
         return Ok(Record::Current(digest));
     }
-    let Some(recorded) = record["sample"].as_str() else {
+    let Some(recorded) = record.sample else {
         return Ok(Record::Stale);
     };
-    let size = current["size"].as_u64().unwrap();
-    if sample(path, size)? != recorded || stamp(path)? != current {
+    if sample(path, current.size)? != recorded || stamp(path)? != current {
         return Ok(Record::Stale);
     }
     let _ = write_stamped(path, current, recorded, &digest);
@@ -157,16 +188,19 @@ fn read_written_record(path: &Path) -> io::Result<Record> {
 
 pub fn write_record(path: &Path, digest: &str) -> io::Result<()> {
     let stamp = stamp(path)?;
-    let sample = sample(path, stamp["size"].as_u64().unwrap())?;
-    write_stamped(path, stamp, &sample, digest)
+    let sample = sample(path, stamp.size)?;
+    write_stamped(path, stamp, sample, digest)
 }
 
-fn write_stamped(path: &Path, mut record: Value, sample: &str, digest: &str) -> io::Result<()> {
-    record["sample"] = json!(sample);
-    record["sha256"] = json!(digest.to_ascii_lowercase());
-    let target = record_path(path);
+fn write_stamped(path: &Path, stamp: Stamp, sample: String, digest: &str) -> io::Result<()> {
+    let record = FileRecord {
+        stamp,
+        sample: Some(sample),
+        sha256: digest.to_ascii_lowercase(),
+    };
+    let target = beside(path, RECORD);
     let mut temp = crate::temp::shared_file(target.parent().unwrap_or(Path::new(".")))?;
-    temp.write_all(record.to_string().as_bytes())?;
+    temp.write_all(&serde_json::to_vec(&record)?)?;
     temp.persist(&target)?;
     Ok(())
 }
@@ -175,27 +209,27 @@ pub fn rehash(
     path: &Path,
     mut check: impl FnMut(u64, u64) -> Result<(), Error>,
 ) -> Result<String, Error> {
-    let before = stamp(path)?;
-    let mut file = File::open(path)?;
-    let total = before["size"].as_u64().unwrap();
+    let before = stamp(path).map_err(Error::model_io)?;
+    let mut file = File::open(path).map_err(Error::model_io)?;
+    let total = before.size;
     let mut hash = Sha256::new();
     let mut buf = vec![0; 1 << 20];
     let mut completed = 0;
     loop {
         check(completed, total)?;
-        let count = file.read(&mut buf)?;
+        let count = file.read(&mut buf).map_err(Error::model_io)?;
         if count == 0 {
             break;
         }
         hash.update(&buf[..count]);
         completed += count as u64;
     }
-    let sample = sample(path, total)?;
-    if stamp(path)? != before {
+    let sample = sample(path, total).map_err(Error::model_io)?;
+    if stamp(path).map_err(Error::model_io)? != before {
         return Err(Error::internal("changed while verifying"));
     }
     let digest = format!("{:x}", hash.finalize());
-    if write_stamped(path, before.clone(), &sample, &digest).is_err() {
+    if write_stamped(path, before.clone(), sample, &digest).is_err() {
         UNRECORDED
             .lock()
             .unwrap()
@@ -220,9 +254,7 @@ pub fn default_dir() -> Option<PathBuf> {
 }
 
 pub fn partial_path(path: &Path) -> PathBuf {
-    let mut name = path.as_os_str().to_owned();
-    name.push(".ggen-part");
-    name.into()
+    beside(path, PARTIAL)
 }
 
 /// Held while a file is downloaded; its lock file is removed when dropped.
@@ -237,25 +269,24 @@ impl DownloadLock {
         path: &Path,
         mut wait: impl FnMut() -> Result<(), Error>,
     ) -> Result<Self, Error> {
-        let mut name = path.as_os_str().to_owned();
-        name.push(".ggen-lock");
-        let path = PathBuf::from(name);
+        let path = beside(path, LOCK);
         loop {
             let file = std::fs::OpenOptions::new()
                 .create(true)
                 .truncate(false)
                 .write(true)
-                .open(&path)?;
+                .open(&path)
+                .map_err(Error::model_io)?;
             loop {
                 match file.try_lock() {
                     Ok(()) => break,
                     Err(std::fs::TryLockError::WouldBlock) => wait()?,
-                    Err(std::fs::TryLockError::Error(error)) => return Err(error.into()),
+                    Err(std::fs::TryLockError::Error(error)) => return Err(Error::model_io(error)),
                 }
             }
             // The previous holder removed the file it had locked, and another
             // process may have locked a new one since.
-            if is_at(&file, &path)? {
+            if is_at(&file, &path).map_err(Error::model_io)? {
                 return Ok(Self { path, _file: file });
             }
             drop(file);
@@ -301,19 +332,16 @@ fn file_id(file: &File) -> io::Result<(u64, u64)> {
 }
 
 fn partial_record_path(part: &Path) -> PathBuf {
-    let mut name = part.as_os_str().to_owned();
-    name.push(".json");
-    name.into()
+    beside(part, PARTIAL_RECORD.strip_prefix(PARTIAL).unwrap())
 }
 
 pub fn partial_record(part: &Path, url: &str) -> (Option<String>, Option<String>) {
     let record = std::fs::read_to_string(partial_record_path(part))
         .ok()
-        .and_then(|text| serde_json::from_str::<Value>(&text).ok())
-        .filter(|record| record["url"] == url)
+        .and_then(|text| serde_json::from_str::<PartialRecord>(&text).ok())
+        .filter(|record| record.url == url)
         .unwrap_or_default();
-    let field = |key: &str| record[key].as_str().map(str::to_owned);
-    (field("etag"), field("source"))
+    (record.etag, record.source)
 }
 
 pub fn write_partial_record(part: &Path, url: &str, etag: Option<&str>, source: &str) {
@@ -324,8 +352,12 @@ pub fn write_partial_record(part: &Path, url: &str, etag: Option<&str>, source: 
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
     if let Ok(mut file) = options.open(&path) {
-        let record = json!({"url": url, "etag": etag, "source": source});
-        let _ = std::io::Write::write_all(&mut file, record.to_string().as_bytes());
+        let record = PartialRecord {
+            url: url.into(),
+            etag: etag.map(Into::into),
+            source: Some(source.into()),
+        };
+        let _ = serde_json::to_writer(&mut file, &record);
     }
 }
 
@@ -336,6 +368,7 @@ pub fn remove_partial_record(part: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::Value;
 
     #[cfg(unix)]
     #[test]
@@ -363,7 +396,7 @@ mod tests {
         let path = dir.path().join("weights");
         std::fs::write(&path, b"abc").unwrap();
         let digest = rehash(&path, |_, _| Ok(())).unwrap();
-        let record = record_path(&path);
+        let record = beside(&path, RECORD);
         let mode = |path| std::fs::metadata(path).unwrap().permissions().mode();
         assert_eq!(mode(&record), mode(&path));
 
@@ -430,8 +463,8 @@ mod tests {
         touch(1);
         assert!(matches!(read_record(&path).unwrap(), Record::Current(d) if d == digest));
         let record: Value =
-            serde_json::from_str(&std::fs::read_to_string(record_path(&path)).unwrap()).unwrap();
-        assert_eq!(record["mtimeNs"], stamp(&path).unwrap()["mtimeNs"]);
+            serde_json::from_str(&std::fs::read_to_string(beside(&path, RECORD)).unwrap()).unwrap();
+        assert_eq!(record["mtimeNs"], stamp(&path).unwrap().mtime_ns);
 
         std::fs::write(&path, b"abd").unwrap();
         touch(2);
@@ -440,7 +473,7 @@ mod tests {
 
         let mut record = record;
         record.as_object_mut().unwrap().remove("sample");
-        std::fs::write(record_path(&path), record.to_string()).unwrap();
+        std::fs::write(beside(&path, RECORD), record.to_string()).unwrap();
         touch(3);
         assert!(matches!(read_record(&path).unwrap(), Record::Stale));
         assert_eq!(rehash(&path, |_, _| Ok(())).unwrap(), digest);
@@ -449,7 +482,7 @@ mod tests {
         touch(4);
         assert!(matches!(read_record(&path).unwrap(), Record::Current(d) if d == digest));
 
-        std::fs::write(record_path(&path), "{").unwrap();
+        std::fs::write(beside(&path, RECORD), "{").unwrap();
         assert!(matches!(read_record(&path).unwrap(), Record::Stale));
         assert_eq!(
             rehash(&path, |_, _| Err(Error::cancelled())).unwrap_err(),

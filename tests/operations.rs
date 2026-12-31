@@ -1248,3 +1248,25 @@ fn tracked_points_take_no_foreground() {
         );
     }
 }
+
+#[test]
+fn a_model_dir_that_cannot_be_read_is_unavailable() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("file");
+    fs::write(&file, []).unwrap();
+    let mut body = sample(&json!("krea2/image.generate"));
+    body["components"] = json!({"vae": {"file": "dir/vae.safetensors"}});
+    let error = validate(&body, &[file]).unwrap_err();
+    assert_eq!(error.code, Code::ModelUnavailable);
+    assert!(error.field.unwrap().starts_with("components."));
+
+    #[cfg(unix)]
+    {
+        let models = dir.path().join("models");
+        fs::create_dir(&models).unwrap();
+        std::os::unix::fs::symlink(dir.path(), models.join("dir")).unwrap();
+        let error = validate(&body, &[models]).unwrap_err();
+        assert_eq!(error.code, Code::InputInvalid, "a link leads outside");
+        assert_eq!(error.field.as_deref(), Some("components.vae.file"));
+    }
+}

@@ -1,6 +1,7 @@
 pub mod bundle;
 pub mod codec;
 pub mod device;
+mod downloads;
 pub mod error;
 pub mod fake;
 #[cfg(feature = "native")]

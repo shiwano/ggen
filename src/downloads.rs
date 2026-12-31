@@ -13,20 +13,21 @@ mod tests;
 
 const MAX_ATTEMPTS: u64 = 3;
 
-pub(super) struct Partial<'a> {
+/// What an earlier download of the file left behind.
+pub(crate) struct Partial<'a> {
     pub etag: Option<&'a str>,
     pub source: Option<&'a str>,
     pub save: &'a mut dyn FnMut(Option<&str>, &str),
 }
 
-pub(super) enum Event {
+pub(crate) enum Event {
     Check,
     Hashed(u64),
     Received(u64, Option<u64>),
     Resumed(u64),
 }
 
-fn agent() -> Agent {
+pub(crate) fn agent() -> Agent {
     Agent::config_builder()
         .timeout_connect(Some(Duration::from_secs(15)))
         .timeout_recv_response(Some(Duration::from_secs(30)))
@@ -59,7 +60,7 @@ fn hub_token(url: &str) -> Option<String> {
     std::env::var(var).ok()
 }
 
-pub(super) fn fetch(
+pub(crate) fn fetch(
     url: &str,
     temp: &mut File,
     expected: Option<&str>,
@@ -77,7 +78,7 @@ static SIZE_SLOTS: (std::sync::Mutex<usize>, std::sync::Condvar) = (
 
 /// Sends the size of each file at its URL until `done` is set, with at most
 /// `SIZE_REQUESTS` requests in flight across the server.
-pub(super) fn sizes(
+pub(crate) fn sizes(
     urls: Vec<(usize, String)>,
     send: std::sync::mpsc::Sender<(usize, u64)>,
     done: std::sync::Arc<std::sync::atomic::AtomicBool>,
@@ -113,7 +114,7 @@ pub(super) fn sizes(
 }
 
 /// `url` without its credentials, query and fragment.
-pub(super) fn redacted(url: &str) -> String {
+pub(crate) fn redacted(url: &str) -> String {
     let Ok(mut url) = url::Url::parse(url) else {
         return String::new();
     };
@@ -192,7 +193,7 @@ fn fetch_with_agent(
     mut check: impl FnMut(Event) -> Result<(), Error>,
 ) -> Result<(), Error> {
     let token = hub_token(url);
-    let mut completed = temp.seek(SeekFrom::End(0))?;
+    let mut completed = temp.seek(SeekFrom::End(0)).map_err(Error::model_io)?;
     let mut total = None;
     let mut etag = partial
         .etag
@@ -207,12 +208,12 @@ fn fetch_with_agent(
     let mut resumed = completed > 0 && (expected.is_some() || (etag.is_some() && source.is_some()));
     if resumed {
         if let Some(hash) = &mut hash {
-            temp.rewind()?;
+            temp.rewind().map_err(Error::model_io)?;
             let mut remaining = completed;
             while remaining > 0 {
                 check(Event::Hashed(completed - remaining))?;
                 let size = remaining.min(buf.len() as u64) as usize;
-                temp.read_exact(&mut buf[..size])?;
+                temp.read_exact(&mut buf[..size]).map_err(Error::model_io)?;
                 hash.update(&buf[..size]);
                 remaining -= size as u64;
             }
@@ -223,8 +224,8 @@ fn fetch_with_agent(
             }
         }
     } else {
-        temp.set_len(0)?;
-        temp.rewind()?;
+        temp.set_len(0).map_err(Error::model_io)?;
+        temp.rewind().map_err(Error::model_io)?;
         completed = 0;
     }
     let mut furthest = completed;
@@ -273,8 +274,8 @@ fn fetch_with_agent(
                 }
                 if status == 200 {
                     if completed > 0 {
-                        temp.set_len(0)?;
-                        temp.rewind()?;
+                        temp.set_len(0).map_err(Error::model_io)?;
+                        temp.rewind().map_err(Error::model_io)?;
                         completed = 0;
                         hash = expected.map(|_| Sha256::new());
                     }
@@ -360,7 +361,7 @@ fn fetch_with_agent(
                                 total = None;
                                 break "download exceeds expected length".into();
                             }
-                            temp.write_all(&buf[..count])?;
+                            temp.write_all(&buf[..count]).map_err(Error::model_io)?;
                             if let Some(hash) = &mut hash {
                                 hash.update(&buf[..count]);
                             }

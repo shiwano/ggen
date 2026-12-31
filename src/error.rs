@@ -59,11 +59,17 @@ impl Code {
     pub fn returned_in(self) -> &'static str {
         match self {
             Self::InputInvalid | Self::ModelUnavailable | Self::Internal => "response, job",
+            Self::Unsupported
+            | Self::NotFound
+            | Self::JobConflict
+            | Self::Unauthorized
+            | Self::PayloadTooLarge
+            | Self::RequestTimeout
+            | Self::ServerStopping => "response",
             Self::OutOfMemory => "job",
             Self::Cancelled => "job (only when the server stops)",
             Self::VersionMismatch => "session (only with `--url`)",
             Self::ProviderFailed => "session (only with `--runpod-gpu`), `ggen instances`",
-            _ => "response",
         }
     }
 
@@ -109,6 +115,11 @@ impl Error {
 
     pub fn unavailable(message: impl Into<String>) -> Self {
         Self::new(Code::ModelUnavailable, message)
+    }
+
+    /// An error of reading or writing a model dir.
+    pub fn model_io(error: io::Error) -> Self {
+        Self::unavailable(error.to_string())
     }
 
     pub fn internal(message: impl Into<String>) -> Self {

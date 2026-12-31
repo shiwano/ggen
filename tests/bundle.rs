@@ -229,6 +229,58 @@ fn bundle_places_a_verified_archive_once() {
 }
 
 #[test]
+fn bundle_resumes_an_interrupted_archive() {
+    let dir = tempfile::tempdir().unwrap();
+    let archive = zip(&[("bin/ggen", b"#!/bin/sh\n", 0o100755, false)]);
+    let digest = format!("{:x}", Sha256::digest(&archive));
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/ggen.zip", listener.local_addr().unwrap());
+    let half = archive.len() / 2;
+    let server = std::thread::spawn(move || {
+        for resumed in [false, true] {
+            let (mut stream, _) = listener.accept().unwrap();
+            let request: Vec<String> = BufReader::new(&mut stream)
+                .lines()
+                .map(|line| line.unwrap().to_ascii_lowercase())
+                .take_while(|line| !line.is_empty())
+                .collect();
+            let range = format!("range: bytes={half}-");
+            assert_eq!(request.contains(&range), resumed);
+            let size = archive.len();
+            let (status, part) = if resumed {
+                let range = format!("bytes {half}-{}/{size}", size - 1);
+                let status = format!("206 Partial Content\r\nContent-Range: {range}");
+                (status, &archive[half..])
+            } else {
+                ("200 OK".to_owned(), &archive[..half])
+            };
+            let length = if resumed { size - half } else { size };
+            write!(
+                stream,
+                "HTTP/1.1 {status}\r\nContent-Length: {length}\r\nConnection: close\r\n\r\n"
+            )
+            .unwrap();
+            stream.write_all(part).unwrap();
+        }
+    });
+    let root = dir.path().join("bin");
+    let output = ggen(&[
+        "bundle",
+        "--binary-dir",
+        root.to_str().unwrap(),
+        "--platform",
+        "linux-x86_64",
+        "--backend",
+        "cpu",
+        "--manifest",
+        &write_manifest(dir.path(), &url, &digest),
+    ]);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    server.join().unwrap();
+}
+
+#[test]
 fn bundle_refuses_an_unknown_platform_or_backend() {
     let dir = tempfile::tempdir().unwrap();
     let outside = dir.path().join("outside");

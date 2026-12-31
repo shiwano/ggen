@@ -127,7 +127,7 @@ fn offline_locate_never_downloads() {
 }
 
 #[test]
-fn locate_tells_a_stop_and_a_local_error_from_an_unavailable_model() {
+fn a_model_dir_that_cannot_be_read_is_unavailable_and_a_stop_is_not() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("model.gguf"), b"weights").unwrap();
     let jobs = |dir: &std::path::Path| Jobs::new(vec![dir.into()], vec!["127.0.0.1".into()], true);
@@ -145,7 +145,7 @@ fn locate_tells_a_stop_and_a_local_error_from_an_unavailable_model() {
 
     let component = json!({"file": "127.0.0.1/model.gguf", "url": "http://127.0.0.1:9/model.gguf"});
     let error = jobs(&dir.path().join("model.gguf")).obtain(&meter, "model", &component, true);
-    assert_eq!(error.unwrap_err().code, Code::Internal);
+    assert_eq!(error.unwrap_err().code, Code::ModelUnavailable);
 }
 
 #[test]
