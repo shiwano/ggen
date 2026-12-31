@@ -12,6 +12,7 @@ use crate::server::{
 use serde_json::Value;
 use std::{
     collections::HashMap,
+    io,
     path::{Path, PathBuf},
     sync::{
         Arc,
@@ -50,12 +51,12 @@ pub(super) struct Local {
     pub path: PathBuf,
     pub size: u64,
     /// What is known of its SHA-256, when the component gives one.
-    record: Option<Record>,
+    record: Option<io::Result<Record>>,
 }
 impl Local {
     /// Whether the file has to be hashed.
     pub fn stale(&self) -> bool {
-        matches!(self.record, Some(Record::Missing | Record::Stale))
+        matches!(self.record, Some(Ok(Record::Missing | Record::Stale)))
     }
 }
 
@@ -212,11 +213,7 @@ impl Jobs {
         let Some(path) = find_model(&self.dirs, file)? else {
             return Ok(None);
         };
-        let record = component["sha256"]
-            .as_str()
-            .map(|_| read_record(&path))
-            .transpose()
-            .map_err(|e| Error::from(e).about(file))?;
+        let record = component["sha256"].as_str().map(|_| read_record(&path));
         Ok(Some(Local {
             size: std::fs::metadata(&path)?.len(),
             path,
@@ -233,10 +230,7 @@ impl Jobs {
         rehash: bool,
     ) -> Result<PathBuf, Error> {
         match self.locate(component)? {
-            Some(local) => {
-                self.verify(meter, component, &local, rehash)?;
-                Ok(local.path)
-            }
+            Some(local) => self.verify(meter, component, local, rehash),
             None => self.fetch(meter, name, component, rehash),
         }
     }
@@ -330,29 +324,25 @@ impl Jobs {
         Ok(path)
     }
 
+    /// The path of a file that has the SHA-256 the component gives.
     pub(super) fn verify(
         &self,
         meter: &Meter,
         component: &Value,
-        local: &Local,
+        local: Local,
         rehash: bool,
-    ) -> Result<(), Error> {
-        let Some(expected) = component["sha256"].as_str() else {
-            return Ok(());
+    ) -> Result<PathBuf, Error> {
+        let (Some(expected), Some(record)) = (component["sha256"].as_str(), local.record) else {
+            return Ok(local.path);
         };
         let file = file(component);
-        let recorded = match &local.record {
-            _ if rehash => None,
-            Some(Record::Current(digest)) => Some(digest.clone()),
-            // Hashing another component may have recorded the same file since.
-            _ => match read_record(&local.path).map_err(|e| Error::from(e).about(file))? {
-                Record::Current(digest) => Some(digest),
-                Record::Missing | Record::Stale => None,
-            },
+        let record = match rehash {
+            true => Record::Stale,
+            false => record.map_err(|e| Error::from(e).about(file))?,
         };
-        let digest = match recorded {
-            Some(digest) => digest,
-            None => crate::models::rehash(&local.path, |done, total| {
+        let digest = match record {
+            Record::Current(digest) => digest,
+            Record::Missing | Record::Stale => crate::models::rehash(&local.path, |done, total| {
                 self.report(meter, Step::Count(done, Some(total)))
             })
             .map_err(|e| e.about(file))?,
@@ -360,7 +350,7 @@ impl Jobs {
         if !digest.eq_ignore_ascii_case(expected) {
             return Err(Error::unavailable(format!("{file}: SHA-256 mismatch")));
         }
-        Ok(())
+        Ok(local.path)
     }
 }
 

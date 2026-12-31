@@ -391,3 +391,26 @@ fn the_fake_engine_checks_download_hosts() {
     jobs.stop();
     worker.join().unwrap();
 }
+
+#[test]
+fn verifying_replaces_an_unreadable_record() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("model"), MODEL).unwrap();
+    let record = dir.path().join("model.ggen.json");
+    std::fs::write(&record, b"\xff").unwrap();
+    let component = json!({"file": "model", "sha256": sha256(MODEL)});
+    let body = |verify: bool| {
+        json!({"kind": "fetch", "verify": verify, "model": {"kind": "krea2/image.generate",
+            "components": {"diffusionModel": component, "llm": component, "vae": component}}})
+    };
+    let (jobs, worker) = Jobs::start(vec![dir.path().into()], "cpu".into(), Vec::new());
+    jobs.submit("recorded", body(false)).unwrap();
+    assert_eq!(finish(&jobs, "recorded").0["status"], "failed");
+    jobs.submit("verified", body(true)).unwrap();
+    let (job, _) = finish(&jobs, "verified");
+    assert_eq!(job["status"], "succeeded", "{job}");
+    let record: Value = serde_json::from_slice(&std::fs::read(record).unwrap()).unwrap();
+    assert_eq!(record["sha256"], sha256(MODEL));
+    jobs.stop();
+    worker.join().unwrap();
+}

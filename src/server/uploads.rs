@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::io::{self, Read, Write};
 use std::path::Path;
 use std::sync::{
-    Arc, Mutex, MutexGuard, OnceLock,
+    Arc, Mutex, MutexGuard,
     atomic::{AtomicU64, Ordering},
 };
 use std::time::{Duration, Instant};
@@ -29,8 +29,8 @@ pub(super) struct Upload {
     metadata: Value,
     seq: u64,
     used: Mutex<Instant>,
-    image_size: OnceLock<(u32, u32)>,
-    valid_audio: OnceLock<()>,
+    image_size: Mutex<Option<(u32, u32)>>,
+    valid_audio: Mutex<bool>,
     _directory: Arc<Dir>,
 }
 
@@ -67,17 +67,19 @@ impl Upload {
     }
     /// The size of the PNG, which is decoded once.
     pub(super) fn image_size(&self) -> io::Result<(u32, u32)> {
-        if let Some(size) = self.image_size.get() {
-            return Ok(*size);
+        let mut decoded = self.image_size.lock().unwrap();
+        if let Some(size) = *decoded {
+            return Ok(size);
         }
         let (width, height, _) = read_png(&self.path)?;
-        Ok(*self.image_size.get_or_init(|| (width, height)))
+        Ok(*decoded.insert((width, height)))
     }
     /// Checks the WAV, which is decoded once.
     pub(super) fn check_audio(&self) -> io::Result<()> {
-        if self.valid_audio.get().is_none() {
+        let mut valid = self.valid_audio.lock().unwrap();
+        if !*valid {
             read_wav(&self.path)?;
-            let _ = self.valid_audio.set(());
+            *valid = true;
         }
         Ok(())
     }
@@ -243,8 +245,8 @@ impl Uploads {
                 metadata: metadata.clone(),
                 seq: self.seq.fetch_add(1, Ordering::Relaxed),
                 used: Mutex::new(Instant::now()),
-                image_size: OnceLock::new(),
-                valid_audio: OnceLock::new(),
+                image_size: Mutex::default(),
+                valid_audio: Mutex::default(),
                 _directory: self.directory.clone(),
             }),
         );

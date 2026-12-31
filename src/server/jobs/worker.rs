@@ -1,5 +1,5 @@
 use super::job::{Outcome, Stage, Tracker};
-use super::weights::{self, Meter, Stamps, model_files};
+use super::weights::{self, Local, Meter, Stamps, model_files};
 use super::{Jobs, Loaded, LoadedSession, Paths};
 use crate::{
     error::{Code, Error},
@@ -179,6 +179,13 @@ impl Jobs {
         let mut paths = Paths::new();
         let mut index = 0;
         for ((name, component), local) in files.into_iter().zip(located) {
+            let stale = local.as_ref().is_some_and(Local::stale);
+            // Hashing the files before takes long enough for this one to change.
+            let local = if index > 0 {
+                self.locate(component)?
+            } else {
+                local
+            };
             let Some(local) = local else {
                 weights::url(component)?;
                 return Ok(None);
@@ -188,9 +195,8 @@ impl Jobs {
                 seq: task.seq,
                 index,
             };
-            self.verify(&meter, component, &local, false)?;
-            index += usize::from(local.stale());
-            paths.insert(name, local.path);
+            paths.insert(name, self.verify(&meter, component, local, false)?);
+            index += usize::from(stale);
         }
         Ok(Some(paths))
     }
