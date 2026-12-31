@@ -124,10 +124,14 @@ class Result {
   json request_;
 };
 
+class Job;
+
 // The keys of `inputs`, `formats` and `components` are those of the request JSON. A
 // media input is a file path. `on_progress` and `on_log` run on the thread that reads the session;
 // one that throws cancels its job, which then fails with that exception. A stop request on
-// `stop_token` cancels the job. `id` is the job ID, a random UUID when empty.
+// `stop_token` cancels the job. `id` is the job ID, a random UUID when empty. `on_done` receives the ended job once, on
+// the same thread and perhaps before `submit` returns; `Job::result` does not wait in it, and what it throws is
+// ignored.
 struct RunOptions {
   json inputs = json::object();
   json formats = nullptr;
@@ -136,6 +140,7 @@ struct RunOptions {
   std::function<void(const Progress&)> on_progress{};
   std::function<void(const LogRecord&)> on_log{};
   std::stop_token stop_token{};
+  std::function<void(const Job&)> on_done{};
 };
 
 struct FetchOptions {
@@ -146,6 +151,7 @@ struct FetchOptions {
   std::stop_token stop_token{};
   // Computes the SHA-256 of each weight already in the model dirs instead of trusting its record.
   bool verify = false;
+  std::function<void(const Job&)> on_done{};
 };
 
 // A submitted job.
@@ -391,7 +397,8 @@ class GGen {
  private:
   explicit GGen(std::shared_ptr<detail::Session> session);
   Job submit_request(json request, std::string id, std::function<void(const Progress&)> on_progress,
-                     std::function<void(const LogRecord&)> on_log, std::stop_token stop_token);
+                     std::function<void(const LogRecord&)> on_log, std::function<void(const Job&)> on_done,
+                     std::stop_token stop_token);
 
   std::shared_ptr<detail::Session> session_;
 };

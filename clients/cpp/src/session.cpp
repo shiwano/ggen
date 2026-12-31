@@ -134,19 +134,27 @@ void JobState::succeed(const json& message) {
     reject(std::current_exception());
     return;
   }
-  std::lock_guard guard(lock);
-  if (done) return;
-  value = std::move(result);
-  done = true;
-  settled.notify_all();
+  finish(std::move(result), nullptr);
 }
 
-void JobState::reject(std::exception_ptr thrown) {
-  std::lock_guard guard(lock);
-  if (done) return;
-  error = std::move(thrown);
-  done = true;
-  settled.notify_all();
+void JobState::reject(std::exception_ptr thrown) { finish(std::nullopt, std::move(thrown)); }
+
+void JobState::finish(std::optional<Result> result, std::exception_ptr thrown) {
+  {
+    std::lock_guard guard(lock);
+    if (done) return;
+    value = std::move(result);
+    error = std::move(thrown);
+    done = true;
+    settled.notify_all();
+  }
+  if (!on_done) return;
+  auto callback = std::move(on_done);
+  on_done = nullptr;
+  try {
+    callback(shared_from_this());
+  } catch (...) {
+  }
 }
 
 Session::Session(const fs::path& binary, const std::vector<std::string>& args, const Env& env)
@@ -218,6 +226,7 @@ void Session::send(std::optional<std::string> line) {
 std::shared_ptr<JobState> Session::submit(const std::string& id, const json& request,
                                           std::function<void(const Progress&)> on_progress,
                                           std::function<void(const LogRecord&)> on_log,
+                                          std::function<void(const std::shared_ptr<JobState>&)> on_done,
                                           std::function<Result(const json&)> convert, std::stop_token stop) {
   json message{{"type", "submit"}, {"id", id}, {"request", request}};
   std::function<int(const json&)> depth = [&](const json& value) {
@@ -252,6 +261,7 @@ std::shared_ptr<JobState> Session::submit(const std::string& id, const json& req
   job->session = weak_from_this();
   job->on_progress = std::move(on_progress);
   job->on_log = std::move(on_log);
+  job->on_done = std::move(on_done);
   job->convert = std::move(convert);
   {
     std::lock_guard guard(lock_);

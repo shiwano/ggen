@@ -46,11 +46,12 @@ struct CancelOnStop {
   void operator()() const noexcept;
 };
 
-struct JobState {
+struct JobState : std::enable_shared_from_this<JobState> {
   std::string id;
   std::weak_ptr<Session> session;
   std::function<void(const Progress&)> on_progress;
   std::function<void(const LogRecord&)> on_log;
+  std::function<void(const std::shared_ptr<JobState>&)> on_done;
   std::function<Result(const json&)> convert;
   // Read and written on the thread that reads the session.
   std::exception_ptr failure;
@@ -64,6 +65,9 @@ struct JobState {
 
   void succeed(const json& message);
   void reject(std::exception_ptr error);
+
+ private:
+  void finish(std::optional<Result> result, std::exception_ptr thrown);
 };
 
 // One `ggen session` process and the JSON lines exchanged with it.
@@ -79,6 +83,7 @@ class Session : public std::enable_shared_from_this<Session> {
   std::shared_ptr<JobState> submit(const std::string& id, const json& request,
                                    std::function<void(const Progress&)> on_progress,
                                    std::function<void(const LogRecord&)> on_log,
+                                   std::function<void(const std::shared_ptr<JobState>&)> on_done,
                                    std::function<Result(const json&)> convert, std::stop_token stop);
   // Cancels `job` unless it has ended, so that a later job of its ID is not cancelled.
   void cancel(const std::shared_ptr<JobState>& job);

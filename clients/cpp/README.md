@@ -29,7 +29,7 @@ result.at("image").save("teapot.png");
 
 It runs on Linux x86_64 (CUDA, ROCm, Vulkan, CPU), Linux arm64 (CUDA, CPU), Windows x64 (CUDA, ROCm, Vulkan, CPU), and macOS arm64 (Metal). The binary is downloaded with the `curl` command, which Windows 10 1803 and later and macOS include. Minimal Linux images such as `debian:*-slim` and `alpine` lack it; install it there, or `open` fails with `BINARY_UNAVAILABLE`.
 
-Requests and results are [nlohmann/json](https://github.com/nlohmann/json) values; the package includes its header, and `-DGGEN_VENDORED_JSON=OFF` uses `find_package(nlohmann_json)` instead. `run` waits for the job; `submit` returns a `ggen::Job` with `result()` and `cancel()`. A stop request on `stop_token` cancels the job, and a cancelled job throws `ggen::GGenError` with the code `CANCELLED`.
+Requests and results are [nlohmann/json](https://github.com/nlohmann/json) values; the package includes its header, and `-DGGEN_VENDORED_JSON=OFF` uses `find_package(nlohmann_json)` instead. `run` waits for the job; `submit` returns a `ggen::Job` with `result()` and `cancel()`, and `on_done` receives it when the job ends. A stop request on `stop_token` cancels the job, and a cancelled job throws `ggen::GGenError` with the code `CANCELLED`.
 
 The operations, progress and cancellation, where the files go, and how to ship ggen with an app are in the [ggen README](https://github.com/shiwano/ggen#readme).
 

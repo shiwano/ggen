@@ -266,6 +266,68 @@ TEST("waiting or closing in a callback is refused and leaves the session open", 
   CHECK(g.run("krea2/image.generate", image_options(1)).contains("image"));
 }
 
+TEST("on_done receives each ended job once, with its result or error", "server") {
+  support::Fake fake;
+  auto g = ggen::GGen::open(fake.options());
+  std::mutex lock;
+  std::vector<std::string> ended;
+  auto on_done = [&](const ggen::Job& job) {
+    std::string outcome = job.done() ? "" : "running ";
+    try {
+      outcome += job.result().contains("image") ? "image" : "no image";
+    } catch (const ggen::GGenError& e) {
+      outcome += e.code();
+    }
+    std::lock_guard guard(lock);
+    ended.push_back(job.id() + ": " + outcome);
+    throw std::runtime_error("ignored");
+  };
+  auto succeeding = image_options(1);
+  succeeding.id = "succeeding";
+  succeeding.on_done = on_done;
+  CHECK(g.run("krea2/image.generate", succeeding).contains("image"));
+  CHECK(g.run("krea2/image.generate", image_options(2)).contains("image"));
+  auto failing = image_options(1);
+  failing.id = "failing";
+  failing.inputs["width"] = -1;
+  failing.on_done = on_done;
+  error_of([&] { g.run("krea2/image.generate", failing); });
+  ggen::FetchOptions fetching{.id = "fetching", .on_done = on_done};
+  g.fetch("krea2/image.generate", fetching);
+  auto closing = rain();
+  closing.id = "closing";
+  closing.on_done = on_done;
+  g.submit("stable_audio/audio.generate", closing);
+  g.close();
+  CHECK_EQ(ended, (std::vector<std::string>{"succeeding: image", "failing: INPUT_INVALID", "fetching: no image",
+                                            "closing: CANCELLED"}));
+}
+
+TEST("waiting for another job or closing in on_done is refused", "server") {
+  support::Fake fake;
+  auto g = ggen::GGen::open(fake.options());
+  std::promise<int> refused;
+  auto options = image_options(1);
+  options.id = "same";
+  g.run("krea2/image.generate", options);
+  auto running = g.submit("stable_audio/audio.generate", rain());
+  options.on_done = [&](const ggen::Job&) {
+    int count = 0;
+    for (const auto& wait :
+         {std::function<void()>([&] { running.result(); }), std::function<void()>([&] { g.close(); })}) {
+      try {
+        wait();
+      } catch (const std::logic_error&) {
+        ++count;
+      }
+    }
+    refused.set_value(count);
+  };
+  g.submit("krea2/image.generate", options);
+  CHECK_EQ(refused.get_future().get(), 2);
+  CHECK(!g.closed());
+}
+
 TEST("a request nested beyond what the session parses fails", "server") {
   support::Fake fake;
   auto g = ggen::GGen::open(fake.options());

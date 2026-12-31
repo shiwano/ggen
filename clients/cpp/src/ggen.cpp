@@ -73,7 +73,9 @@ const Output* Result::find(std::string_view name) const {
 const std::string& Job::id() const { return state_->id; }
 
 Result Job::result() const {
-  if (auto session = state_->session.lock()) session->check_waiting();
+  if (!done()) {
+    if (auto session = state_->session.lock()) session->check_waiting();
+  }
   std::unique_lock guard(state_->lock);
   state_->settled.wait(guard, [&] { return state_->done; });
   if (state_->error) std::rethrow_exception(state_->error);
@@ -417,7 +419,7 @@ Job GGen::submit(std::string_view kind, RunOptions options) {
   if (!options.components.is_null()) request["components"] = options.components;
   if (!options.formats.is_null()) request["formats"] = options.formats;
   return submit_request(std::move(request), std::move(options.id), std::move(options.on_progress),
-                        std::move(options.on_log), options.stop_token);
+                        std::move(options.on_log), std::move(options.on_done), options.stop_token);
 }
 
 void GGen::fetch(std::string_view kind, FetchOptions options) {
@@ -431,11 +433,12 @@ Job GGen::submit_fetch(std::string_view kind, FetchOptions options) {
   json request{{"kind", "fetch"}, {"model", std::move(model)}};
   if (options.verify) request["verify"] = true;
   return submit_request(std::move(request), std::move(options.id), std::move(options.on_progress),
-                        std::move(options.on_log), options.stop_token);
+                        std::move(options.on_log), std::move(options.on_done), options.stop_token);
 }
 
 Job GGen::submit_request(json request, std::string id, std::function<void(const Progress&)> on_progress,
-                         std::function<void(const LogRecord&)> on_log, std::stop_token stop_token) {
+                         std::function<void(const LogRecord&)> on_log, std::function<void(const Job&)> on_done,
+                         std::stop_token stop_token) {
   if (id.empty()) id = detail::random_uuid();
   std::weak_ptr<detail::Session> weak = session_;
   auto convert = [weak](const json& message) {
@@ -451,7 +454,12 @@ Job GGen::submit_request(json request, std::string id, std::function<void(const 
     }
     return Result(std::move(outputs), message.value("request", json::object()));
   };
-  return Job(session_->submit(id, request, std::move(on_progress), std::move(on_log), convert, stop_token));
+  std::function<void(const std::shared_ptr<detail::JobState>&)> ended;
+  if (on_done) {
+    ended = [on_done = std::move(on_done)](const std::shared_ptr<detail::JobState>& state) { on_done(Job(state)); };
+  }
+  return Job(
+      session_->submit(id, request, std::move(on_progress), std::move(on_log), std::move(ended), convert, stop_token));
 }
 
 json GGen::health() { return session_->health(); }
