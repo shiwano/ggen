@@ -9,8 +9,13 @@ use std::{
         Arc,
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
-    time::{Duration, Instant},
+    time::Duration,
 };
+
+mod support;
+use support::{wait_until, within};
+
+const REQUESTED: Duration = Duration::from_secs(30);
 
 fn ggen(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_ggen"))
@@ -330,13 +335,10 @@ fn bundle_fails_on_a_server_that_never_answers() {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    let deadline = Instant::now() + Duration::from_secs(60);
-    while child.try_wait().unwrap().is_none() {
-        if Instant::now() > deadline {
-            child.kill().unwrap();
-            panic!("ggen bundle still waits after 60 seconds");
-        }
-        std::thread::sleep(Duration::from_millis(100));
+    let limit = Duration::from_secs(60);
+    if !within(limit, || child.try_wait().unwrap().is_some()) {
+        child.kill().unwrap();
+        panic!("ggen bundle still waits after {limit:?}");
     }
     let output = child.wait_with_output().unwrap();
     assert!(!output.status.success());
@@ -374,14 +376,6 @@ fn serve_held(body: Vec<u8>, open: Arc<AtomicBool>) -> (String, Arc<AtomicUsize>
         }
     });
     (url, count)
-}
-
-fn wait_until(what: &str, mut done: impl FnMut() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
-    while !done() {
-        assert!(Instant::now() < deadline, "{what}");
-        std::thread::sleep(Duration::from_millis(20));
-    }
 }
 
 #[test]
@@ -422,7 +416,7 @@ fn bundle_runs_side_by_side_in_one_binary_dir() {
         let open = Arc::new(AtomicBool::new(false));
         let (url, requests) = serve_held(archive.clone(), open.clone());
         let first = spawn(backends[0], &url);
-        wait_until("the first run requests its archive", || {
+        wait_until(REQUESTED, "the first run requests its archive", || {
             requests.load(Ordering::SeqCst) == 1
         });
         let mut second = spawn(backends[1], &url);
@@ -434,7 +428,7 @@ fn bundle_runs_side_by_side_in_one_binary_dir() {
             }
         });
         let mut line = None;
-        wait_until("the second run waits or downloads", || {
+        wait_until(REQUESTED, "the second run waits or downloads", || {
             line = line.take().or_else(|| lines.try_recv().ok());
             line.is_some() || requests.load(Ordering::SeqCst) > 1
         });

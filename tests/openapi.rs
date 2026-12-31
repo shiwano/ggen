@@ -24,23 +24,11 @@ fn committed_document_matches_registry() {
     );
 }
 
-fn png(width: u32, height: u32) -> Vec<u8> {
-    let mut bytes = Vec::new();
-    let mut encoder = png::Encoder::new(&mut bytes, width, height);
-    encoder.set_color(png::ColorType::Rgb);
-    let mut writer = encoder.write_header().unwrap();
-    writer
-        .write_image_data(&vec![0; (width * height * 3) as usize])
-        .unwrap();
-    drop(writer);
-    bytes
-}
-
 #[test]
 fn described_outputs_match_the_schema() {
     let mut out = OutputWriter::new().unwrap();
-    let frame = png(2, 2);
-    let image = png(3, 1);
+    let frame = support::gray_png(2, 2);
+    let image = support::gray_png(3, 1);
     for fps in [Some(json!(24)), None] {
         let outputs = describe(
             "take",

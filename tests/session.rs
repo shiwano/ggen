@@ -2,124 +2,19 @@ use serde_json::{Value, json};
 use std::{
     io::{BufRead, BufReader, Write},
     path::{Path, PathBuf},
-    process::{Child, ChildStdin, Command, Stdio},
-    sync::mpsc,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 mod support;
-use support::assert_response;
+use support::{
+    gray_png,
+    process::{Process, Server, ggen},
+    wait_until,
+};
 
-const TIMEOUT: Duration = Duration::from_secs(20);
-
-struct Process {
-    child: Child,
-    stdin: Option<ChildStdin>,
-    lines: mpsc::Receiver<Value>,
-}
-
-impl Drop for Process {
-    fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-    }
-}
-
-impl Process {
-    fn spawn(args: &[&str]) -> Self {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_ggen"))
-            .args(args)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap();
-        let stdout = child.stdout.take().unwrap();
-        let (send, lines) = mpsc::channel();
-        std::thread::spawn(move || {
-            for line in BufReader::new(stdout).lines() {
-                let line = line.unwrap();
-                let message = serde_json::from_str(&line).unwrap_or_else(|e| panic!("{line}: {e}"));
-                if send.send(message).is_err() {
-                    return;
-                }
-            }
-        });
-        let stdin = child.stdin.take();
-        Self {
-            child,
-            stdin,
-            lines,
-        }
-    }
-
-    fn session(args: &[&str]) -> Self {
-        let session = Self::spawn(&[&["session"], args].concat());
-        let ready = session.next();
-        assert_eq!(ready["type"], "ready", "{ready}");
-        assert_response("SessionEvent", &ready);
-        session
-    }
-
-    fn write(&mut self, line: &str) {
-        let stdin = self.stdin.as_mut().unwrap();
-        writeln!(stdin, "{line}").unwrap();
-        stdin.flush().unwrap();
-    }
-
-    fn send(&mut self, message: Value) {
-        assert_response("SessionCommand", &message);
-        self.write(&message.to_string());
-    }
-
-    fn next(&self) -> Value {
-        let message = self.lines.recv_timeout(TIMEOUT).expect("message");
-        assert_response("SessionEvent", &message);
-        message
-    }
-
-    fn until(&self, id: &str, kind: &str) -> Vec<Value> {
-        self.until_message(id, |message| message["type"] == kind)
-    }
-
-    /// Waits for a status with a fraction, which only a running job has under the fake engine.
-    fn until_fraction(&self, id: &str) -> Vec<Value> {
-        self.until_message(id, |message| message["fraction"].is_number())
-    }
-
-    fn until_message(&self, id: &str, done: impl Fn(&Value) -> bool) -> Vec<Value> {
-        let mut messages = Vec::new();
-        loop {
-            let message = self.next();
-            if message["id"] != id {
-                continue;
-            }
-            let done = done(&message);
-            messages.push(message);
-            if done {
-                return messages;
-            }
-        }
-    }
-
-    fn close(&mut self) -> Vec<Value> {
-        drop(self.stdin.take());
-        let messages: Vec<_> = self.lines.iter().collect();
-        assert!(self.child.wait().unwrap().success());
-        messages
-    }
-}
-
-fn png(dir: &Path, width: u32, height: u32) -> PathBuf {
-    let path = dir.join(format!("{width}x{height}.png"));
-    let mut bytes = Vec::new();
-    let mut encoder = png::Encoder::new(&mut bytes, width, height);
-    encoder.set_color(png::ColorType::Rgb);
-    let mut writer = encoder.write_header().unwrap();
-    writer
-        .write_image_data(&vec![128; (width * height * 3) as usize])
-        .unwrap();
-    drop(writer);
-    std::fs::write(&path, bytes).unwrap();
+fn image_file(dir: &Path) -> PathBuf {
+    let path = dir.join("image.png");
+    std::fs::write(&path, gray_png(32, 32)).unwrap();
     path
 }
 
@@ -154,13 +49,9 @@ fn long_request() -> Value {
         "inputs": {"prompt": "rain", "steps": 1000}})
 }
 
-fn submit(id: &str, request: Value) -> Value {
-    json!({"type": "submit", "id": id, "request": request})
-}
-
 fn run_jobs(session: &mut Process, image: &Path) -> Vec<Value> {
-    session.send(submit("image", image_request()));
-    session.send(submit("video", video_request(image)));
+    session.submit("image", image_request());
+    session.submit("video", video_request(image));
     let image_messages = session.until("image", "succeeded");
     let video_messages = session.until("video", "succeeded");
     assert_eq!(image_messages[0]["type"], "status");
@@ -168,12 +59,12 @@ fn run_jobs(session: &mut Process, image: &Path) -> Vec<Value> {
     let video_done = video_messages.last().unwrap().clone();
     let mut rejected = image_request();
     rejected["inputs"]["prompt"] = json!("reject: too long");
-    session.send(submit("rejected", rejected));
+    session.submit("rejected", rejected);
     let rejected = session.until("rejected", "failed").pop().unwrap();
     assert_eq!(rejected["error"]["field"], "inputs.prompt", "{rejected}");
     let mut random = image_request();
     random["inputs"].as_object_mut().unwrap().remove("seed");
-    session.send(submit("random", random));
+    session.submit("random", random);
     let random = session.until("random", "succeeded").pop().unwrap();
     assert!(random["request"]["inputs"]["seed"].is_u64());
     let file = image_done["outputs"][0]["file"].as_str().unwrap();
@@ -195,7 +86,7 @@ fn run_jobs(session: &mut Process, image: &Path) -> Vec<Value> {
     }
     let mut audio = video_request(image);
     audio["formats"] = json!({"audio": "wav"});
-    session.send(submit("audio", audio));
+    session.submit("audio", audio);
     let audio_done = session.until("audio", "succeeded").pop().unwrap();
     let [output] = audio_done["outputs"].as_array().unwrap().as_slice() else {
         panic!("{audio_done}");
@@ -205,7 +96,7 @@ fn run_jobs(session: &mut Process, image: &Path) -> Vec<Value> {
 
     let mut webm = video_request(image);
     webm.as_object_mut().unwrap().remove("formats");
-    session.send(submit("webm", webm));
+    session.submit("webm", webm);
     let webm_done = session.until("webm", "succeeded").pop().unwrap();
     let [video] = webm_done["outputs"].as_array().unwrap().as_slice() else {
         panic!("{webm_done}");
@@ -223,11 +114,11 @@ fn run_jobs(session: &mut Process, image: &Path) -> Vec<Value> {
     let decoded = decode_webm(file);
     assert_eq!((decoded.frames, decoded.fps), (9, 24.0));
     assert!(decoded.audio.is_some());
-    session.send(submit(
+    session.submit(
         "upscale",
         json!({"kind": "seedvr2/video.upscale",
             "inputs": {"videos": [{"path": file}], "seed": 1, "resolution": 64}}),
-    ));
+    );
     let upscaled = session.until("upscale", "succeeded").pop().unwrap();
     let video = &upscaled["outputs"][0];
     assert_eq!(
@@ -240,12 +131,12 @@ fn run_jobs(session: &mut Process, image: &Path) -> Vec<Value> {
     assert_eq!(health["health"]["loaded"]["family"], "seedvr2");
     health["health"].as_object_mut().unwrap().remove("devices");
 
-    session.send(submit("image", image_request()));
+    session.submit("image", image_request());
     let again = session.next();
     assert_eq!(again, image_done);
     let mut changed = image_request();
     changed["inputs"]["steps"] = json!(4);
-    session.send(submit("image", changed));
+    session.submit("image", changed);
     let conflict = session.next();
     assert_eq!(
         (
@@ -255,10 +146,10 @@ fn run_jobs(session: &mut Process, image: &Path) -> Vec<Value> {
         ),
         (&json!("error"), &json!("image"), &json!("JOB_CONFLICT"))
     );
-    session.send(submit(
+    session.submit(
         "fetch",
         json!({"kind": "fetch", "model": {"kind": "krea2/image.generate"}}),
-    ));
+    );
     let fetched = session.until("fetch", "succeeded").pop().unwrap();
     assert_eq!(fetched["outputs"], json!([]));
     vec![
@@ -277,7 +168,7 @@ fn without_files(message: &Value, dir: &Path) -> Value {
 fn session_runs_jobs_and_relays_the_same_messages() {
     let models = tempfile::tempdir().unwrap();
     let media = tempfile::tempdir().unwrap();
-    let image = png(media.path(), 32, 32);
+    let image = image_file(media.path());
     let local_dir = tempfile::tempdir().unwrap();
     let models_arg = models.path().to_str().unwrap();
     let mut local = Process::session(&[
@@ -291,20 +182,11 @@ fn session_runs_jobs_and_relays_the_same_messages() {
     let local_messages = run_jobs(&mut local, &image);
     local.close();
 
-    let server = Process::spawn(&[
-        "serve",
-        "--engine",
-        "fake",
-        "--exit-on-stdin-eof",
-        "--model-dir",
-        models_arg,
-    ]);
-    let listening = server.lines.recv_timeout(TIMEOUT).unwrap();
-    let url = format!("http://127.0.0.1:{}", listening["port"]);
+    let server = Server::fake(models.path(), &["--exit-on-stdin-eof"]);
     let relay_dir = tempfile::tempdir().unwrap();
     let mut relay = Process::session(&[
         "--url",
-        &url,
+        &server.url(),
         "--output-dir",
         relay_dir.path().to_str().unwrap(),
     ]);
@@ -330,7 +212,7 @@ fn a_job_and_its_outputs_expire() {
         "1",
     ]);
     let mut run = || {
-        session.send(submit("a", image_request()));
+        session.submit("a", image_request());
         let messages = session.until("a", "succeeded");
         PathBuf::from(
             messages.last().unwrap()["outputs"][0]["file"]
@@ -339,11 +221,9 @@ fn a_job_and_its_outputs_expire() {
         )
     };
     let first = run();
-    let deadline = std::time::Instant::now() + TIMEOUT;
-    while first.exists() {
-        assert!(std::time::Instant::now() < deadline, "{}", first.display());
-        std::thread::sleep(Duration::from_millis(50));
-    }
+    wait_until(Duration::from_secs(20), "the output expires", || {
+        !first.exists()
+    });
     assert_ne!(run(), first);
     session.close();
 }
@@ -392,7 +272,7 @@ fn cancel_and_end_of_input_stop_jobs() {
     ));
     assert_eq!(session.next()["error"]["code"], "PAYLOAD_TOO_LARGE");
 
-    session.send(submit("first", long_request()));
+    session.submit("first", long_request());
     session.until_fraction("first");
     session.send(json!({"type": "cancel", "id": "first"}));
     session.until("first", "cancelled");
@@ -400,7 +280,7 @@ fn cancel_and_end_of_input_stop_jobs() {
 
     let mut failing = image_request();
     failing["inputs"]["prompt"] = json!("fail: broken");
-    session.send(submit("failing", failing));
+    session.submit("failing", failing);
     let mut seen = session.until("failing", "failed");
     let failed = seen.pop().unwrap();
     assert_eq!(failed["error"]["message"], "broken");
@@ -411,7 +291,7 @@ fn cancel_and_end_of_input_stop_jobs() {
         json!({"type": "log", "id": "failing", "record": record})
     );
 
-    session.send(submit("second", long_request()));
+    session.submit("second", long_request());
     session.until_fraction("second");
     let rest = session.close();
     assert_eq!(
@@ -489,18 +369,10 @@ fn flaky_proxy(upstream: String) -> (String, Flag, Flag) {
 #[test]
 fn relay_keeps_watching_after_a_failed_poll() {
     let models = tempfile::tempdir().unwrap();
-    let server = Process::spawn(&[
-        "serve",
-        "--engine",
-        "fake",
-        "--exit-on-stdin-eof",
-        "--model-dir",
-        models.path().to_str().unwrap(),
-    ]);
-    let listening = server.lines.recv_timeout(TIMEOUT).unwrap();
-    let (url, failed, _) = flaky_proxy(format!("127.0.0.1:{}", listening["port"]));
+    let server = Server::fake(models.path(), &["--exit-on-stdin-eof"]);
+    let (url, failed, _) = flaky_proxy(format!("127.0.0.1:{}", server.port));
     let mut relay = Process::session(&["--url", &url]);
-    relay.send(submit("image", image_request()));
+    relay.submit("image", image_request());
     let done = relay.until("image", "succeeded").pop().unwrap();
     assert_eq!(done["type"], "succeeded", "{done}");
     assert!(failed.load(std::sync::atomic::Ordering::SeqCst));
@@ -525,7 +397,7 @@ fn relay_refuses_a_server_of_another_version() {
             );
         }
     });
-    let mut relay = Process::spawn(&["session", "--url", &url]);
+    let mut relay = Process::spawn(&mut ggen(&["session", "--url", &url]));
     let error = relay.next();
     assert_eq!(error["type"], "error", "{error}");
     assert_eq!(error["error"]["code"], "VERSION_MISMATCH", "{error}");
@@ -536,24 +408,16 @@ fn relay_refuses_a_server_of_another_version() {
             env!("CARGO_PKG_VERSION")
         )
     );
-    assert!(!relay.child.wait().unwrap().success());
+    assert!(!relay.wait().success());
 }
 
 #[test]
 fn relay_cancels_jobs_while_health_hangs() {
     let models = tempfile::tempdir().unwrap();
-    let server = Process::spawn(&[
-        "serve",
-        "--engine",
-        "fake",
-        "--exit-on-stdin-eof",
-        "--model-dir",
-        models.path().to_str().unwrap(),
-    ]);
-    let listening = server.lines.recv_timeout(TIMEOUT).unwrap();
-    let (url, _, hang) = flaky_proxy(format!("127.0.0.1:{}", listening["port"]));
+    let server = Server::fake(models.path(), &["--exit-on-stdin-eof"]);
+    let (url, _, hang) = flaky_proxy(format!("127.0.0.1:{}", server.port));
     let mut relay = Process::session(&["--url", &url]);
-    relay.send(submit("long", long_request()));
+    relay.submit("long", long_request());
     relay.until_fraction("long");
     hang.store(true, std::sync::atomic::Ordering::SeqCst);
     relay.send(json!({"type": "health", "id": "health"}));
@@ -566,21 +430,21 @@ fn relay_cancels_jobs_while_health_hangs() {
 fn a_resubmission_does_not_read_its_files_again() {
     let models = tempfile::tempdir().unwrap();
     let media = tempfile::tempdir().unwrap();
-    let image = png(media.path(), 32, 32);
+    let image = image_file(media.path());
     let mut session = Process::session(&[
         "--engine",
         "fake",
         "--model-dir",
         models.path().to_str().unwrap(),
     ]);
-    session.send(submit("video", video_request(&image)));
+    session.submit("video", video_request(&image));
     let done = session.until("video", "succeeded").pop().unwrap();
     std::fs::remove_file(&image).unwrap();
-    session.send(submit("video", video_request(&image)));
+    session.submit("video", video_request(&image));
     assert_eq!(session.next(), done);
     let mut changed = video_request(&image);
     changed["inputs"]["seed"] = json!(9);
-    session.send(submit("video", changed));
+    session.submit("video", changed);
     assert_eq!(session.next()["error"]["code"], "JOB_CONFLICT");
     session.close();
 }
@@ -592,16 +456,8 @@ fn relay_exits_soon_after_end_of_input_while_the_server_hangs() {
         net::{TcpListener, TcpStream},
     };
     let models = tempfile::tempdir().unwrap();
-    let server = Process::spawn(&[
-        "serve",
-        "--engine",
-        "fake",
-        "--exit-on-stdin-eof",
-        "--model-dir",
-        models.path().to_str().unwrap(),
-    ]);
-    let listening = server.lines.recv_timeout(TIMEOUT).unwrap();
-    let upstream = format!("127.0.0.1:{}", listening["port"]);
+    let server = Server::fake(models.path(), &["--exit-on-stdin-eof"]);
+    let upstream = format!("127.0.0.1:{}", server.port);
     let hanging = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = hanging.local_addr().unwrap();
     std::thread::spawn(move || {
@@ -625,11 +481,11 @@ fn relay_exits_soon_after_end_of_input_while_the_server_hangs() {
     });
     let url = format!("http://{address}");
     let mut relay = Process::session(&["--url", &url]);
-    relay.send(submit("image", image_request()));
+    relay.submit("image", image_request());
     std::thread::sleep(Duration::from_millis(200));
-    let started = std::time::Instant::now();
-    drop(relay.stdin.take());
-    assert!(relay.child.wait().unwrap().success());
+    let started = Instant::now();
+    relay.close_stdin();
+    assert!(relay.wait().success());
     assert!(
         started.elapsed() < Duration::from_secs(8),
         "{:?}",
@@ -638,15 +494,15 @@ fn relay_exits_soon_after_end_of_input_while_the_server_hangs() {
     #[cfg(unix)]
     {
         let mut relay = Process::session(&["--url", &url]);
-        relay.send(submit("image", image_request()));
+        relay.submit("image", image_request());
         std::thread::sleep(Duration::from_millis(200));
-        let started = std::time::Instant::now();
+        let started = Instant::now();
         let killed = std::process::Command::new("kill")
-            .args(["-TERM", &relay.child.id().to_string()])
+            .args(["-TERM", &relay.id().to_string()])
             .status()
             .unwrap();
         assert!(killed.success());
-        relay.child.wait().unwrap();
+        relay.wait();
         assert!(
             started.elapsed() < Duration::from_secs(8),
             "{:?}",
@@ -661,11 +517,11 @@ fn offline_rejects_components_missing_from_the_model_dir() {
     let model_dir = dir.path().to_str().unwrap();
     let mut session =
         Process::session(&["--engine", "fake", "--offline", "--model-dir", model_dir]);
-    session.send(submit("image", image_request()));
-    session.send(submit(
+    session.submit("image", image_request());
+    session.submit(
         "fetch",
         json!({"kind": "fetch", "model": {"kind": "krea2/image.generate"}}),
-    ));
+    );
     for id in ["image", "fetch"] {
         let error = session.until(id, "error").pop().unwrap();
         assert_eq!(error["error"]["code"], "MODEL_UNAVAILABLE", "{error}");

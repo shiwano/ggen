@@ -2,55 +2,29 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
     io::{BufRead, BufReader, Write},
-    process::{Child, Command, Stdio},
+    path::Path,
     time::{Duration, Instant},
 };
 
 mod support;
-use support::assert_response;
-
-struct Server(Child);
-impl Drop for Server {
-    fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
-    }
-}
+use support::{
+    TERMINAL, assert_response, job_states,
+    process::{Server, ggen},
+    request, within,
+};
 
 #[test]
 fn jobs_and_uploads_over_http() {
     let dir = tempfile::tempdir().unwrap();
-    let mut server = Server(
-        Command::new(env!("CARGO_BIN_EXE_ggen"))
-            .args([
-                "serve",
-                "--exit-on-stdin-eof",
-                "--backend",
-                "cpu",
-                "--max-upload-bytes",
-                "100000",
-                "--max-job-bytes",
-                "4096",
-                "--model-dir",
-            ])
+    let mut server = Server::spawn(
+        ggen(&["serve", "--exit-on-stdin-eof", "--backend", "cpu"])
+            .args(["--max-upload-bytes", "100000", "--max-job-bytes", "4096"])
+            .arg("--model-dir")
             .arg(dir.path())
-            .env("GGEN_API_KEY", "fixture")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap(),
+            .env("GGEN_API_KEY", "fixture"),
     );
-    let mut line = String::new();
-    BufReader::new(server.0.stdout.take().unwrap())
-        .read_line(&mut line)
-        .unwrap();
-    let event: Value = serde_json::from_str(&line).unwrap();
-    let base = format!("http://127.0.0.1:{}/v1", event["port"]);
-    let client = ureq::Agent::config_builder()
-        .proxy(None)
-        .http_status_as_error(false)
-        .build()
-        .new_agent();
+    let base = format!("{}/v1", server.url());
+    let client = local_agent();
     assert_eq!(
         client
             .get(format!("{base}/health"))
@@ -149,9 +123,7 @@ fn jobs_and_uploads_over_http() {
     assert_response("Error", &body);
     assert_eq!(put(b"abc"), 200);
     assert_eq!(head(), 200);
-    let mut body = support::with_default_components(
-        serde_json::from_str(include_str!("requests/krea2-image-generate.json")).unwrap(),
-    );
+    let mut body = support::with_default_components(request("krea2-image-generate"));
     for comp in body["components"].as_object_mut().unwrap().values_mut() {
         comp.as_object_mut().unwrap().remove("url");
     }
@@ -197,13 +169,13 @@ fn jobs_and_uploads_over_http() {
     let invalid = get("jobs?status=succeeded,done");
     assert_eq!(invalid.status(), 422);
     assert_eq!(json(invalid)["error"]["field"], "status");
-    let mut job = json(get("jobs/a"));
-    while !matches!(job["status"].as_str(), Some("succeeded" | "failed")) {
-        job = json(get(&format!(
-            "jobs/a?since={}&waitMs=1000",
-            job["revision"]
-        )));
-    }
+    let states = |id: &str| {
+        job_states(&TERMINAL, |since| {
+            let wait = since.map(|since| format!("?since={since}&waitMs=1000"));
+            json(get(&format!("jobs/{id}{}", wait.unwrap_or_default())))
+        })
+    };
+    let job = states("a").pop().unwrap();
     let poll = format!("jobs/a?since={}&waitMs=30000", job["revision"]);
     let waiting: Vec<_> = (0..48)
         .map(|_| {
@@ -240,12 +212,7 @@ fn jobs_and_uploads_over_http() {
     BufReader::new(&raw).read_line(&mut status).unwrap();
     assert!(status.starts_with("HTTP/1.1 413"), "{status}");
     assert_eq!(get("health").status(), 200);
-    let mut h3 = support::with_default_components(
-        serde_json::from_str(include_str!(
-            "requests/minimax_h3.ref2va-video-generate.json"
-        ))
-        .unwrap(),
-    );
+    let mut h3 = support::with_default_components(request("minimax_h3.ref2va-video-generate"));
     h3["inputs"]["images"] = json!([{"upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"}]);
     h3["inputs"]["guideImages"] = json!([]);
     h3["inputs"]["guideAudios"] = json!([]);
@@ -268,9 +235,7 @@ fn jobs_and_uploads_over_http() {
     assert_eq!(get("jobs/h3").status(), 404);
     #[cfg(feature = "native")]
     {
-        let mut seedvr2 = support::with_default_components(
-            serde_json::from_str(include_str!("requests/seedvr2-video-upscale.json")).unwrap(),
-        );
+        let mut seedvr2 = support::with_default_components(request("seedvr2-video-upscale"));
         for component in seedvr2["components"].as_object_mut().unwrap().values_mut() {
             component.as_object_mut().unwrap().remove("sha256");
             let file = dir.path().join(component["file"].as_str().unwrap());
@@ -293,25 +258,12 @@ fn jobs_and_uploads_over_http() {
             .send(seedvr2.to_string())
             .unwrap();
         assert_eq!(submission.status(), 201);
-        let read_json = |mut response: ureq::http::Response<ureq::Body>| -> Value {
-            serde_json::from_reader(response.body_mut().as_reader()).unwrap()
-        };
-        let mut job = read_json(submission);
-        while matches!(
-            job["status"].as_str(),
-            Some("queued" | "loading" | "running")
-        ) {
-            assert_response("Job", &job);
-            let poll = format!("jobs/upscale?since={}&waitMs=1000", job["revision"]);
-            job = read_json(get(&poll));
-        }
+        let job = states("upscale").pop().unwrap();
         assert_eq!(job["status"], "failed");
-        assert_response("Job", &job);
         assert!(job["startedAt"].is_null());
-        assert!(read_json(get("health"))["loaded"].is_null());
+        assert!(json(get("health"))["loaded"].is_null());
     }
-    drop(server.0.stdin.take());
-    assert!(server.0.wait().unwrap().success());
+    server.process.close();
 }
 
 #[test]
@@ -327,33 +279,10 @@ fn an_ipv4_mapped_loopback_server_answers_only_local_hosts() {
 
 fn answers_only_local_hosts(address: &str) {
     let dir = tempfile::tempdir().unwrap();
-    let mut server = Server(
-        Command::new(env!("CARGO_BIN_EXE_ggen"))
-            .args([
-                "serve",
-                "--exit-on-stdin-eof",
-                "--engine",
-                "fake",
-                "--host",
-                address,
-                "--model-dir",
-            ])
-            .arg(dir.path())
-            .env_remove("GGEN_API_KEY")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap(),
-    );
-    let mut line = String::new();
-    BufReader::new(server.0.stdout.take().unwrap())
-        .read_line(&mut line)
-        .unwrap();
-    let port = serde_json::from_str::<Value>(&line).unwrap()["port"]
-        .as_u64()
-        .unwrap();
+    let mut server = Server::fake(dir.path(), &["--exit-on-stdin-eof", "--host", address]);
+    let port = server.port;
     let status = |host: Option<&str>| {
-        let mut stream = std::net::TcpStream::connect(("127.0.0.1", port as u16)).unwrap();
+        let mut stream = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
         let host = host.map_or(String::new(), |host| format!("Host: {host}\r\n"));
         write!(
             stream,
@@ -382,7 +311,7 @@ fn answers_only_local_hosts(address: &str) {
     ] {
         assert_eq!(status(host), "401", "{host:?}");
     }
-    let mut stream = std::net::TcpStream::connect(("127.0.0.1", port as u16)).unwrap();
+    let mut stream = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
     write!(
         stream,
         "POST /v1/unload HTTP/1.1\r\nHost: localhost\r\nOrigin: https://attacker.example\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
@@ -391,31 +320,16 @@ fn answers_only_local_hosts(address: &str) {
     let mut status = String::new();
     BufReader::new(stream).read_line(&mut status).unwrap();
     assert_eq!(status.split(' ').nth(1), Some("401"));
-    drop(server.0.stdin.take());
-    assert!(server.0.wait().unwrap().success());
+    server.process.close();
 }
 
-fn idle_server(seconds: &str, models: &std::path::Path) -> (Server, u16) {
-    let mut server = Server(
-        Command::new(env!("CARGO_BIN_EXE_ggen"))
-            .args(["serve", "--engine", "fake", "--exit-when-unused", seconds])
-            .args(["--lease-ttl", "3"])
-            .arg("--model-dir")
+fn idle_server(seconds: &str, models: &Path) -> Server {
+    Server::spawn(
+        ggen(&["serve", "--engine", "fake", "--exit-when-unused", seconds])
+            .args(["--lease-ttl", "3", "--model-dir"])
             .arg(models)
-            .env_remove("GGEN_API_KEY")
-            .stdout(Stdio::piped())
-            .stderr(std::fs::File::create(models.join("stderr")).unwrap())
-            .spawn()
-            .unwrap(),
-    );
-    let mut line = String::new();
-    BufReader::new(server.0.stdout.take().unwrap())
-        .read_line(&mut line)
-        .unwrap();
-    let port = serde_json::from_str::<Value>(&line).unwrap()["port"]
-        .as_u64()
-        .unwrap();
-    (server, port as u16)
+            .stderr(std::fs::File::create(models.join("stderr")).unwrap()),
+    )
 }
 
 fn local_agent() -> ureq::Agent {
@@ -426,36 +340,33 @@ fn local_agent() -> ureq::Agent {
         .new_agent()
 }
 
-fn exited_within(server: &mut Server, models: &std::path::Path, limit: Duration) -> bool {
-    let deadline = Instant::now() + limit;
-    loop {
-        if let Some(status) = server.0.try_wait().unwrap() {
-            let stderr = std::fs::read_to_string(models.join("stderr")).unwrap();
-            assert!(status.success(), "{status:?}: {stderr}");
-            return true;
-        }
-        if Instant::now() >= deadline {
-            return false;
-        }
-        std::thread::sleep(Duration::from_millis(50));
+fn exited_within(server: &mut Server, models: &Path, limit: Duration) -> bool {
+    let exited = within(limit, || !server.process.running());
+    if exited {
+        let stderr = std::fs::read_to_string(models.join("stderr")).unwrap();
+        let status = server.process.wait();
+        assert!(status.success(), "{status:?}: {stderr}");
     }
+    exited
 }
 
 #[test]
 fn an_idle_server_exits_even_while_its_health_is_polled() {
     let models = tempfile::tempdir().unwrap();
     let started = Instant::now();
-    let (mut server, port) = idle_server("3", models.path());
-    let health = format!("http://127.0.0.1:{port}/v1/health");
+    let mut server = idle_server("3", models.path());
+    let health = format!("{}/v1/health", server.url());
     let agent = local_agent();
     let mut answered = 0;
-    let deadline = Instant::now() + Duration::from_secs(10);
-    while server.0.try_wait().unwrap().is_none() && Instant::now() < deadline {
+    within(Duration::from_secs(10), || {
+        if !server.process.running() {
+            return true;
+        }
         if agent.get(&health).call().is_ok_and(|r| r.status() == 200) {
             answered += 1;
         }
-        std::thread::sleep(Duration::from_millis(100));
-    }
+        false
+    });
     assert!(exited_within(&mut server, models.path(), Duration::ZERO));
     assert!(answered > 0);
     assert!(started.elapsed() >= Duration::from_secs(3));
@@ -464,12 +375,12 @@ fn an_idle_server_exits_even_while_its_health_is_polled() {
 #[test]
 fn a_job_or_an_upload_keeps_an_idle_server_running() {
     let models = tempfile::tempdir().unwrap();
-    let (mut server, port) = idle_server("1", models.path());
-    let base = format!("http://127.0.0.1:{port}/v1");
+    let mut server = idle_server("1", models.path());
+    let base = format!("{}/v1", server.url());
 
     let data = vec![0u8; 3000];
     let id = format!("sha256:{:x}", Sha256::digest(&data));
-    let mut upload = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+    let mut upload = std::net::TcpStream::connect(("127.0.0.1", server.port)).unwrap();
     write!(
         upload,
         "PUT /v1/uploads/{id} HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: image/png\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
@@ -479,7 +390,7 @@ fn a_job_or_an_upload_keeps_an_idle_server_running() {
     for chunk in data.chunks(1000) {
         upload.write_all(chunk).unwrap();
         std::thread::sleep(Duration::from_millis(800));
-        assert!(server.0.try_wait().unwrap().is_none());
+        assert!(server.process.running());
     }
     let mut status = String::new();
     BufReader::new(&upload).read_line(&mut status).unwrap();
@@ -494,7 +405,7 @@ fn a_job_or_an_upload_keeps_an_idle_server_running() {
         .unwrap();
     assert_eq!(response.status(), 201);
     std::thread::sleep(Duration::from_millis(2000));
-    assert!(server.0.try_wait().unwrap().is_none());
+    assert!(server.process.running());
     assert!(exited_within(
         &mut server,
         models.path(),
@@ -506,12 +417,14 @@ fn a_job_or_an_upload_keeps_an_idle_server_running() {
 fn refused_outputs_and_uploads_do_not_keep_an_idle_server_running() {
     let models = tempfile::tempdir().unwrap();
     let started = Instant::now();
-    let (mut server, port) = idle_server("2", models.path());
-    let base = format!("http://127.0.0.1:{port}/v1");
+    let mut server = idle_server("2", models.path());
+    let base = format!("{}/v1", server.url());
     let agent = local_agent();
     let mut refused = (0, 0);
-    let deadline = Instant::now() + Duration::from_secs(10);
-    while server.0.try_wait().unwrap().is_none() && Instant::now() < deadline {
+    within(Duration::from_secs(10), || {
+        if !server.process.running() {
+            return true;
+        }
         if let Ok(response) = agent
             .get(format!("{base}/jobs/missing/outputs/image"))
             .call()
@@ -533,8 +446,8 @@ fn refused_outputs_and_uploads_do_not_keep_an_idle_server_running() {
                 status => panic!("{status}"),
             }
         }
-        std::thread::sleep(Duration::from_millis(100));
-    }
+        false
+    });
     assert!(exited_within(&mut server, models.path(), Duration::ZERO));
     assert!(refused.0 > 0 && refused.1 > 0, "{refused:?}");
     assert!(started.elapsed() < Duration::from_secs(8));
@@ -543,8 +456,8 @@ fn refused_outputs_and_uploads_do_not_keep_an_idle_server_running() {
 #[test]
 fn a_lease_keeps_an_unused_server_running_until_it_is_returned_or_expires() {
     let models = tempfile::tempdir().unwrap();
-    let (mut server, port) = idle_server("1", models.path());
-    let base = format!("http://127.0.0.1:{port}/v1");
+    let mut server = idle_server("1", models.path());
+    let base = format!("{}/v1", server.url());
     let agent = local_agent();
     let lease = |id: &str| {
         agent
@@ -560,7 +473,7 @@ fn a_lease_keeps_an_unused_server_running_until_it_is_returned_or_expires() {
         std::thread::sleep(Duration::from_millis(300));
         assert_eq!(lease("a").status(), 200);
     }
-    assert!(server.0.try_wait().unwrap().is_none());
+    assert!(server.process.running());
     let response = agent.delete(format!("{base}/leases/a")).call().unwrap();
     assert_eq!(response.status(), 200);
     assert!(exited_within(
@@ -569,8 +482,8 @@ fn a_lease_keeps_an_unused_server_running_until_it_is_returned_or_expires() {
         Duration::from_secs(5)
     ));
 
-    let (mut server, port) = idle_server("1", models.path());
-    let base = format!("http://127.0.0.1:{port}/v1");
+    let mut server = idle_server("1", models.path());
+    let base = format!("{}/v1", server.url());
     let response = agent.put(format!("{base}/leases/b")).send_empty().unwrap();
     assert_eq!(response.status(), 200);
     assert!(!exited_within(
@@ -588,8 +501,8 @@ fn a_lease_keeps_an_unused_server_running_until_it_is_returned_or_expires() {
 #[test]
 fn shutdown_is_refused_while_a_lease_lives_and_ends_the_server_otherwise() {
     let models = tempfile::tempdir().unwrap();
-    let (mut server, port) = idle_server("600", models.path());
-    let base = format!("http://127.0.0.1:{port}/v1");
+    let mut server = idle_server("600", models.path());
+    let base = format!("{}/v1", server.url());
     let agent = local_agent();
     let shutdown = || agent.post(format!("{base}/shutdown")).send_empty().unwrap();
     assert_eq!(
@@ -625,24 +538,8 @@ fn shutdown_is_refused_while_a_lease_lives_and_ends_the_server_otherwise() {
 #[test]
 fn a_server_without_exit_when_unused_serves_neither_leases_nor_shutdown() {
     let models = tempfile::tempdir().unwrap();
-    let mut server = Server(
-        Command::new(env!("CARGO_BIN_EXE_ggen"))
-            .args(["serve", "--engine", "fake"])
-            .arg("--model-dir")
-            .arg(models.path())
-            .env_remove("GGEN_API_KEY")
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap(),
-    );
-    let mut line = String::new();
-    BufReader::new(server.0.stdout.take().unwrap())
-        .read_line(&mut line)
-        .unwrap();
-    let port = serde_json::from_str::<Value>(&line).unwrap()["port"]
-        .as_u64()
-        .unwrap();
-    let base = format!("http://127.0.0.1:{port}/v1");
+    let mut server = Server::fake(models.path(), &[]);
+    let base = format!("{}/v1", server.url());
     let agent = local_agent();
     assert_eq!(
         agent
@@ -661,5 +558,5 @@ fn a_server_without_exit_when_unused_serves_neither_leases_nor_shutdown() {
         404
     );
     std::thread::sleep(Duration::from_millis(700));
-    assert!(server.0.try_wait().unwrap().is_none());
+    assert!(server.process.running());
 }

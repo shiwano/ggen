@@ -7,12 +7,13 @@ use ggen::session::Session;
 use serde_json::{Value, json};
 use std::{
     collections::HashMap,
+    io::Write,
     path::PathBuf,
     time::{Duration, Instant},
 };
 
 mod support;
-use support::assert_response;
+use support::{TERMINAL, assert_response, states, wait_for};
 
 struct TestSession;
 impl Session for TestSession {
@@ -33,12 +34,8 @@ fn image(pixels: &[u8]) -> Artifact {
     OutputWriter::new()
         .unwrap()
         .image("image".into(), |f| {
-            let mut encoder = png::Encoder::new(f, pixels.len() as u32, 1);
-            encoder.set_color(png::ColorType::Grayscale);
-            let mut writer = encoder.write_header().map_err(std::io::Error::other)?;
-            writer
-                .write_image_data(pixels)
-                .map_err(std::io::Error::other)
+            let color = png::ColorType::Grayscale;
+            f.write_all(&support::png(color, pixels.len() as u32, 1, pixels))
         })
         .unwrap()
 }
@@ -52,24 +49,6 @@ fn output(jobs: &Jobs, id: &str) -> Vec<u8> {
     let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
     reader.next_frame(&mut pixels).unwrap();
     pixels
-}
-
-fn wait_for(jobs: &Jobs, id: &str, statuses: &[&str]) -> Value {
-    let deadline = Instant::now() + Duration::from_secs(60);
-    let mut job = jobs.get(id, None, 0).unwrap();
-    loop {
-        assert_response("Job", &job);
-        let status = job["status"].as_str().unwrap();
-        if statuses.contains(&status) {
-            return job;
-        }
-        assert!(
-            !matches!(status, "succeeded" | "failed" | "cancelled"),
-            "{job}"
-        );
-        assert!(Instant::now() < deadline, "{job}");
-        job = jobs.get(id, job["revision"].as_u64(), 1000).unwrap();
-    }
 }
 
 #[test]
@@ -128,7 +107,7 @@ impl Session for CancelSession {
     ) -> Result<Vec<Artifact>, Error> {
         if request["inputs"]["seed"] == 1 {
             while progress("sample", 0, 1) {
-                std::thread::sleep(std::time::Duration::from_millis(1));
+                std::thread::sleep(Duration::from_millis(1));
             }
             let path = request["inputs"]["images"][0].as_str().unwrap();
             assert_eq!(
@@ -151,12 +130,8 @@ fn cancel_loader(
 #[test]
 fn delete_and_resubmit_while_cancel_unwinds() {
     let dir = tempfile::tempdir().unwrap();
-    let mut request = support::with_default_components(
-        serde_json::from_str(include_str!(
-            "requests/minimax_h3.ref2va-video-generate.json"
-        ))
-        .unwrap(),
-    );
+    let mut request =
+        support::with_default_components(support::request("minimax_h3.ref2va-video-generate"));
     request["inputs"]["images"] = json!([{"upload": "sha256:7a583d0b8c402d8ed8a0fa5d1a678717ab57dc23d789244b10879d2d4d5b2b61"}]);
     request["inputs"]["guideImages"] = json!([]);
     request["inputs"]["guideAudios"] = json!([]);
@@ -219,7 +194,7 @@ fn resident_configuration_runs_before_older_jobs() {
         ) -> Result<Vec<Artifact>, Error> {
             if request["inputs"]["seed"] == 1 {
                 while progress("sample", 0, 1) {
-                    std::thread::sleep(std::time::Duration::from_millis(1));
+                    std::thread::sleep(Duration::from_millis(1));
                 }
             }
             Ok(vec![image(&[ORDER.fetch_add(1, Ordering::SeqCst)])])
@@ -336,13 +311,10 @@ fn log_records_count_toward_the_revision() {
         let request = json!({"kind":"krea2/image.generate","components":{"diffusionModel":c,"llm":c,"vae":c},
             "inputs":{"width":256,"height":256,"prompt":"a cat","seed":seed}});
         jobs.submit(id, request).unwrap();
-        let mut job = jobs.get(id, None, 0).unwrap();
-        let mut counts = vec![job["logCount"].as_u64().unwrap()];
-        while !matches!(job["status"].as_str(), Some("succeeded" | "failed")) {
-            job = jobs.get(id, job["revision"].as_u64(), 1000).unwrap();
-            assert_response("Job", &job);
-            counts.push(job["logCount"].as_u64().unwrap());
-        }
+        let counts: Vec<_> = states(&jobs, id, &TERMINAL)
+            .iter()
+            .map(|job| job["logCount"].as_u64().unwrap())
+            .collect();
         assert!(counts.is_sorted());
         let (records, next) = jobs.log(id, 1).unwrap();
         assert_eq!(next as u64, *counts.last().unwrap());
@@ -630,7 +602,7 @@ fn session_reloads_when_weights_change_in_place() {
 #[test]
 fn model_records_check_the_requested_sha256() {
     use sha2::{Digest, Sha256};
-    use std::io::{Read, Write};
+    use std::io::Read;
 
     let dir = tempfile::tempdir().unwrap();
     let weights = dir.path().join("weights");

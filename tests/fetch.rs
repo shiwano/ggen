@@ -8,7 +8,7 @@ use std::{
 };
 
 mod support;
-use support::assert_response;
+use support::{TERMINAL, states, wait_for};
 
 struct Reply {
     path: &'static str,
@@ -99,19 +99,8 @@ fn sha256(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
-fn finish(jobs: &Jobs, id: &str) -> (Value, Vec<(Value, Value)>) {
-    let mut seen = Vec::new();
-    let mut job = jobs.get(id, None, 0).unwrap();
-    while !matches!(
-        job["status"].as_str(),
-        Some("succeeded" | "failed" | "cancelled")
-    ) {
-        assert_response("Job", &job);
-        seen.push((job["status"].clone(), job["fraction"].clone()));
-        job = jobs.get(id, job["revision"].as_u64(), 100).unwrap();
-    }
-    assert_response("Job", &job);
-    (job, seen)
+fn finish(jobs: &Jobs, id: &str) -> Value {
+    wait_for(jobs, id, &TERMINAL)
 }
 
 const MODEL: &[u8] = b"model-bytes";
@@ -168,7 +157,7 @@ fn fetch_reports_its_fraction_resumes_and_names_gated_repositories() {
     let (jobs, worker) = Jobs::start(vec![dir.path().into()], "cpu".into(), Vec::new());
 
     jobs.submit("interrupted", body.clone()).unwrap();
-    let (job, _) = finish(&jobs, "interrupted");
+    let job = finish(&jobs, "interrupted");
     assert_eq!(job["status"], "failed");
     assert_eq!(job["error"]["code"], Code::ModelUnavailable.as_str());
     assert!(
@@ -189,7 +178,7 @@ fn fetch_reports_its_fraction_resumes_and_names_gated_repositories() {
     assert!(!dir.path().join("weights/model.ggen-lock").exists());
 
     jobs.submit("gated", body.clone()).unwrap();
-    let (job, _) = finish(&jobs, "gated");
+    let job = finish(&jobs, "gated");
     let message = job["error"]["message"].as_str().unwrap();
     assert!(message.starts_with("krea2: "), "{message}");
     assert!(
@@ -207,13 +196,14 @@ fn fetch_reports_its_fraction_resumes_and_names_gated_repositories() {
         created.job["request"]["model"]["kind"],
         "krea2/image.generate"
     );
-    let (job, seen) = finish(&jobs, "fetched");
+    let seen = states(&jobs, "fetched", &TERMINAL);
+    let job = seen.last().unwrap();
     assert_eq!(job["status"], "succeeded", "{job}");
     assert_eq!(job["outputs"], json!([]));
     let fractions: Vec<_> = seen
         .iter()
-        .filter(|(status, _)| status == "downloading")
-        .filter_map(|(_, fraction)| fraction.as_f64())
+        .filter(|job| job["status"] == "downloading")
+        .filter_map(|job| job["fraction"].as_f64())
         .collect();
     assert!(fractions.is_sorted(), "{seen:?}");
     assert!(fractions.iter().any(|&f| f > 0.5 && f < 1.0), "{seen:?}");
@@ -233,7 +223,7 @@ fn fetch_reports_its_fraction_resumes_and_names_gated_repositories() {
         )
         .unwrap();
     assert_eq!(
-        finish(&jobs, "present").0["status"],
+        finish(&jobs, "present")["status"],
         "succeeded",
         "{}",
         present.job
@@ -321,7 +311,7 @@ fn waits_for_another_process_fetching_the_same_file() {
     );
     std::fs::write(dir.path().join("weights/model"), MODEL).unwrap();
     drop(lock);
-    let (job, _) = finish(&jobs, "waiting");
+    let job = finish(&jobs, "waiting");
     assert_eq!(job["status"], "succeeded", "{job}");
     jobs.stop();
     worker.join().unwrap();
@@ -353,7 +343,7 @@ fn a_finished_download_keeps_a_file_placed_meanwhile() {
             "llm": {"file": "weights/llm"}, "vae": {"file": "weights/vae"}}}}),
     )
     .unwrap();
-    let (job, _) = finish(&jobs, "placed");
+    let job = finish(&jobs, "placed");
     assert_eq!(job["status"], "succeeded", "{job}");
     assert_eq!(std::fs::read(weights.join("model")).unwrap(), MODEL);
     assert!(!weights.join("model.ggen-part").exists());
@@ -405,9 +395,9 @@ fn verifying_replaces_an_unreadable_record() {
     };
     let (jobs, worker) = Jobs::start(vec![dir.path().into()], "cpu".into(), Vec::new());
     jobs.submit("recorded", body(false)).unwrap();
-    assert_eq!(finish(&jobs, "recorded").0["status"], "failed");
+    assert_eq!(finish(&jobs, "recorded")["status"], "failed");
     jobs.submit("verified", body(true)).unwrap();
-    let (job, _) = finish(&jobs, "verified");
+    let job = finish(&jobs, "verified");
     assert_eq!(job["status"], "succeeded", "{job}");
     let record: Value = serde_json::from_slice(&std::fs::read(record).unwrap()).unwrap();
     assert_eq!(record["sha256"], sha256(MODEL));

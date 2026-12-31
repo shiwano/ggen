@@ -1,17 +1,16 @@
 use ggen_fake_providers::{Fake, Options};
 use serde_json::{Value, json};
 use std::{
-    io::{BufRead, BufReader, Read, Write},
-    process::{Child, ChildStdin, Command, Stdio},
-    sync::mpsc,
+    io::{BufRead, BufReader, Read},
+    ops::{Deref, DerefMut},
+    process::{Command, Stdio},
     time::Duration,
 };
 
 mod support;
-use support::assert_response;
+use support::process::{Process, ggen};
 
 const KEY: &str = "test-key";
-const TIMEOUT: Duration = Duration::from_secs(20);
 
 /// The fake Runpod, whose Pods are fake-engine servers on this machine.
 struct Runpod(Fake);
@@ -33,13 +32,11 @@ impl Runpod {
     }
 
     fn command(&self, args: &[&str], key: Option<&str>) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_ggen"));
+        let mut command = ggen(args);
         command
-            .args(args)
             .env_remove("HF_TOKEN")
             .env_remove("CIVITAI_TOKEN")
             .env_remove("RUNPOD_API_KEY")
-            .env_remove("GGEN_API_KEY")
             .envs(self.0.env().iter().map(|(name, value)| (name, value)));
         if let Some(key) = key {
             command.env("RUNPOD_API_KEY", key);
@@ -64,28 +61,9 @@ impl Runpod {
             args.extend(["--runpod-gpu", gpu]);
         }
         args.extend(more);
-        let mut child = self
-            .command(&args, key)
-            .envs(env.iter().copied())
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap();
-        let stdout = child.stdout.take().unwrap();
-        let (send, lines) = mpsc::channel();
-        std::thread::spawn(move || {
-            for line in BufReader::new(stdout).lines() {
-                let message: Value = serde_json::from_str(&line.unwrap()).unwrap();
-                if send.send(message).is_err() {
-                    return;
-                }
-            }
-        });
-        Session {
-            stdin: child.stdin.take(),
-            child,
-            lines,
-        }
+        Session(Process::spawn(
+            self.command(&args, key).envs(env.iter().copied()),
+        ))
     }
 
     fn instances(&self, args: &[&str]) -> Value {
@@ -106,26 +84,27 @@ impl Runpod {
     }
 }
 
-struct Session {
-    child: Child,
-    stdin: Option<ChildStdin>,
-    lines: mpsc::Receiver<Value>,
+struct Session(Process);
+
+impl Deref for Session {
+    type Target = Process;
+    fn deref(&self) -> &Process {
+        &self.0
+    }
 }
 
-impl Drop for Session {
-    fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+impl DerefMut for Session {
+    fn deref_mut(&mut self) -> &mut Process {
+        &mut self.0
     }
+}
+
+fn teapot(steps: u32) -> Value {
+    json!({"kind": "krea2/image.generate",
+        "inputs": {"prompt": "a teapot", "width": 256, "height": 256, "steps": steps}})
 }
 
 impl Session {
-    fn next(&self) -> Value {
-        let message = self.lines.recv_timeout(TIMEOUT).expect("message");
-        assert_response("SessionEvent", &message);
-        message
-    }
-
     /// The `provision` events before `ready`.
     fn ready(&self) -> Vec<String> {
         let mut statuses = Vec::new();
@@ -140,31 +119,7 @@ impl Session {
     }
 
     fn run(&mut self, id: &str, steps: u32) {
-        let request = json!({"type": "submit", "id": id, "request": {"kind": "krea2/image.generate",
-            "inputs": {"prompt": "a teapot", "width": 256, "height": 256, "steps": steps}}});
-        let stdin = self.stdin.as_mut().unwrap();
-        writeln!(stdin, "{request}").unwrap();
-        stdin.flush().unwrap();
-    }
-
-    fn until(&self, id: &str, kind: &str) {
-        loop {
-            let message = self.next();
-            assert_ne!(message["type"], "failed", "{message}");
-            if message["id"] == id && message["type"] == kind {
-                return;
-            }
-        }
-    }
-
-    fn close(&mut self) {
-        drop(self.stdin.take());
-        assert!(self.child.wait().unwrap().success());
-    }
-
-    fn kill(&mut self) {
-        self.child.kill().unwrap();
-        self.child.wait().unwrap();
+        self.submit(id, teapot(steps));
     }
 }
 
@@ -343,12 +298,7 @@ fn a_job_fails_once_its_pod_is_gone() {
         .header("Authorization", format!("Bearer {KEY}"))
         .call()
         .unwrap();
-    let failed = loop {
-        let message = session.next();
-        if message["type"] == "failed" {
-            break message;
-        }
-    };
+    let failed = session.until("long", "failed").pop().unwrap();
     assert_eq!(failed["error"]["code"], "PROVIDER_FAILED", "{failed}");
     assert!(failed.to_string().contains("gone"), "{failed}");
     session.close();
@@ -582,9 +532,9 @@ fn the_end_of_input_while_the_pod_starts_terminates_it() {
         session.run(&format!("job-{i}"), 1);
         std::thread::sleep(Duration::from_millis(20));
     }
-    drop(session.stdin.take());
+    session.close_stdin();
     assert_eq!(session.next()["error"]["code"], "PROVIDER_FAILED");
-    session.child.wait().unwrap();
+    session.wait();
     assert!(runpod.pods().is_empty());
 }
 
@@ -637,8 +587,8 @@ fn a_session_that_cannot_terminate_its_pod_exits_with_1() {
     let mut session = runpod.session("kept", &["A"], Some(KEY));
     session.ready();
     runpod.set(json!({"undeletable": true}));
-    drop(session.stdin.take());
-    assert_eq!(session.child.wait().unwrap().code(), Some(1));
+    session.close_stdin();
+    assert_eq!(session.wait().code(), Some(1));
     assert_eq!(runpod.pods().len(), 1);
 }
 
@@ -713,27 +663,14 @@ fn a_session_given_ggen_api_key_starts_its_pod_with_it_and_lists_its_url() {
     let id = runpod.pods()[0]["id"].as_str().unwrap().to_owned();
     let url = format!("http://127.0.0.1:{id}");
     assert_eq!(listed[0]["url"], url);
-    let mut child = runpod
-        .command(&["session", "--url", &url], None)
-        .env("GGEN_API_KEY", "server-key")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .unwrap();
-    let mut stdout = BufReader::new(child.stdout.take().unwrap()).lines();
-    let mut stdin = child.stdin.take().unwrap();
-    let request = json!({"type": "submit", "id": "relayed", "request": {"kind": "krea2/image.generate",
-        "inputs": {"prompt": "a teapot", "width": 256, "height": 256, "steps": 1}}});
-    writeln!(stdin, "{request}").unwrap();
-    loop {
-        let message: Value = serde_json::from_str(&stdout.next().unwrap().unwrap()).unwrap();
-        assert_ne!(message["type"], "failed", "{message}");
-        if message["type"] == "succeeded" {
-            break;
-        }
-    }
-    drop(stdin);
-    child.wait().unwrap();
+    let mut relay = Process::spawn(
+        runpod
+            .command(&["session", "--url", &url], None)
+            .env("GGEN_API_KEY", "server-key"),
+    );
+    relay.submit("relayed", teapot(1));
+    relay.until("relayed", "succeeded");
+    relay.close();
     let mut keyless = runpod.session("keyed", &["A"], Some(KEY));
     assert!(!keyless.ready().contains(&"creating".to_owned()));
     keyless.close();
