@@ -1,4 +1,7 @@
 mod binaries;
+#[allow(dead_code)]
+#[path = "../../tests/support/binary.rs"]
+mod support;
 
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -19,14 +22,7 @@ async fn a_probe_with_a_space_in_its_path_runs_without_arguments() {
     let probe = dir.join("a probe");
     let script = "#!/bin/sh\n[ $# -eq 0 ] || exit 2\n\
                   echo '{\"devices\":[{\"backend\":\"cpu\",\"index\":0,\"name\":\"cpu\",\"memoryTotal\":1}]}'\n";
-    let mut sh = std::process::Command::new("sh")
-        .args(["-c", "cat > \"$0\" && chmod 755 \"$0\""])
-        .arg(&probe)
-        .stdin(std::process::Stdio::piped())
-        .spawn()
-        .unwrap();
-    std::io::Write::write_all(&mut sh.stdin.take().unwrap(), script.as_bytes()).unwrap();
-    assert!(sh.wait().unwrap().success());
+    support::write_script(&probe, script);
     let listed = probe_devices(&probe)
         .await
         .map_err(|e| e.message().to_owned());

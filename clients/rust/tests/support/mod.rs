@@ -1,5 +1,6 @@
 #![allow(dead_code)]
 
+mod binary;
 mod outputs;
 
 use std::path::{Path, PathBuf};
@@ -10,23 +11,12 @@ use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 
 #[allow(unused_imports)]
+pub use binary::*;
+#[allow(unused_imports)]
 pub use outputs::{contents, files, view};
-
-pub fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
 
 pub fn media(name: &str) -> PathBuf {
     root().join("tests/conformance/media").join(name)
-}
-
-pub fn test_binary() -> PathBuf {
-    match std::env::var_os("GGEN_BIN") {
-        Some(bin) if !bin.is_empty() => PathBuf::from(bin),
-        _ => root()
-            .join("target/debug")
-            .join(if cfg!(windows) { "ggen.exe" } else { "ggen" }),
-    }
 }
 
 pub fn platform() -> String {
@@ -49,20 +39,6 @@ pub fn executable(binary_dir: &Path, backend: &str) -> PathBuf {
         .join(if cfg!(windows) { "ggen.exe" } else { "ggen" })
 }
 
-/// Writes an executable script from another process, so that a fork of a concurrent test does not
-/// hold it open for writing when it runs.
-#[cfg(unix)]
-pub fn write_script(path: &Path, script: &str) {
-    let mut cp = std::process::Command::new("sh")
-        .args(["-c", "cat > \"$0\" && chmod 755 \"$0\""])
-        .arg(path)
-        .stdin(std::process::Stdio::piped())
-        .spawn()
-        .unwrap();
-    std::io::Write::write_all(&mut cp.stdin.take().unwrap(), script.as_bytes()).unwrap();
-    assert!(cp.wait().unwrap().success());
-}
-
 /// Temporary directories that live as long as the test that made them.
 #[derive(Default)]
 pub struct Dirs(Vec<TempDir>);
@@ -83,8 +59,7 @@ impl Dirs {
                 continue;
             }
             let exe = executable(&dir, backend);
-            std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
-            link(&test_binary(), &exe);
+            link_test_binary(&exe);
         }
         dir
     }
@@ -97,16 +72,6 @@ impl Dirs {
             .backend(ggen_rs::Backend::Cpu)
             .engine("fake")
     }
-}
-
-#[cfg(unix)]
-fn link(from: &Path, to: &Path) {
-    std::os::unix::fs::symlink(from, to).unwrap();
-}
-
-#[cfg(windows)]
-fn link(from: &Path, to: &Path) {
-    std::fs::copy(from, to).unwrap();
 }
 
 pub fn code(result: Result<impl std::fmt::Debug, Error>, code: Code) -> Error {

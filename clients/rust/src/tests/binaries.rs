@@ -12,33 +12,20 @@ use std::time::{Duration, Instant, SystemTime};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
+use super::support::{link_test_binary, root};
 use crate::binary::{DownloadProgress, default_binary_dir, executable, hex, platform};
 use crate::resolver::{BinaryOptions, Resolved, list_devices, resolve_binary};
 use crate::{Backend, Device, Error, GGen, Platform, Raw, Runner, SERVER_VERSION};
 
-fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
 /// A binaryDir whose cpu backend links to the binary under test.
 fn runner_dir() -> tempfile::TempDir {
-    let binary = match std::env::var_os("GGEN_BIN") {
-        Some(bin) if !bin.is_empty() => PathBuf::from(bin),
-        _ => root()
-            .join("target/debug")
-            .join(if cfg!(windows) { "ggen.exe" } else { "ggen" }),
-    };
     let dir = tempfile::TempDir::new().unwrap();
     let exe = executable(
         &dir.path().join(SERVER_VERSION),
         platform().unwrap(),
         Backend::Cpu,
     );
-    std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
-    #[cfg(unix)]
-    std::os::unix::fs::symlink(&binary, &exe).unwrap();
-    #[cfg(windows)]
-    std::fs::copy(&binary, &exe).unwrap();
+    link_test_binary(&exe);
     dir
 }
 
