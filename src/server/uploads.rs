@@ -2,12 +2,13 @@ use std::collections::HashMap;
 use std::io::{self, Read, Write};
 use std::path::Path;
 use std::sync::{
-    Arc, Mutex, MutexGuard,
+    Arc, Mutex, MutexGuard, OnceLock,
     atomic::{AtomicU64, Ordering},
 };
 use std::time::{Duration, Instant};
 
 use crate::{
+    codec::{read_png, read_wav},
     error::{Code, Error},
     temp::Dir,
 };
@@ -28,6 +29,8 @@ pub(super) struct Upload {
     metadata: Value,
     seq: u64,
     used: Mutex<Instant>,
+    image_size: OnceLock<(u32, u32)>,
+    valid_audio: OnceLock<()>,
     _directory: Arc<Dir>,
 }
 
@@ -61,6 +64,22 @@ impl Pending {
 impl Upload {
     pub(super) fn path(&self) -> &Path {
         &self.path
+    }
+    /// The size of the PNG, which is decoded once.
+    pub(super) fn image_size(&self) -> io::Result<(u32, u32)> {
+        if let Some(size) = self.image_size.get() {
+            return Ok(*size);
+        }
+        let (width, height, _) = read_png(&self.path)?;
+        Ok(*self.image_size.get_or_init(|| (width, height)))
+    }
+    /// Checks the WAV, which is decoded once.
+    pub(super) fn check_audio(&self) -> io::Result<()> {
+        if self.valid_audio.get().is_none() {
+            read_wav(&self.path)?;
+            let _ = self.valid_audio.set(());
+        }
+        Ok(())
     }
     fn touch(&self) {
         *self.used.lock().unwrap() = Instant::now();
@@ -224,6 +243,8 @@ impl Uploads {
                 metadata: metadata.clone(),
                 seq: self.seq.fetch_add(1, Ordering::Relaxed),
                 used: Mutex::new(Instant::now()),
+                image_size: OnceLock::new(),
+                valid_audio: OnceLock::new(),
                 _directory: self.directory.clone(),
             }),
         );
@@ -268,6 +289,25 @@ fn admission_requires_the_validated_upload_to_still_be_registered() {
         store.lock_current(&validated).err(),
         Some("inputs.images[0]")
     );
+}
+
+#[test]
+fn an_upload_is_decoded_once() {
+    let store = Uploads::new().unwrap();
+    let mut png = Vec::new();
+    crate::codec::write_png(&mut png, 2, 1, &[0; 6]).unwrap();
+    let id = format!("sha256:{:x}", Sha256::digest(&png));
+    store.put(&id, "image/png", png.as_slice()).unwrap();
+    let upload = store.get(&id, "image/png").unwrap();
+    assert_eq!(upload.image_size().unwrap(), (2, 1));
+    std::fs::write(upload.path(), b"").unwrap();
+    assert_eq!(upload.image_size().unwrap(), (2, 1));
+
+    let id = format!("sha256:{:x}", Sha256::digest(b"broken"));
+    store.put(&id, "audio/wav", b"broken".as_slice()).unwrap();
+    let upload = store.get(&id, "audio/wav").unwrap();
+    assert!(upload.check_audio().is_err());
+    assert!(upload.check_audio().is_err());
 }
 
 #[test]

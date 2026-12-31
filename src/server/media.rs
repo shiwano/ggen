@@ -1,6 +1,6 @@
 use super::uploads::{Upload, Uploads};
 use crate::{
-    codec::{read_png, read_wav, webm, write_temporary_png},
+    codec::{webm, write_temporary_png},
     error::Error,
     operations::VIDEO_FPS,
     temp::Dir,
@@ -116,7 +116,7 @@ fn decode_webm(path: &Path, directory: &Path) -> Result<(Value, (u32, u32)), Err
 }
 
 impl Resolver<'_> {
-    fn upload(&mut self, item: &Value, kind: &'static str, field: &str) -> Result<PathBuf, Error> {
+    fn upload(&mut self, item: &Value, kind: &'static str, field: &str) -> Result<&Upload, Error> {
         let id = item["upload"].as_str().unwrap_or("");
         let (upload, _) = match self.retained.entry((id.to_owned(), kind)) {
             Entry::Occupied(entry) => entry.into_mut(),
@@ -127,19 +127,19 @@ impl Resolver<'_> {
                 field.to_owned(),
             )),
         };
-        Ok(upload.path().to_owned())
+        Ok(upload)
     }
 
     fn image(&mut self, item: &Value, field: &str) -> Result<(PathBuf, (u32, u32)), Error> {
-        let path = self.upload(item, "image/png", field)?;
-        let (width, height, _) = read_png(&path).map_err(|e| unreadable(e, field))?;
-        Ok((path, (width, height)))
+        let upload = self.upload(item, "image/png", field)?;
+        let size = upload.image_size().map_err(|e| unreadable(e, field))?;
+        Ok((upload.path().to_owned(), size))
     }
 
     fn audio(&mut self, item: &Value, field: &str) -> Result<PathBuf, Error> {
-        let path = self.upload(item, "audio/wav", field)?;
-        read_wav(&path).map_err(|e| unreadable(e, field))?;
-        Ok(path)
+        let upload = self.upload(item, "audio/wav", field)?;
+        upload.check_audio().map_err(|e| unreadable(e, field))?;
+        Ok(upload.path().to_owned())
     }
 
     fn webm(&mut self, video: &mut Value, field: &str) -> Result<(u32, u32), Error> {
@@ -148,7 +148,7 @@ impl Resolver<'_> {
             *video = resolved.clone();
             return Ok(*size);
         }
-        let path = self.upload(video, "video/webm", field)?;
+        let path = self.upload(video, "video/webm", field)?.path().to_owned();
         let directory = match &self.decoded {
             Some(directory) => directory,
             None => self.decoded.insert(Dir::new()?),
