@@ -291,6 +291,35 @@ fn licenses(out: &Path, backend: &str, native: bool) {
     .unwrap();
 }
 
+/// The families that audio.cpp runs, whose model is a file of a package.
+fn audio_families() -> Vec<String> {
+    println!("cargo:rerun-if-changed=src/operations");
+    let mut families = std::collections::BTreeSet::new();
+    for entry in fs::read_dir("src/operations").unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension() != Some("json".as_ref()) {
+            continue;
+        }
+        let operation: serde_json::Value = serde_json::from_str(&read_text(&path)).unwrap();
+        if operation["components"]["model"]["packageFile"].is_string() {
+            families.insert(operation["family"].as_str().unwrap().to_owned());
+        }
+    }
+    families.into_iter().collect()
+}
+
+/// Writes the list of `families` with the model spec of each.
+fn model_specs(out: &Path, families: &[String]) {
+    let mut list = String::from("&[\n");
+    for family in families {
+        let spec = format!("/engines/audio.cpp/model_specs/{family}.json");
+        list += &format!(
+            "({family:?}, include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), {spec:?}))),\n"
+        );
+    }
+    fs::write(out.join("model_specs.rs"), list + "]\n").unwrap();
+}
+
 fn target_dir(out: &Path) -> &Path {
     let build = out
         .ancestors()
@@ -346,6 +375,8 @@ fn main() {
         ],
         "GGEN_PREBUILT_SD",
     );
+    let families = audio_families();
+    model_specs(&out, &families);
     engine(
         &root,
         "audio.cpp",
@@ -357,7 +388,7 @@ fn main() {
             "-DENGINE_ENABLE_CPU_ALL_VARIANTS=OFF",
             "-DAUDIOCPP_BUILD_NATIVE_MODEL_MANAGER=OFF",
             "-DAUDIOCPP_MODEL_SET=custom",
-            "-DAUDIOCPP_MODELS=stable_audio,zonos2,ace_step,yue2,fish_drama3,qwen3_asr,cohere_asr2,moss_transcribe_diarize,bs_roformer,htdemucs,voice_isolator,sidon,qwen3_tts,zonos3,voxcpm2,irodori_tts,minimax_music3,moss_soundeffect,beat_this",
+            &format!("-DAUDIOCPP_MODELS={}", families.join(",")),
         ],
         "GGEN_PREBUILT_AUDIO",
     );

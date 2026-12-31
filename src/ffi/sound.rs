@@ -20,6 +20,9 @@ static ZONOS3_TEXTNORM: LazyLock<Normalizer> = LazyLock::new(|| {
     ])
 });
 
+/// The families that audio.cpp runs, with the model spec of each.
+const MODEL_SPECS: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/model_specs.rs"));
+
 const QWEN3_ASR_LANGUAGES: [(&str, &str); 30] = [
     ("ar", "Arabic"),
     ("cs", "Czech"),
@@ -291,36 +294,10 @@ impl AudioSession {
         backend: &str,
         options: &[(&str, String)],
     ) -> Result<Self, Error> {
-        let model_spec = match family {
-            "fish_drama3" => include_str!("../../engines/audio.cpp/model_specs/fish_drama3.json"),
-            "qwen3_asr" => include_str!("../../engines/audio.cpp/model_specs/qwen3_asr.json"),
-            "cohere_asr2" => include_str!("../../engines/audio.cpp/model_specs/cohere_asr2.json"),
-            "moss_transcribe_diarize" => {
-                include_str!("../../engines/audio.cpp/model_specs/moss_transcribe_diarize.json")
-            }
-            "bs_roformer" => include_str!("../../engines/audio.cpp/model_specs/bs_roformer.json"),
-            "htdemucs" => include_str!("../../engines/audio.cpp/model_specs/htdemucs.json"),
-            "voice_isolator" => {
-                include_str!("../../engines/audio.cpp/model_specs/voice_isolator.json")
-            }
-            "sidon" => include_str!("../../engines/audio.cpp/model_specs/sidon.json"),
-            "beat_this" => include_str!("../../engines/audio.cpp/model_specs/beat_this.json"),
-            "stable_audio" => include_str!("../../engines/audio.cpp/model_specs/stable_audio.json"),
-            "zonos2" => include_str!("../../engines/audio.cpp/model_specs/zonos2.json"),
-            "ace_step" => include_str!("../../engines/audio.cpp/model_specs/ace_step.json"),
-            "yue2" => include_str!("../../engines/audio.cpp/model_specs/yue2.json"),
-            "qwen3_tts" => include_str!("../../engines/audio.cpp/model_specs/qwen3_tts.json"),
-            "zonos3" => include_str!("../../engines/audio.cpp/model_specs/zonos3.json"),
-            "voxcpm2" => include_str!("../../engines/audio.cpp/model_specs/voxcpm2.json"),
-            "irodori_tts" => include_str!("../../engines/audio.cpp/model_specs/irodori_tts.json"),
-            "minimax_music3" => {
-                include_str!("../../engines/audio.cpp/model_specs/minimax_music3.json")
-            }
-            "moss_soundeffect" => {
-                include_str!("../../engines/audio.cpp/model_specs/moss_soundeffect.json")
-            }
-            _ => return Err(Error::internal("unknown audio family")),
-        };
+        let (_, model_spec) = MODEL_SPECS
+            .iter()
+            .find(|(name, _)| *name == family)
+            .ok_or_else(|| Error::internal("unknown audio family"))?;
         let spec_path = package.path().join(format!("{family}.json"));
         std::fs::write(&spec_path, model_spec)?;
         let spec_path = string(

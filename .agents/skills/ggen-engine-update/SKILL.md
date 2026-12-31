@@ -23,7 +23,7 @@ A fix needed before the next release is pinned by commit hash, on upstream main 
 2. `make engine ENGINE=<engine> REF=<ref> [URL=<repository>]` — checks out the ref and commits the submodule, with its ref in README's Engines section and audio.cpp's `git describe` as `-DAUDIOCPP_VERSION` in `build.rs`. `URL` switches the submodule to a fork, or back to upstream, in the same commit.
 3. Diff what ggen depends on between the old and new commits (old: `git rev-parse HEAD~1:<submodule>`):
    - `include/stable-diffusion.h`, `include/audiocpp.h` or `include/imaging.h`
-   - for audio.cpp, `model_specs/*.json` that `src/ffi/sound.rs` includes, and the model list in `build.rs`
+   - for audio.cpp, the `model_specs/*.json` of the families in `src/operations/`
    - for sd.cpp, `src/api/templates/` that `src/ffi/image/h3.rs` includes
 4. Adapt `src/ffi/` and `build.rs` to the changes.
 5. `make build`, `make test`, `make lint`.
