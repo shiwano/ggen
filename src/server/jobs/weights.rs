@@ -1,14 +1,207 @@
-use super::{Jobs, Meter, Transfer};
+use super::{
+    Jobs, Paths,
+    job::{Status, Tracker},
+};
 use crate::error::Error;
 use crate::joblog::Level;
 use crate::models::Record;
-use crate::server::downloads;
+use crate::server::{
+    downloads,
+    media::Retained,
+    progress::{Bytes, Count},
+};
 use serde_json::Value;
-use std::path::{Path, PathBuf};
-use std::sync::atomic::Ordering;
-use std::time::Duration;
+use std::{
+    collections::HashMap,
+    path::{Path, PathBuf},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
+    time::Duration,
+};
+
+/// The sizes of a download's files as they arrive; dropping it stops asking for more.
+pub(super) struct Sizes {
+    pub(super) sizes: mpsc::Receiver<(usize, u64)>,
+    pub(super) done: Arc<AtomicBool>,
+}
+impl Drop for Sizes {
+    fn drop(&mut self) {
+        self.done.store(true, Ordering::Relaxed);
+    }
+}
+
+/// Where a file's bytes count in the job's fraction.
+pub(super) struct Meter<'a> {
+    pub(super) id: &'a str,
+    pub(super) seq: u64,
+    pub(super) index: Option<usize>,
+    pub(super) sizes: Option<&'a mpsc::Receiver<(usize, u64)>>,
+    pub(super) verify: bool,
+}
+
+pub(super) enum Transfer {
+    Check,
+    Wait,
+    Count(u64, Option<u64>),
+}
+
+pub(super) type Stamps = HashMap<String, (PathBuf, u64, std::time::SystemTime)>;
+
+pub(super) fn model_files(components: &Value) -> Vec<(String, &Value)> {
+    let mut files = Vec::new();
+    for (name, component) in components.as_object().unwrap() {
+        files.push((name.clone(), component));
+        for (i, lora) in component["loras"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .enumerate()
+        {
+            files.push((format!("{name}.loras[{i}]"), lora));
+        }
+    }
+    files
+}
 
 impl Jobs {
+    pub(super) fn download(&self) {
+        loop {
+            let mut state = self.state.lock().unwrap();
+            if state.stop {
+                return;
+            }
+            let next = state
+                .jobs
+                .iter()
+                .filter(|(_, j)| j.status == Status::Downloading)
+                .min_by_key(|(_, j)| j.seq)
+                .map(|(id, j)| (id.clone(), j.seq, j.request.clone()));
+            let Some((id, seq, request)) = next else {
+                drop(self.changed.wait(state).unwrap());
+                continue;
+            };
+            drop(state);
+            let files = model_files(&request["components"]);
+            let verify = request["verify"] == true;
+            let sizes = self.start_download(&id, seq, &files, verify);
+            let result = files
+                .iter()
+                .enumerate()
+                .try_for_each(|(index, (name, c))| {
+                    let meter = Meter {
+                        id: &id,
+                        seq,
+                        index: Some(index),
+                        sizes: Some(&sizes.sizes),
+                        verify,
+                    };
+                    let path = self.resolve(&meter, name, c, true)?;
+                    if let Some(size) = path.and_then(|p| std::fs::metadata(p).ok()) {
+                        let _ = self.report(&meter, Transfer::Count(size.len(), Some(size.len())));
+                    }
+                    Ok::<_, Error>(())
+                })
+                .map_err(|e| e.about(request["family"].as_str().unwrap_or_default()));
+            let mut uploads = Retained::default();
+            state = self.state.lock().unwrap();
+            if let Some(j) = state.unfinished(&id, seq) {
+                match result {
+                    Ok(()) if j.fetch => uploads = j.change(Status::Succeeded),
+                    Ok(()) => uploads = j.change(Status::Queued),
+                    Err(error) => uploads = j.fail(error),
+                }
+            }
+            state.positions();
+            self.notify_changed();
+            drop(state);
+            drop(uploads);
+        }
+    }
+
+    pub(super) fn track(&self, id: &str, seq: u64, bytes: Bytes) {
+        let mut state = self.state.lock().unwrap();
+        if let Some(j) = state.proceed(id, seq) {
+            j.tracker = Tracker::Bytes(bytes);
+            if j.touch() {
+                self.notify_changed();
+            }
+        }
+    }
+
+    /// Tracks the bytes of a job's download, and asks for the size of each missing file.
+    fn start_download(
+        &self,
+        id: &str,
+        seq: u64,
+        files: &[(String, &Value)],
+        verify: bool,
+    ) -> Sizes {
+        let (send, sizes) = mpsc::channel();
+        let mut missing = Vec::new();
+        let counts = files
+            .iter()
+            .enumerate()
+            .map(|(index, (_, component))| {
+                let file = component["file"].as_str().unwrap();
+                let local = crate::models::find_model(&self.dirs, file).ok().flatten();
+                let Some(path) = local else {
+                    if let Some(url) = component["url"].as_str()
+                        && !self.offline.load(Ordering::Relaxed)
+                    {
+                        missing.push((index, url.to_owned()));
+                    }
+                    return Count {
+                        done: 0,
+                        total: None,
+                    };
+                };
+                let size = std::fs::metadata(&path).ok().map(|m| m.len());
+                let stale = (verify && component["sha256"].is_string())
+                    || self.stale_size(component).is_some();
+                Count {
+                    done: if stale { 0 } else { size.unwrap_or(0) },
+                    total: size,
+                }
+            })
+            .collect();
+        self.track(id, seq, Bytes::new(counts));
+        let done = Arc::new(AtomicBool::new(false));
+        if !missing.is_empty() {
+            let done = done.clone();
+            let _ =
+                std::thread::Builder::new().spawn(move || downloads::sizes(missing, send, done));
+        }
+        Sizes { sizes, done }
+    }
+
+    fn report(&self, meter: &Meter, transfer: Transfer) -> Result<(), Error> {
+        let mut state = self.state.lock().unwrap();
+        let Some(j) = state.proceed(meter.id, meter.seq) else {
+            return Err(Error::cancelled());
+        };
+        let Tracker::Bytes(bytes) = &mut j.tracker else {
+            return Ok(());
+        };
+        let mut changed = false;
+        for (index, size) in meter.sizes.into_iter().flat_map(mpsc::Receiver::try_iter) {
+            changed |= bytes.size(index, size);
+        }
+        if let Some(index) = meter.index {
+            changed |= match transfer {
+                Transfer::Check => false,
+                Transfer::Wait => bytes.wait(),
+                Transfer::Count(done, total) => bytes.count(index, done, total),
+            };
+        }
+        if changed && j.touch() {
+            self.notify_changed();
+        }
+        Ok(())
+    }
+
     pub(super) fn stale_size(&self, component: &Value) -> Option<u64> {
         component["sha256"].as_str()?;
         let path = crate::models::find_model(&self.dirs, component["file"].as_str()?).ok()??;
@@ -147,7 +340,7 @@ impl Jobs {
     }
 }
 
-pub(super) fn stamps(paths: &super::Paths, family: &str) -> Result<super::Stamps, Error> {
+pub(super) fn stamps(paths: &Paths, family: &str) -> Result<Stamps, Error> {
     paths
         .iter()
         .filter(|(name, _)| !crate::operations::rules::prepares_request(family, name))
