@@ -1,4 +1,4 @@
-use super::audio::*;
+use super::{audio::*, fields::Fields};
 use crate::{
     error::{Code, Error},
     output::{Artifact, OutputWriter, pcm_wav},
@@ -111,6 +111,71 @@ impl Drop for AudioSession {
     }
 }
 
+/// The samples of a WAV, interleaved.
+struct Audio {
+    channels: u16,
+    rate: u32,
+    samples: Vec<f32>,
+}
+impl Audio {
+    fn read(file: &str) -> Result<Self, Error> {
+        let (channels, rate, samples) = crate::codec::read_wav(Path::new(file))?;
+        Ok(Self {
+            channels,
+            rate,
+            samples,
+        })
+    }
+
+    fn resampled(self, rate: u32) -> Result<Self, Error> {
+        let samples = crate::codec::resample(self.channels, self.rate, rate, self.samples)?;
+        Ok(Self {
+            rate,
+            samples,
+            ..self
+        })
+    }
+
+    fn frames(&self) -> usize {
+        self.samples.len() / usize::from(self.channels)
+    }
+}
+
+struct Registry(*mut audiocpp_registry);
+impl Registry {
+    fn new() -> Result<Self, Error> {
+        let mut registry = Self(ptr::null_mut());
+        check(unsafe { audiocpp_registry_create(ptr::null(), &mut registry.0) })?;
+        Ok(registry)
+    }
+
+    fn load(&self, family: &CStr, spec: &CStr, file: &CStr) -> Result<Model, Error> {
+        let config = audiocpp_model_config {
+            family_hint: family.as_ptr(),
+            config_id: ptr::null(),
+            weight_id: ptr::null(),
+            model_spec_override: spec.as_ptr(),
+        };
+        let mut model = Model(ptr::null_mut());
+        check(unsafe {
+            audiocpp_model_load(self.0, file.as_ptr(), &config, ptr::null(), &mut model.0)
+        })?;
+        Ok(model)
+    }
+}
+impl Drop for Registry {
+    fn drop(&mut self) {
+        unsafe { audiocpp_registry_free(self.0) }
+    }
+}
+
+struct Model(*mut audiocpp_model);
+impl Drop for Model {
+    fn drop(&mut self) {
+        unsafe { audiocpp_model_free(self.0) }
+    }
+}
+
 struct Request(*mut audiocpp_request);
 impl Drop for Request {
     fn drop(&mut self) {
@@ -181,7 +246,7 @@ impl AudioSession {
         layout: &serde_json::Map<String, Value>,
         backend: &str,
     ) -> Result<Self, Error> {
-        let package = crate::temp::Dir::new().map_err(|e| Error::internal(e.to_string()))?;
+        let package = crate::temp::Dir::new()?;
         let mut options =
             small_gpu_options(&layout["model"]["smallGpu"], backend, memory_total(backend));
         if family == "fish_drama3" {
@@ -193,28 +258,23 @@ impl AudioSession {
             };
             let source = &paths[key.as_str()];
             let target = package.path().join(file);
-            std::fs::create_dir_all(target.parent().unwrap())
-                .map_err(|e| Error::internal(e.to_string()))?;
+            if let Some(parent) = target.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
             #[cfg(unix)]
-            std::os::unix::fs::symlink(
-                source
-                    .canonicalize()
-                    .map_err(|e| Error::internal(e.to_string()))?,
-                &target,
-            )
-            .map_err(|e| Error::internal(e.to_string()))?;
+            std::os::unix::fs::symlink(source.canonicalize()?, &target)?;
             #[cfg(windows)]
             if std::fs::hard_link(source, &target).is_err() {
-                std::fs::copy(source, &target).map_err(|e| Error::internal(e.to_string()))?;
+                std::fs::copy(source, &target)?;
             }
         }
-        let main = package
-            .path()
-            .join(layout["model"]["packageFile"].as_str().unwrap());
         let path = if matches!(family, "yue2" | "minimax_music3") {
             package.path().to_owned()
         } else {
-            main
+            let main = layout
+                .get("model")
+                .ok_or_else(|| Error::internal("missing model"))?;
+            package.path().join(main.text("packageFile")?)
         };
         if let Some(aligner) = paths.get("aligner") {
             let aligner = aligner
@@ -263,7 +323,7 @@ impl AudioSession {
             _ => return Err(Error::internal("unknown audio family")),
         };
         let spec_path = package.path().join(format!("{family}.json"));
-        std::fs::write(&spec_path, model_spec).map_err(|e| Error::internal(e.to_string()))?;
+        std::fs::write(&spec_path, model_spec)?;
         let spec_path = string(
             spec_path
                 .to_str()
@@ -288,50 +348,28 @@ impl AudioSession {
             .parse()
             .unwrap_or(0);
         let backend = string(crate::backend_kind(backend))?;
-        unsafe {
-            let mut registry = ptr::null_mut();
-            check(audiocpp_registry_create(ptr::null(), &mut registry))?;
-            let mut model = ptr::null_mut();
-            let config = audiocpp_model_config {
-                family_hint: family.as_ptr(),
-                config_id: ptr::null(),
-                weight_id: ptr::null(),
-                model_spec_override: spec_path.as_ptr(),
-            };
-            let status = check(audiocpp_model_load(
-                registry,
-                file.as_ptr(),
-                &config,
-                ptr::null(),
-                &mut model,
-            ));
-            audiocpp_registry_free(registry);
-            status?;
-            let settings = audiocpp_backend_config {
-                backend: backend.as_ptr(),
-                device,
-                threads: std::thread::available_parallelism().map_or(1, |n| n.get().min(16) as i32),
-            };
-            let session_options = SessionOptions::new(options);
-            let status = session_options.and_then(|session_options| {
-                let mut session = ptr::null_mut();
-                check(audiocpp_session_create(
-                    model,
-                    task.as_ptr(),
-                    c"offline".as_ptr(),
-                    &settings,
-                    session_options.0,
-                    &mut session,
-                ))
-                .map(|()| session)
-            });
-            audiocpp_model_free(model);
-            let session = status?;
-            Ok(Self {
-                session,
-                _package: package,
-            })
-        }
+        let model = Registry::new()?.load(&family, &spec_path, &file)?;
+        let settings = audiocpp_backend_config {
+            backend: backend.as_ptr(),
+            device,
+            threads: std::thread::available_parallelism().map_or(1, |n| n.get().min(16) as i32),
+        };
+        let options = SessionOptions::new(options)?;
+        let mut session = ptr::null_mut();
+        check(unsafe {
+            audiocpp_session_create(
+                model.0,
+                task.as_ptr(),
+                c"offline".as_ptr(),
+                &settings,
+                options.0,
+                &mut session,
+            )
+        })?;
+        Ok(Self {
+            session,
+            _package: package,
+        })
     }
 
     fn run(&mut self, request: &Request) -> Result<Output, Error> {
@@ -345,42 +383,15 @@ impl AudioSession {
         body: &Value,
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
-        let file = body["inputs"]["audios"][0]
-            .as_str()
-            .ok_or_else(|| Error::internal("missing audio"))?;
-        let (channels, rate, samples) = crate::codec::read_wav(Path::new(file))?;
-        let req = Request::new()?;
-        check(unsafe {
-            audiocpp_request_set_audio(
-                req.0,
-                samples.as_ptr(),
-                samples.len() / usize::from(channels),
-                rate as i32,
-                channels.into(),
-            )
-        })?;
+        let audio = Audio::read(body["inputs"].first("audios")?)?;
+        let req = Request::with_audio(&audio)?;
         if !notify("sample", 0, 1) {
             return Err(Error::cancelled());
         }
         let result = self.run(&req)?;
-        let (mut samples, mut frames, mut rate, mut channels) = (ptr::null(), 0, 0, 0);
-        check(unsafe {
-            audiocpp_result_audio(
-                result.0,
-                &mut samples,
-                &mut frames,
-                &mut rate,
-                &mut channels,
-            )
-        })?;
-        let (ch, rate, samples) = audio_parts(samples, frames, rate, channels)?;
-        Ok(vec![pcm_wav(
-            &mut OutputWriter::new()?,
-            "audio",
-            ch,
-            rate,
-            samples,
-        )?])
+        let (channels, rate, samples) = result.audio()?;
+        let mut out = OutputWriter::new()?;
+        Ok(vec![pcm_wav(&mut out, "audio", channels, rate, samples)?])
     }
 
     fn beats(
@@ -389,21 +400,8 @@ impl AudioSession {
         notify: &mut dyn FnMut(&str, i64, i64) -> bool,
     ) -> Result<Vec<Artifact>, Error> {
         const RATE: u32 = 22_050;
-        let file = body["inputs"]["audios"][0]
-            .as_str()
-            .ok_or_else(|| Error::internal("missing audio"))?;
-        let (channels, rate, samples) = crate::codec::read_wav(Path::new(file))?;
-        let samples = crate::codec::resample(channels, rate, RATE, samples)?;
-        let req = Request::new()?;
-        check(unsafe {
-            audiocpp_request_set_audio(
-                req.0,
-                samples.as_ptr(),
-                samples.len() / usize::from(channels),
-                RATE as i32,
-                channels.into(),
-            )
-        })?;
+        let audio = Audio::read(body["inputs"].first("audios")?)?.resampled(RATE)?;
+        let req = Request::with_audio(&audio)?;
         if !notify("sample", 0, 1) {
             return Err(Error::cancelled());
         }
@@ -416,11 +414,7 @@ impl AudioSession {
                 .ok_or_else(|| Error::internal(format!("missing {key}")))
         };
         let beats = serde_json::json!({"beats": times("beats")?, "downbeats": times("downbeats")?});
-        Ok(vec![
-            OutputWriter::new()
-                .map_err(|e| Error::internal(e.to_string()))?
-                .beats(&beats)?,
-        ])
+        Ok(vec![OutputWriter::new()?.beats(&beats)?])
     }
 
     fn separate(
@@ -433,21 +427,8 @@ impl AudioSession {
             .and_then(|operation| operation["outputs"].as_object())
             .ok_or_else(|| Error::internal("unknown kind"))?;
         let expected = stems.keys().cloned().collect::<Vec<_>>().join(", ");
-        let file = body["inputs"]["audios"][0]
-            .as_str()
-            .ok_or_else(|| Error::internal("missing audio"))?;
-        let (channels, rate, samples) = crate::codec::read_wav(Path::new(file))?;
-        let samples = crate::codec::resample(channels, rate, RATE, samples)?;
-        let req = Request::new()?;
-        check(unsafe {
-            audiocpp_request_set_audio(
-                req.0,
-                samples.as_ptr(),
-                samples.len() / usize::from(channels),
-                RATE as i32,
-                channels.into(),
-            )
-        })?;
+        let audio = Audio::read(body["inputs"].first("audios")?)?.resampled(RATE)?;
+        let req = Request::with_audio(&audio)?;
         if !notify("sample", 0, 1) {
             return Err(Error::cancelled());
         }
@@ -496,20 +477,8 @@ impl AudioSession {
     ) -> Result<Vec<Artifact>, Error> {
         let qwen3 = body["family"] == "qwen3_asr";
         let inputs = &body["inputs"];
-        let file = body["inputs"]["audios"][0]
-            .as_str()
-            .ok_or_else(|| Error::internal("missing audio"))?;
-        let (channels, rate, samples) = crate::codec::read_wav(Path::new(file))?;
-        let req = Request::new()?;
-        check(unsafe {
-            audiocpp_request_set_audio(
-                req.0,
-                samples.as_ptr(),
-                samples.len() / usize::from(channels),
-                rate as i32,
-                channels.into(),
-            )
-        })?;
+        let audio = Audio::read(inputs.first("audios")?)?;
+        let req = Request::with_audio(&audio)?;
         if let Some(code) = inputs["language"].as_str() {
             req.option(
                 "language",
@@ -543,7 +512,7 @@ impl AudioSession {
         }
         let result = self.run(&req)?;
         if diarize {
-            return diarized(&result, rate);
+            return diarized(&result, audio.rate);
         }
         let (mut text, mut language) = (ptr::null(), ptr::null());
         let status = unsafe { audiocpp_result_text(result.0, &mut text, &mut language) };
@@ -590,18 +559,14 @@ impl AudioSession {
                 let word = unsafe { CStr::from_ptr(word) }.to_string_lossy();
                 spans.push(serde_json::json!({
                     "text": word.trim(),
-                    "start": seconds(start, rate),
-                    "end": seconds(end, rate),
+                    "start": seconds(start, audio.rate),
+                    "end": seconds(end, audio.rate),
                     "speaker": null,
                 }));
             }
         }
         let transcript = serde_json::json!({"text": text, "language": language, "spans": spans});
-        Ok(vec![
-            OutputWriter::new()
-                .map_err(|e| Error::internal(e.to_string()))?
-                .transcript(&transcript)?,
-        ])
+        Ok(vec![OutputWriter::new()?.transcript(&transcript)?])
     }
 }
 
@@ -611,21 +576,11 @@ pub fn transcribe(
     files: &[String],
     active: &mut dyn FnMut() -> bool,
 ) -> Result<Vec<String>, Error> {
-    let package = crate::temp::Dir::new().map_err(|e| Error::internal(e.to_string()))?;
+    let package = crate::temp::Dir::new()?;
     let mut asr = AudioSession::open("qwen3_asr", model, package, backend, &[])?;
     let mut transcripts = Vec::with_capacity(files.len());
     for file in files {
-        let (channels, rate, samples) = crate::codec::read_wav(Path::new(file))?;
-        let req = Request::new()?;
-        check(unsafe {
-            audiocpp_request_set_audio(
-                req.0,
-                samples.as_ptr(),
-                samples.len() / usize::from(channels),
-                rate as i32,
-                channels.into(),
-            )
-        })?;
+        let req = Request::with_audio(&Audio::read(file)?)?;
         if !active() {
             return Err(Error::cancelled());
         }
@@ -653,6 +608,20 @@ impl Request {
         Ok(Self(request))
     }
 
+    fn with_audio(audio: &Audio) -> Result<Self, Error> {
+        let request = Self::new()?;
+        check(unsafe {
+            audiocpp_request_set_audio(
+                request.0,
+                audio.samples.as_ptr(),
+                audio.frames(),
+                audio.rate as i32,
+                audio.channels.into(),
+            )
+        })?;
+        Ok(request)
+    }
+
     fn option(&self, key: &str, value: &str) -> Result<(), Error> {
         let key = string(key)?;
         let value = string(value)?;
@@ -660,57 +629,38 @@ impl Request {
     }
 }
 
-impl Session for AudioSession {
-    fn run(
-        &mut self,
-        body: &Value,
-        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
-    ) -> Result<Vec<Artifact>, Error> {
-        if body["operation"] == "audio.transcribe" {
-            return self.transcribe(body, notify);
-        }
-        if body["operation"] == "audio.separate" {
-            return self.separate(body, notify);
-        }
-        if body["operation"] == "audio.enhance" {
-            return self.enhance(body, notify);
-        }
-        if body["operation"] == "audio.beats" {
-            return self.beats(body, notify);
-        }
-        let req = Request::new()?;
+impl Request {
+    /// What `body` asks to generate.
+    fn generation(body: &Value, conditioning: &mut Conditioning) -> Result<Self, Error> {
+        let req = Self::new()?;
+        let family = body.text("family")?;
         let inputs = &body["inputs"];
-        let voxcpm2 = body["family"] == "voxcpm2";
-        let fish_drama3 = body["family"] == "fish_drama3";
-        let zonos3 = body["family"] == "zonos3";
-        let prompt = inputs["prompt"].as_str().unwrap_or("");
-        let normalized;
-        let prompt = if zonos3 {
-            normalized = zonos3_text(prompt, inputs["language"].as_str().unwrap());
-            &normalized
-        } else {
-            prompt
-        };
-        let text = match inputs["instruct"].as_str().filter(|s| !s.trim().is_empty()) {
-            Some(instruct) if voxcpm2 => string(&format!("({instruct}){prompt}"))?,
-            _ => string(prompt)?,
-        };
-        let steps = if body["family"] == "moss_soundeffect" {
-            "num_steps"
-        } else {
-            "num_inference_steps"
-        };
-        let shift = if body["family"] == "moss_soundeffect" {
-            "sigma_shift"
-        } else {
-            "shift"
-        };
+        let text = generated_text(family, inputs)?;
         check(unsafe { audiocpp_request_set_text(req.0, text.as_ptr(), ptr::null()) })?;
-        if zonos3 {
-            req.option("text_normalization", "false")?;
+        req.generation_options(family, inputs)?;
+        req.conditioning(family, inputs, conditioning)?;
+        if let Some(frames) = inputs["maxFrames"].as_u64() {
+            let cap = if frames == 0 {
+                150 + 4 * text.as_bytes().len() as u64
+            } else {
+                frames
+            };
+            req.option("max_tokens", &cap.to_string())?;
         }
-        if voxcpm2 && inputs["references"][0]["text"].is_string() {
-            req.option("ultimate_clone", "true")?;
+        Ok(req)
+    }
+
+    fn generation_options(&self, family: &str, inputs: &Value) -> Result<(), Error> {
+        let (steps, shift) = if family == "moss_soundeffect" {
+            ("num_steps", "sigma_shift")
+        } else {
+            ("num_inference_steps", "shift")
+        };
+        if family == "zonos3" {
+            self.option("text_normalization", "false")?;
+        }
+        if family == "voxcpm2" && inputs["references"][0]["text"].is_string() {
+            self.option("ultimate_clone", "true")?;
         }
         for (key, value) in [
             ("reference_text", &inputs["references"][0]["text"]),
@@ -779,114 +729,145 @@ impl Session for AudioSession {
             ),
         ] {
             if value.is_null()
-                || (body["family"] == "yue2" && matches!(key, "bpm" | "duration_sec"))
-                || (voxcpm2 && key == "instruct")
-                || (fish_drama3 && key == "reference_text")
+                || (family == "yue2" && matches!(key, "bpm" | "duration_sec"))
+                || (family == "voxcpm2" && key == "instruct")
+                || (family == "fish_drama3" && key == "reference_text")
             {
                 continue;
             }
             if let Some(s) = value.as_str() {
-                req.option(key, s)?;
+                self.option(key, s)?;
             } else {
-                req.option(key, &value.to_string())?;
+                self.option(key, &value.to_string())?;
             }
         }
-        let mut conditioning = None;
-        let mut written = 0;
-        let mut float_wav = |file: &Value| -> Result<String, Error> {
-            let (channels, rate, samples) =
-                crate::codec::read_wav(Path::new(file.as_str().unwrap_or("")))?;
-            let dir = match &mut conditioning {
-                Some(dir) => dir,
-                None => conditioning
-                    .insert(crate::temp::Dir::new().map_err(|e| Error::internal(e.to_string()))?),
-            };
-            let path = dir.path().join(format!("{written}.wav"));
-            written += 1;
-            let spec = hound::WavSpec {
-                channels,
-                sample_rate: rate,
-                bits_per_sample: 32,
-                sample_format: hound::SampleFormat::Float,
-            };
-            let error = |e: hound::Error| Error::internal(e.to_string());
-            let mut writer = hound::WavWriter::create(&path, spec).map_err(error)?;
-            for sample in samples {
-                writer.write_sample(sample).map_err(error)?;
-            }
-            writer.finalize().map_err(error)?;
-            path.to_str()
-                .map(str::to_owned)
-                .ok_or_else(|| Error::internal("invalid conditioning path"))
-        };
-        let mut conditioning_option =
-            |key: &str, items: &Value, text: &dyn Fn(usize, &Value) -> String| {
-                let Some(items) = items.as_array().filter(|items| !items.is_empty()) else {
-                    return Ok(());
-                };
-                let items = items
-                    .iter()
-                    .enumerate()
-                    .map(|(i, item)| {
-                        Ok(serde_json::json!({
-                            "text": text(i, item),
-                            "audio_path": float_wav(&item["audio"])?,
-                        }))
-                    })
-                    .collect::<Result<Vec<_>, Error>>()?;
-                req.option(key, &Value::Array(items).to_string())
-            };
+        Ok(())
+    }
+
+    /// The voices to clone and the takes to continue.
+    fn conditioning(
+        &self,
+        family: &str,
+        inputs: &Value,
+        conditioning: &mut Conditioning,
+    ) -> Result<(), Error> {
+        let fish_drama3 = family == "fish_drama3";
         if fish_drama3 {
-            conditioning_option("references", &inputs["references"], &|i, reference| {
-                format!(
-                    "<|speaker:{i}|> {}",
-                    reference["text"].as_str().unwrap_or("")
-                )
-            })?;
+            self.items(
+                "references",
+                &inputs["references"],
+                conditioning,
+                |i, text| format!("<|speaker:{i}|> {text}"),
+            )?;
         }
-        conditioning_option("previous_takes", &inputs["previousTakes"], &|_, take| {
-            take["text"].as_str().unwrap_or("").to_owned()
-        })?;
+        self.items(
+            "previous_takes",
+            &inputs["previousTakes"],
+            conditioning,
+            |_, text| text.to_owned(),
+        )?;
         if let Some(file) = inputs["references"][0]["audio"].as_str()
             && !fish_drama3
         {
-            let (ch, rate, samples) = crate::codec::read_wav(Path::new(file))?;
+            let audio = Audio::read(file)?;
             check(unsafe {
                 audiocpp_request_set_voice_audio(
-                    req.0,
-                    samples.as_ptr(),
-                    samples.len() / usize::from(ch),
-                    rate as i32,
-                    ch.into(),
+                    self.0,
+                    audio.samples.as_ptr(),
+                    audio.frames(),
+                    audio.rate as i32,
+                    audio.channels.into(),
                 )
             })?;
         }
-        if let Some(frames) = inputs["maxFrames"].as_u64() {
-            let cap = if frames == 0 {
-                150 + 4 * text.as_bytes().len() as u64
-            } else {
-                frames
-            };
-            req.option("max_tokens", &cap.to_string())?;
+        Ok(())
+    }
+
+    /// The `items` that pair a text with an audio, as the engine reads them.
+    fn items(
+        &self,
+        key: &str,
+        items: &Value,
+        conditioning: &mut Conditioning,
+        text: impl Fn(usize, &str) -> String,
+    ) -> Result<(), Error> {
+        let Some(items) = items.as_array().filter(|items| !items.is_empty()) else {
+            return Ok(());
+        };
+        let items = items
+            .iter()
+            .enumerate()
+            .map(|(i, item)| {
+                Ok(serde_json::json!({
+                    "text": text(i, item["text"].as_str().unwrap_or("")),
+                    "audio_path": conditioning.write(&Audio::read(item.text("audio")?)?)?,
+                }))
+            })
+            .collect::<Result<Vec<_>, Error>>()?;
+        self.option(key, &Value::Array(items).to_string())
+    }
+}
+
+fn generated_text(family: &str, inputs: &Value) -> Result<CString, Error> {
+    let prompt = inputs["prompt"].as_str().unwrap_or("");
+    if family == "zonos3" {
+        return string(&zonos3_text(prompt, inputs.text("language")?));
+    }
+    let instruct = inputs["instruct"].as_str();
+    match instruct.filter(|instruct| !instruct.trim().is_empty()) {
+        Some(instruct) if family == "voxcpm2" => string(&format!("({instruct}){prompt}")),
+        _ => string(prompt),
+    }
+}
+
+/// The Float32 WAVs a request names by their paths, kept until it has run.
+#[derive(Default)]
+struct Conditioning {
+    dir: Option<crate::temp::Dir>,
+    written: usize,
+}
+impl Conditioning {
+    fn write(&mut self, audio: &Audio) -> Result<String, Error> {
+        let dir = match &mut self.dir {
+            Some(dir) => dir,
+            None => self.dir.insert(crate::temp::Dir::new()?),
+        };
+        let path = dir.path().join(format!("{}.wav", self.written));
+        self.written += 1;
+        let spec = hound::WavSpec {
+            channels: audio.channels,
+            sample_rate: audio.rate,
+            bits_per_sample: 32,
+            sample_format: hound::SampleFormat::Float,
+        };
+        let mut writer = hound::WavWriter::create(&path, spec)?;
+        for sample in &audio.samples {
+            writer.write_sample(*sample)?;
         }
+        writer.finalize()?;
+        path.to_str()
+            .map(str::to_owned)
+            .ok_or_else(|| Error::internal("invalid conditioning path"))
+    }
+}
+
+impl AudioSession {
+    fn generate(
+        &mut self,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        let inputs = &body["inputs"];
+        let mut conditioning = Conditioning::default();
+        let req = Request::generation(body, &mut conditioning)?;
         let yue2 = body["family"] == "yue2";
-        let mut step = (0, if yue2 { 2 } else { 1 });
-        if !notify("sample", step.0, step.1) {
+        let passes = if yue2 { 2 } else { 1 };
+        if !notify("sample", 0, passes) {
             return Err(Error::cancelled());
         }
         if yue2 {
-            req.option("style", inputs["prompt"].as_str().unwrap_or(""))?;
-            req.option("cot", inputs["mode"].as_str().unwrap())?;
-            req.option("stop_after", "abc")?;
-            let plan = self.run(&req)?;
-            let score = plan.score()?;
-            let bpm = inputs["bpm"]
-                .as_i64()
-                .ok_or_else(|| Error::internal("missing tempo"))?;
-            req.option("abc", &score_with_tempo(&score, bpm))?;
-            req.option("stop_after", "audio")?;
-            step.0 = 1;
-            if !notify("sample", step.0, step.1) {
+            self.compose(&req, inputs)?;
+            if !notify("sample", 1, passes) {
                 return Err(Error::cancelled());
             }
         }
@@ -899,36 +880,45 @@ impl Session for AudioSession {
             )
             .at("inputs.maxFrames"));
         }
-        let (mut samples, mut frames, mut rate, mut channels) = (ptr::null(), 0, 0, 0);
-        check(unsafe {
-            audiocpp_result_audio(
-                result.0,
-                &mut samples,
-                &mut frames,
-                &mut rate,
-                &mut channels,
-            )
-        })?;
-        let (ch, rate, mut samples) = audio_parts(samples, frames, rate, channels)?;
+        let (channels, rate, mut samples) = result.audio()?;
         if let Some(seconds) = inputs["maxDuration"].as_f64() {
-            let limit = ((seconds * rate as f64).round() as usize).saturating_mul(ch as usize);
+            let limit =
+                ((seconds * rate as f64).round() as usize).saturating_mul(channels as usize);
             samples = &samples[..samples.len().min(limit)];
         }
         let trimmed;
         if inputs["shortenLongPauses"] == true {
-            trimmed = shorten_pauses(samples, rate as usize, usize::from(ch));
+            trimmed = shorten_pauses(samples, rate as usize, usize::from(channels));
             samples = &trimmed;
         }
-        Ok(vec![
-            pcm_wav(
-                &mut OutputWriter::new().map_err(|e| Error::internal(e.to_string()))?,
-                "audio",
-                ch,
-                rate,
-                samples,
-            )
-            .map_err(|e| Error::internal(e.to_string()))?,
-        ])
+        let mut out = OutputWriter::new()?;
+        Ok(vec![pcm_wav(&mut out, "audio", channels, rate, samples)?])
+    }
+
+    /// Writes the score that the next run of `req` performs, at the tempo asked for.
+    fn compose(&mut self, req: &Request, inputs: &Value) -> Result<(), Error> {
+        req.option("style", inputs.text("prompt")?)?;
+        req.option("cot", inputs.text("mode")?)?;
+        req.option("stop_after", "abc")?;
+        let score = self.run(req)?.score()?;
+        req.option("abc", &score_with_tempo(&score, inputs.integer("bpm")?))?;
+        req.option("stop_after", "audio")
+    }
+}
+
+impl Session for AudioSession {
+    fn run(
+        &mut self,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        match body["operation"].as_str() {
+            Some("audio.transcribe") => self.transcribe(body, notify),
+            Some("audio.separate") => self.separate(body, notify),
+            Some("audio.enhance") => self.enhance(body, notify),
+            Some("audio.beats") => self.beats(body, notify),
+            _ => self.generate(body, notify),
+        }
     }
 }
 
@@ -963,11 +953,7 @@ fn diarized(result: &Output, rate: u32) -> Result<Vec<Artifact>, Error> {
     }
     let transcript =
         serde_json::json!({"text": lines.join("\n"), "language": null, "spans": spans});
-    Ok(vec![
-        OutputWriter::new()
-            .map_err(|e| Error::internal(e.to_string()))?
-            .transcript(&transcript)?,
-    ])
+    Ok(vec![OutputWriter::new()?.transcript(&transcript)?])
 }
 
 fn audio_parts<'a>(
@@ -1028,6 +1014,14 @@ impl Output {
         }
         serde_json::from_slice(unsafe { CStr::from_ptr(data) }.to_bytes())
             .map_err(|e| Error::internal(e.to_string()))
+    }
+
+    fn audio(&self) -> Result<(u16, u32, &[f32]), Error> {
+        let (mut samples, mut frames, mut rate, mut channels) = (ptr::null(), 0, 0, 0);
+        check(unsafe {
+            audiocpp_result_audio(self.0, &mut samples, &mut frames, &mut rate, &mut channels)
+        })?;
+        audio_parts(samples, frames, rate, channels)
     }
 
     fn score(&self) -> Result<String, Error> {
