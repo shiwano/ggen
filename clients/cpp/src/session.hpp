@@ -94,17 +94,15 @@ class Session : public std::enable_shared_from_this<Session> {
   bool on_reader_thread() const;
 
   const std::string& backend() const { return backend_; }
-  std::int64_t pid() const { return child_->pid(); }
+  std::int64_t pid() const { return daemon_.child().pid(); }
   Output to_output(const json& output) const;
 
  private:
-  Session(std::filesystem::path binary, std::unique_ptr<Child> child);
+  Session(const std::filesystem::path& binary, const std::vector<std::string>& args, const Env& env);
   void begin();
   void send(std::optional<std::string> line);
-  std::string stderr_tail();
   void check_open();
   void read_events();
-  void read_stderr();
   void write_lines();
   void handle(const std::string& line);
   void dispatch(const json& message);
@@ -113,8 +111,7 @@ class Session : public std::enable_shared_from_this<Session> {
   void exited();
   void settle(const std::string& id);
 
-  std::filesystem::path binary_;
-  std::unique_ptr<Child> child_;
+  Daemon daemon_;
   std::shared_ptr<Moves> moves_;
   std::string backend_;
 
@@ -125,7 +122,6 @@ class Session : public std::enable_shared_from_this<Session> {
   bool closing_ = false;
   bool closed_ = false;
   std::exception_ptr exit_error_;
-  std::string stderr_;
 
   bool ready_ = false;
   std::function<void(const Provision&)> on_provision_;
@@ -144,7 +140,6 @@ class Session : public std::enable_shared_from_this<Session> {
 
   std::thread reader_;
   std::thread writer_;
-  std::thread errors_;
   std::thread::id reader_id_;
 };
 

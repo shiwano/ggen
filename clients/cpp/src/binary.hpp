@@ -10,6 +10,7 @@
 
 #include "ggen/ggen.hpp"
 #include "http.hpp"
+#include "process.hpp"
 
 namespace ggen::detail {
 
@@ -62,6 +63,13 @@ struct BundleRunner {
 };
 
 void bundle(BundleOptions options, const BundleRunner& runner);
+
+// `binary` and `args` as errors name them.
+std::string command_line(const std::filesystem::path& binary, const std::vector<std::string>& args);
+// Runs `binary`, named `command` in errors, to its exit. Throws `PROCESS_EXITED` when it does not start and
+// `Stopped` on a stop request.
+Captured run_command(const std::string& command, const std::filesystem::path& binary,
+                     const std::vector<std::string>& args, std::stop_token stop, const Env& env = {});
 
 std::vector<Device> probe_devices(const std::filesystem::path& probe, std::stop_token stop = {});
 

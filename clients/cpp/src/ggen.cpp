@@ -220,23 +220,19 @@ std::vector<Instance> instances_command(const O& options, std::vector<std::strin
   detail::Env env;
   if (options.runpod_api_key) env.emplace_back("RUNPOD_API_KEY", *options.runpod_api_key);
   args.insert(args.begin(), "instances");
-  auto command = detail::to_utf8(resolved.path);
-  for (const auto& a : args) command += " " + a;
-  if (options.stop_token.stop_requested()) throw GGenError("CANCELLED", command + " was stopped");
+  auto command = detail::command_line(resolved.path, args);
   detail::Captured captured;
   try {
-    captured = detail::capture(resolved.path, args, options.stop_token, env);
-  } catch (const std::system_error& e) {
-    throw GGenError("PROCESS_EXITED", command + ": " + e.what());
+    captured = detail::run_command(command, resolved.path, args, options.stop_token, env);
+  } catch (const detail::Stopped&) {
+    throw GGenError("CANCELLED", command + " was stopped");
   }
-  if (options.stop_token.stop_requested()) throw GGenError("CANCELLED", command + " was stopped");
   auto printed = json::parse(captured.out, nullptr, false);
   if (!captured.status.success()) {
-    auto tail = captured.err.size() > 8192 ? captured.err.substr(captured.err.size() - 8192) : captured.err;
     if (printed.is_object() && printed.contains("error") && printed["error"].is_object()) {
-      throw detail::error_of(printed["error"], {}, tail);
+      throw detail::error_of(printed["error"], {}, detail::stderr_end(captured.err));
     }
-    throw GGenError("PROCESS_EXITED", command + " exited" + captured.status.describe(), std::nullopt, {}, tail);
+    throw detail::exit_error(command, captured.status, captured.err);
   }
   if (!printed.is_array())
     throw GGenError("PROCESS_EXITED", command + " printed no instances", std::nullopt, {}, captured.err);

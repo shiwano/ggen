@@ -149,11 +149,11 @@ void JobState::reject(std::exception_ptr thrown) {
   settled.notify_all();
 }
 
-Session::Session(fs::path binary, std::unique_ptr<Child> child)
-    : binary_(std::move(binary)), child_(std::move(child)), moves_(std::make_shared<Moves>()) {}
+Session::Session(const fs::path& binary, const std::vector<std::string>& args, const Env& env)
+    : daemon_(binary, "session", args, env), moves_(std::make_shared<Moves>()) {}
 
 Session::~Session() {
-  for (auto* thread : {&reader_, &writer_, &errors_}) {
+  for (auto* thread : {&reader_, &writer_}) {
     if (thread->joinable()) thread->detach();
   }
 }
@@ -161,15 +161,7 @@ Session::~Session() {
 std::shared_ptr<Session> Session::start(const fs::path& binary, const std::vector<std::string>& args, const Env& env,
                                         std::stop_token stop, bool provisions,
                                         std::function<void(const Provision&)> on_provision) {
-  std::vector<std::string> arguments{"session"};
-  arguments.insert(arguments.end(), args.begin(), args.end());
-  std::unique_ptr<Child> child;
-  try {
-    child = Child::spawn(binary, arguments, env, true);
-  } catch (const std::system_error& e) {
-    throw GGenError("PROCESS_EXITED", to_utf8(binary) + ": " + e.what());
-  }
-  std::shared_ptr<Session> session(new Session(binary, std::move(child)));
+  std::shared_ptr<Session> session(new Session(binary, args, env));
   session->on_provision_ = std::move(on_provision);
   session->begin();
   auto started = session->started_.get_future();
@@ -177,7 +169,7 @@ std::shared_ptr<Session> Session::start(const fs::path& binary, const std::vecto
     if (provisions) {
       session->send(std::nullopt);
     } else {
-      session->child_->kill();
+      session->daemon_.child().kill();
     }
   };
   {
@@ -197,7 +189,6 @@ std::shared_ptr<Session> Session::start(const fs::path& binary, const std::vecto
 
 void Session::begin() {
   auto self = shared_from_this();
-  errors_ = std::thread([self] { self->read_stderr(); });
   writer_ = std::thread([self] { self->write_lines(); });
   reader_ = std::thread([self] { self->read_events(); });
   reader_id_ = reader_.get_id();
@@ -209,11 +200,6 @@ void Session::check_waiting() const {
   if (on_reader_thread()) {
     throw std::logic_error("a progress or log callback cannot wait for a job or the session");
   }
-}
-
-std::string Session::stderr_tail() {
-  std::lock_guard guard(lock_);
-  return stderr_;
 }
 
 void Session::check_open() {
@@ -313,10 +299,10 @@ void Session::close() {
     closing_ = true;
   }
   send(std::nullopt);
-  for (auto* thread : {&reader_, &writer_, &errors_}) {
+  for (auto* thread : {&reader_, &writer_}) {
     if (thread->joinable()) thread->join();
   }
-  child_->close_output();
+  daemon_.child().close_output();
   std::lock_guard guard(lock_);
   closed_ = true;
 }
@@ -337,15 +323,6 @@ bool Session::closed() {
 bool Session::has_exited() {
   std::lock_guard guard(lock_);
   return exit_error_ != nullptr;
-}
-
-void Session::read_stderr() {
-  char buffer[4096];
-  while (auto n = child_->read_stderr(buffer, sizeof buffer)) {
-    std::lock_guard guard(lock_);
-    stderr_.append(buffer, n);
-    if (stderr_.size() > STDERR_TAIL) stderr_.erase(0, stderr_.size() - STDERR_TAIL);
-  }
 }
 
 void Session::write_lines() {
@@ -369,15 +346,15 @@ void Session::write_lines() {
       line = json{{"type", "cancel"}, {"id", id}}.dump() + "\n";
     }
     if (!line) break;
-    if (!broken && !child_->write_stdin(*line)) broken = true;
+    if (!broken && !daemon_.child().write_stdin(*line)) broken = true;
   }
-  child_->close_stdin();
+  daemon_.child().close_stdin();
 }
 
 void Session::read_events() {
   std::string pending;
   std::string buffer(1 << 16, '\0');
-  while (auto n = child_->read_stdout(buffer.data(), buffer.size())) {
+  while (auto n = daemon_.child().read_stdout(buffer.data(), buffer.size())) {
     pending.append(buffer.data(), n);
     std::size_t start = 0;
     for (auto end = pending.find('\n'); end != std::string::npos; end = pending.find('\n', start)) {
@@ -458,15 +435,12 @@ void Session::dispatch(const json& message) {
     started_.set_value();
   } else if (type == "error") {
     started_set_ = true;
-    started_.set_exception(failure_of(message.value("error", json()), {}, stderr_tail()));
+    started_.set_exception(failure_of(message.value("error", json()), {}, daemon_.stderr_tail()));
   }
 }
 
 void Session::exited() {
-  auto status = child_->wait();
-  if (errors_.joinable()) errors_.join();
-  auto error = std::make_exception_ptr(
-      GGenError("PROCESS_EXITED", to_utf8(binary_) + " exited" + status.describe(), std::nullopt, {}, stderr_tail()));
+  auto error = std::make_exception_ptr(daemon_.exit_error(daemon_.wait()));
   std::unordered_map<std::string, std::shared_ptr<JobState>> jobs;
   std::unordered_map<std::string, std::shared_ptr<std::promise<json>>> queries;
   bool closing = false;

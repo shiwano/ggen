@@ -42,8 +42,8 @@ void GGenServer::close() { server_->close(); }
 
 namespace ggen::detail {
 
-Server::Server(fs::path binary, std::string backend, std::unique_ptr<Child> child)
-    : binary_(std::move(binary)), backend_(std::move(backend)), child_(std::move(child)) {}
+Server::Server(const fs::path& binary, std::string backend, const std::vector<std::string>& args, const Env& env)
+    : daemon_(binary, "serve", args, env), backend_(std::move(backend)) {}
 
 Server::~Server() {
   try {
@@ -54,24 +54,17 @@ Server::~Server() {
 
 std::shared_ptr<Server> Server::start(const fs::path& binary, std::string backend, const std::vector<std::string>& args,
                                       const Env& env, std::stop_token stop) {
-  std::vector<std::string> arguments{"serve"};
-  arguments.insert(arguments.end(), args.begin(), args.end());
+  auto arguments = args;
   arguments.push_back("--exit-on-stdin-eof");
-  std::unique_ptr<Child> child;
-  try {
-    child = Child::spawn(binary, arguments, env, true);
-  } catch (const std::system_error& e) {
-    throw GGenError("PROCESS_EXITED", to_utf8(binary) + ": " + e.what());
-  }
-  std::shared_ptr<Server> server(new Server(binary, std::move(backend), std::move(child)));
-  server->errors_ = std::thread([s = server.get()] { s->read_stderr(); });
+  std::shared_ptr<Server> server(new Server(binary, std::move(backend), arguments, env));
+  auto& child = server->daemon_.child();
   std::string line;
   bool ended_line = false;
   {
-    std::stop_callback on_stop(stop, [&] { server->child_->kill(); });
+    std::stop_callback on_stop(stop, [&] { child.kill(); });
     char buffer[4096];
     while (!ended_line) {
-      auto n = server->child_->read_stdout(buffer, sizeof buffer);
+      auto n = child.read_stdout(buffer, sizeof buffer);
       if (n == 0) break;
       std::string_view chunk(buffer, n);
       auto end = chunk.find('\n');
@@ -81,19 +74,15 @@ std::shared_ptr<Server> Server::start(const fs::path& binary, std::string backen
   }
   server->output_ = std::thread([s = server.get()] { s->drain_stdout(); });
   if (stop.stop_requested()) {
-    server->child_->kill();
+    child.kill();
     server->end();
     throw GGenError("CANCELLED", "the start was stopped");
   }
-  if (!ended_line) {
-    auto status = server->end();
-    throw GGenError("PROCESS_EXITED", to_utf8(binary) + " exited" + status.describe(), std::nullopt, {},
-                    server->stderr_tail());
-  }
+  if (!ended_line) throw server->daemon_.exit_error(server->end());
   auto event = json::parse(line, nullptr, false);
   if (!event.is_object() || event.value("event", json()) != "listening" || !event.contains("host") ||
       !event["host"].is_string() || !event.contains("port") || !event["port"].is_number_integer()) {
-    server->child_->kill();
+    child.kill();
     server->end();
     throw GGenError("PROCESS_EXITED", to_utf8(binary) + ": unexpected output: " + line);
   }
@@ -106,11 +95,9 @@ std::shared_ptr<Server> Server::start(const fs::path& binary, std::string backen
 ExitStatus Server::end() {
   std::lock_guard guard(ending_);
   if (!ended_) {
-    for (auto* thread : {&output_, &errors_}) {
-      if (thread->joinable()) thread->join();
-    }
-    status_ = child_->wait();
-    child_->close_output();
+    if (output_.joinable()) output_.join();
+    status_ = daemon_.wait();
+    daemon_.child().close_output();
     ended_ = true;
   }
   return status_;
@@ -119,33 +106,19 @@ ExitStatus Server::end() {
 void Server::wait() {
   auto status = end();
   if (closing_ || status.success()) return;
-  throw GGenError("PROCESS_EXITED", to_utf8(binary_) + " exited" + status.describe(), std::nullopt, {}, stderr_tail());
+  throw daemon_.exit_error(status);
 }
 
 void Server::close() {
   closing_ = true;
-  child_->close_stdin();
+  daemon_.child().close_stdin();
   end();
 }
 
 void Server::drain_stdout() {
   char buffer[4096];
-  while (child_->read_stdout(buffer, sizeof buffer) > 0) {
+  while (daemon_.child().read_stdout(buffer, sizeof buffer) > 0) {
   }
-}
-
-void Server::read_stderr() {
-  char buffer[4096];
-  while (auto n = child_->read_stderr(buffer, sizeof buffer)) {
-    std::lock_guard guard(lock_);
-    stderr_.append(buffer, n);
-    if (stderr_.size() > STDERR_TAIL) stderr_.erase(0, stderr_.size() - STDERR_TAIL);
-  }
-}
-
-std::string Server::stderr_tail() {
-  std::lock_guard guard(lock_);
-  return stderr_;
 }
 
 std::string url_host(const std::string& host) {

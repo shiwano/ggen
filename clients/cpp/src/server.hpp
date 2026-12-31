@@ -29,33 +29,27 @@ class Server {
   const std::string& host() const { return host_; }
   int port() const { return port_; }
   const std::string& url() const { return url_; }
-  std::int64_t pid() const { return child_->pid(); }
+  std::int64_t pid() const { return daemon_.child().pid(); }
 
  private:
-  Server(std::filesystem::path binary, std::string backend, std::unique_ptr<Child> child);
+  Server(const std::filesystem::path& binary, std::string backend, const std::vector<std::string>& args,
+         const Env& env);
   // Waits for the process to exit and for its output to end.
   ExitStatus end();
   void drain_stdout();
-  void read_stderr();
-  std::string stderr_tail();
 
-  std::filesystem::path binary_;
+  Daemon daemon_;
   std::string backend_;
-  std::unique_ptr<Child> child_;
   std::string host_;
   int port_ = 0;
   std::string url_;
   std::atomic<bool> closing_ = false;
-
-  std::mutex lock_;
-  std::string stderr_;
 
   std::mutex ending_;
   bool ended_ = false;
   ExitStatus status_;
 
   std::thread output_;
-  std::thread errors_;
 };
 
 // The host of a URL to `host`: the loopback address for every address, IPv6 in brackets.

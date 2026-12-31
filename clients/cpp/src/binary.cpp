@@ -173,20 +173,9 @@ json release_manifest(const fs::path& binary_dir, const std::string& release, co
 }
 
 std::string run(const fs::path& binary, const std::vector<std::string>& args, std::stop_token stop) {
-  if (stop.stop_requested()) throw Stopped();
-  auto command = to_utf8(binary);
-  for (const auto& a : args) command += " " + a;
-  Captured captured;
-  try {
-    captured = capture(binary, args, stop);
-  } catch (const std::system_error& e) {
-    throw GGenError("PROCESS_EXITED", command + ": " + e.what());
-  }
-  if (stop.stop_requested()) throw Stopped();
-  if (!captured.status.success()) {
-    auto tail = captured.err.size() > 8192 ? captured.err.substr(captured.err.size() - 8192) : captured.err;
-    throw GGenError("PROCESS_EXITED", command + " exited" + captured.status.describe(), std::nullopt, {}, tail);
-  }
+  auto command = command_line(binary, args);
+  auto captured = run_command(command, binary, args, stop);
+  if (!captured.status.success()) throw exit_error(command, captured.status, captured.err);
   return captured.out;
 }
 
@@ -766,6 +755,25 @@ std::optional<json> saved_manifest(const fs::path& binary_dir, const std::string
   return manifest;
 }
 
+std::string command_line(const fs::path& binary, const std::vector<std::string>& args) {
+  auto command = to_utf8(binary);
+  for (const auto& a : args) command += " " + a;
+  return command;
+}
+
+Captured run_command(const std::string& command, const fs::path& binary, const std::vector<std::string>& args,
+                     std::stop_token stop, const Env& env) {
+  if (stop.stop_requested()) throw Stopped();
+  Captured captured;
+  try {
+    captured = capture(binary, args, stop, env);
+  } catch (const std::system_error& e) {
+    throw GGenError("PROCESS_EXITED", command + ": " + e.what());
+  }
+  if (stop.stop_requested()) throw Stopped();
+  return captured;
+}
+
 std::vector<Device> probe_devices(const fs::path& probe, std::stop_token stop) {
   return parse_devices(run(probe, {}, stop));
 }
@@ -776,16 +784,10 @@ void place_binaries(const ResolveOptions& runner, const std::string& backend, co
   for (const auto& b : backends) args.insert(args.end(), {"--backend", b});
   args.insert(args.end(), {"--manifest", runner.releases + "/v" + server_version + "/" + MANIFEST});
   auto path = Resolver(runner).resolve(backend).path;
-  if (runner.stop.stop_requested()) throw Stopped();
-  Captured captured;
-  try {
-    captured = capture(path, args, runner.stop);
-  } catch (const std::system_error& e) {
-    throw GGenError("PROCESS_EXITED", to_utf8(path) + " bundle: " + e.what());
-  }
-  if (runner.stop.stop_requested()) throw Stopped();
+  auto command = to_utf8(path) + " bundle";
+  auto captured = run_command(command, path, args, runner.stop);
   if (captured.status.success()) return;
-  std::string last = to_utf8(path) + " bundle exited" + captured.status.describe();
+  std::string last = command + " exited" + captured.status.describe();
   std::istringstream lines(captured.err);
   for (std::string line; std::getline(lines, line);) {
     auto stripped = strip(line);

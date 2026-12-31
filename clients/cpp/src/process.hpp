@@ -4,12 +4,16 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <stop_token>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <utility>
 #include <vector>
+
+#include "ggen/ggen.hpp"
 
 namespace ggen::detail {
 
@@ -58,6 +62,38 @@ class Child {
  private:
   explicit Child(std::unique_ptr<Impl> impl);
   std::unique_ptr<Impl> impl_;
+};
+
+// The last `STDERR_TAIL` bytes of `text`.
+std::string stderr_end(std::string text);
+
+// `PROCESS_EXITED` of `command`, which ended with `status`, with the end of its stderr.
+GGenError exit_error(const std::string& command, const ExitStatus& status, std::string process_stderr);
+
+// A `ggen` process that lives until its stdin ends, and the end of its stderr.
+class Daemon {
+ public:
+  // Runs `binary command args...`. Throws `PROCESS_EXITED` when it does not start.
+  Daemon(std::filesystem::path binary, const std::string& command, const std::vector<std::string>& args,
+         const Env& env);
+  ~Daemon();
+
+  Child& child() const { return *child_; }
+  std::string stderr_tail() const;
+  // Waits for the exit and the end of stderr; called by one thread at a time.
+  ExitStatus wait();
+  GGenError exit_error(const ExitStatus& status) const;
+
+ private:
+  struct Tail {
+    std::mutex lock;
+    std::string text;
+  };
+
+  std::filesystem::path binary_;
+  std::shared_ptr<Child> child_;
+  std::shared_ptr<Tail> tail_;
+  std::thread errors_;
 };
 
 struct Captured {
