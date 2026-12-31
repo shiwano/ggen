@@ -64,7 +64,7 @@ class Client:
             request = {key: value for key, value in request.items() if key != "formats"}
         return self.json("PUT", "/jobs/" + job_id, request)
 
-    def wait(self, job, until=TERMINAL, timeline=None):
+    def wait(self, job, timeline=None):
         """Appends each state seen to `timeline` as (seconds, status, fraction)."""
         start = time.monotonic()
         while True:
@@ -72,7 +72,7 @@ class Client:
                 timeline.append(
                     (time.monotonic() - start, job["status"], job.get("fraction"))
                 )
-            if job["status"] in until or job["status"] in TERMINAL:
+            if job["status"] in TERMINAL:
                 return job
             job = self.json(
                 "GET", f"/jobs/{job['id']}?since={job['revision']}&waitMs=30000"
@@ -93,12 +93,6 @@ class Client:
         job = self.wait(self.submit(job_id, request))
         if job["status"] != "succeeded":
             raise RuntimeError(job, self.log(job_id)[-4000:])
-        return job
-
-    def start_running(self, job_id, request):
-        job = self.wait(self.submit(job_id, request), {"running"})
-        if job["status"] != "running":
-            raise RuntimeError(f"job became {job['status']} before running")
         return job
 
     def outputs(self, job):
@@ -149,7 +143,7 @@ def stop(proc):
 
 
 @contextlib.contextmanager
-def server(binary, backend, model_dirs, check=False):
+def server(binary, backend, model_dirs):
     proc = subprocess.Popen(
         [*command(binary, backend, model_dirs), "--exit-on-stdin-eof"],
         stdin=subprocess.PIPE,
@@ -162,8 +156,7 @@ def server(binary, backend, model_dirs, check=False):
         with contextlib.suppress(subprocess.TimeoutExpired):
             stop(proc)
         raise
-    if stop(proc) != 0 and check:
-        raise RuntimeError("server exited unsuccessfully")
+    stop(proc)
 
 
 def check_cuda(code):
