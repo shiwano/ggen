@@ -53,7 +53,7 @@ An operation is one `src/operations/<name>.json` in `SOURCES` of `src/operations
 
 ## Validation
 
-`validate` checks the schema's constraints. A rule across fields or particular to a family is a function in the family's entry of `FAMILIES` in `src/operations/rules.rs`: `inputs` checks the request, with a test in `tests/operations.rs`; `upscaled`, `image`, `video` and `written` check the size of its media, with a test in `src/operations/rules/tests.rs`. A component only some requests need, like `asr` for an untranscribed reference, is the entry's `prepares`, and `unused_component` drops it.
+`validate` checks the schema's constraints. A rule across fields or particular to a family is a function in the family's entry of `FAMILIES` in `src/operations/rules.rs`: `inputs` checks the request, with a test in `tests/operations/`; `upscaled`, `image`, `video` and `written` check the size of its media, with a test in `src/operations/rules/tests.rs`. A component only some requests need, like `asr` for an untranscribed reference, is the entry's `prepares`, and `unused_component` drops it.
 
 ## Engine
 
