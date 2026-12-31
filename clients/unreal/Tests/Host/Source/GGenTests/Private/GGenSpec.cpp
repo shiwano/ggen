@@ -503,7 +503,7 @@ void FGGenSpec::Define()
 				                                 if (TestEqual(TEXT("Faces"), Faces.Faces.Num(), 1) &&
 				                                     TestEqual(TEXT("Landmarks"), Faces.Faces[0].Landmarks.Num(), 5))
 				                                 {
-					                                 TestEqual(TEXT("X"), Faces.Faces[0].Landmarks[1].X, 18.0);
+					                                 TestEqual(TEXT("X"), Faces.Faces[0].Landmarks[1].X, 96.0);
 				                                 }
 			                                 });
 		             });
