@@ -258,13 +258,6 @@ fn read_frame(file: &Artifact) -> Result<(u32, u32, Vec<u8>), Error> {
     Ok(super::decode_png(Cursor::new(bytes))?)
 }
 
-fn frame_size(file: &Artifact) -> Result<(u32, u32), Error> {
-    let mut header = [0; 24];
-    file.reader()?.read_exact(&mut header)?;
-    let edge = |at: usize| u32::from_be_bytes(header[at..at + 4].try_into().unwrap());
-    Ok((edge(16), edge(20)))
-}
-
 fn encode_video(
     frames: &[Artifact],
     fps: f64,
@@ -374,7 +367,7 @@ pub fn encode(
     let (width, height) = frames
         .first()
         .ok_or_else(|| Error::internal("video output without frames"))
-        .and_then(frame_size)?;
+        .and_then(crate::output::png_size)?;
     let mut meta =
         json!({"count": frames.len(), "width": width, "height": height, "fps": fps_value});
     let mut audio_packets = VecDeque::new();
@@ -390,14 +383,8 @@ pub fn encode(
         let audio_ms =
             (samples.len() / usize::from(channels)) as f64 * 1000. / f64::from(sample_rate);
         duration_ms = duration_ms.max(audio_ms);
-        let decoded = vorbis::decode(
-            &encoded.headers,
-            encoded.packets.iter().map(|p| p.data.as_slice()),
-            None,
-            usize::MAX,
-        )?;
-        let padding = (decoded.samples.len() / usize::from(channels))
-            .saturating_sub(samples.len() / usize::from(channels));
+        let frames = samples.len() / usize::from(channels);
+        let padding = encoded.decoded_frames.saturating_sub(frames);
         let last = encoded.packets.len().saturating_sub(1);
         let mut start = 0;
         for (i, packet) in encoded.packets.into_iter().enumerate() {

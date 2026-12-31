@@ -183,6 +183,12 @@ impl From<io::Error> for Error {
     }
 }
 
+impl From<hound::Error> for Error {
+    fn from(error: hound::Error) -> Self {
+        Self::internal(error.to_string())
+    }
+}
+
 #[test]
 fn field_is_reported_only_when_set() {
     assert_eq!(

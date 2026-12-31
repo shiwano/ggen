@@ -18,6 +18,8 @@ pub struct Packet {
 pub struct Encoded {
     pub headers: [Vec<u8>; 3],
     pub packets: Vec<Packet>,
+    /// The frames `packets` decode to, which end after the encoded ones.
+    pub decoded_frames: usize,
 }
 
 unsafe fn bytes(packet: &ogg_packet) -> Vec<u8> {
@@ -63,12 +65,14 @@ pub fn encode(channels: u16, sample_rate: u32, samples: &[f32]) -> Result<Encode
         vorbis_analysis_headerout(&mut dsp, &mut comment, id, comments, code);
         let headers = header.map(|packet| bytes(&packet));
         let mut packets = Vec::new();
+        let mut block_sizes = Vec::new();
         let mut drain = |dsp: &mut vorbis_dsp_state, block: &mut vorbis_block| {
             let mut packet = MaybeUninit::<ogg_packet>::zeroed().assume_init();
             while vorbis_analysis_blockout(dsp, block) == 1 {
                 vorbis_analysis(block, std::ptr::null_mut());
                 vorbis_bitrate_addblock(block);
                 while vorbis_bitrate_flushpacket(dsp, &mut packet) == 1 {
+                    block_sizes.push(vorbis_packet_blocksize(&mut info, &mut packet) as usize);
                     packets.push(Packet {
                         data: bytes(&packet),
                         granule: packet.granulepos,
@@ -94,7 +98,14 @@ pub fn encode(channels: u16, sample_rate: u32, samples: &[f32]) -> Result<Encode
         vorbis_dsp_clear(&mut dsp);
         vorbis_comment_clear(&mut comment);
         vorbis_info_clear(&mut info);
-        Ok(Encoded { headers, packets })
+        Ok(Encoded {
+            headers,
+            packets,
+            decoded_frames: block_sizes
+                .windows(2)
+                .map(|sizes| (sizes[0] + sizes[1]) / 4)
+                .sum(),
+        })
     }
 }
 
@@ -273,6 +284,29 @@ fn encoding_is_deterministic_and_decodable() {
         .map(|(a, b)| (a - b).abs())
         .sum();
     assert!(error / (samples.len() as f32) < 0.05, "{error}");
+}
+
+#[test]
+fn decoded_frames_are_those_a_decoder_gives() {
+    for (channels, rate, frames) in [(1, 8000, 1), (1, 24000, 700), (2, 44100, 30000)] {
+        let samples: Vec<f32> = (0..frames * usize::from(channels))
+            .map(|i| {
+                if i % 9000 < 40 {
+                    0.9
+                } else {
+                    (i as f32 * 0.05).sin() * 0.1
+                }
+            })
+            .collect();
+        let encoded = encode(channels, rate, &samples).unwrap();
+        let packets = encoded.packets.iter().map(|p| p.data.as_slice());
+        let decoded = decode(&encoded.headers, packets, None, usize::MAX).unwrap();
+        assert_eq!(
+            encoded.decoded_frames,
+            decoded.samples.len() / usize::from(channels)
+        );
+        assert!(encoded.decoded_frames >= frames);
+    }
 }
 
 #[test]

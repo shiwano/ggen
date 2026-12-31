@@ -374,10 +374,13 @@ impl AudioSession {
             )
         })?;
         let (ch, rate, samples) = audio_parts(samples, frames, rate, channels)?;
-        Ok(vec![
-            pcm_wav(&mut OutputWriter::new()?, "audio", ch, rate, samples)
-                .map_err(|e| Error::internal(e.to_string()))?,
-        ])
+        Ok(vec![pcm_wav(
+            &mut OutputWriter::new()?,
+            "audio",
+            ch,
+            rate,
+            samples,
+        )?])
     }
 
     fn beats(
@@ -476,10 +479,7 @@ impl AudioSession {
                 .at("components.model"));
             }
             let (ch, rate, samples) = audio_parts(samples, frames, rate, channels)?;
-            artifacts.push(
-                pcm_wav(&mut out, &name, ch, rate, samples)
-                    .map_err(|e| Error::internal(e.to_string()))?,
-            );
+            artifacts.push(pcm_wav(&mut out, &name, ch, rate, samples)?);
         }
         if artifacts.len() != stems.len() {
             return Err(

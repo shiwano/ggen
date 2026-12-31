@@ -143,10 +143,7 @@ impl Session for FakeSession {
                             0.25 * (std::f32::consts::TAU * pitch * t).sin()
                         })
                         .collect();
-                    artifacts.push(
-                        pcm_wav(&mut out, name, 1, SAMPLE_RATE, &samples)
-                            .map_err(|e| Error::internal(e.to_string()))?,
-                    );
+                    artifacts.push(pcm_wav(&mut out, name, 1, SAMPLE_RATE, &samples)?);
                 }
                 "transcript" => {
                     let speakers = if request["kind"]

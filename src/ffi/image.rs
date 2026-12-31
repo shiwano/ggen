@@ -676,7 +676,6 @@ fn encode_wav(out: &mut OutputWriter, audio: &sd_audio_t) -> Result<Artifact, Er
         }
         let samples = crate::raw::slice(ptr.cast::<f32>(), count);
         crate::output::pcm_wav(out, "audio", channels, audio.sample_rate, samples)
-            .map_err(|e| Error::internal(e.to_string()))
     }
 }
 
@@ -690,7 +689,6 @@ pub(super) fn copy_audio(out: &mut OutputWriter, path: &str) -> Result<Artifact,
     }
     let (channels, rate, samples) = crate::codec::read_wav(std::path::Path::new(path))?;
     crate::output::pcm_wav(out, "audio", channels, rate, &samples)
-        .map_err(|e| Error::internal(e.to_string()))
 }
 
 /// `temporary` writes faster, for a frame that is only the source of a WebM.

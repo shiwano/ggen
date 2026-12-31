@@ -100,16 +100,11 @@ fn decode_webm(path: &Path, directory: &Path) -> Result<(Value, (u32, u32)), Err
             bits_per_sample: 32,
             sample_format: hound::SampleFormat::Float,
         };
-        let mut writer =
-            hound::WavWriter::create(&path, spec).map_err(|e| Error::internal(e.to_string()))?;
+        let mut writer = hound::WavWriter::create(&path, spec)?;
         for sample in audio.samples {
-            writer
-                .write_sample(sample)
-                .map_err(|e| Error::internal(e.to_string()))?;
+            writer.write_sample(sample)?;
         }
-        writer
-            .finalize()
-            .map_err(|e| Error::internal(e.to_string()))?;
+        writer.finalize()?;
         video["audio"] = json!(path);
     }
     Ok((video, (decoded.width, decoded.height)))
@@ -199,9 +194,7 @@ pub(super) fn check_vorbis(request: &Value) -> Result<(), Error> {
         let Some(path) = video["audio"].as_str() else {
             continue;
         };
-        let spec = hound::WavReader::open(path)
-            .map_err(|e| Error::internal(e.to_string()))?
-            .spec();
+        let spec = hound::WavReader::open(path)?.spec();
         if !crate::codec::vorbis::supports(spec.channels, spec.sample_rate) {
             return Err(Error::invalid(format!(
                 "Vorbis cannot encode {} channels at {} Hz; set formats.images to png or formats.audio to wav",

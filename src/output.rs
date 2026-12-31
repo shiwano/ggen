@@ -338,7 +338,7 @@ impl OutputWriter {
     }
 }
 
-fn png_size(file: &Artifact) -> Result<(u32, u32), Error> {
+pub(crate) fn png_size(file: &Artifact) -> Result<(u32, u32), Error> {
     let mut header = [0; 24];
     file.reader()?.read_exact(&mut header)?;
     if header[..8] != *b"\x89PNG\r\n\x1a\n" || header[12..16] != *b"IHDR" {
@@ -385,8 +385,7 @@ pub fn describe(job_id: &str, files: &[Artifact], fps: Option<&Value>) -> Result
         if !file.meta.is_empty() {
             entry.as_object_mut().unwrap().extend(file.meta.clone());
         } else if file.kind == "audio" {
-            let wav = hound::WavReader::new(io::BufReader::new(file.reader()?))
-                .map_err(|e| Error::internal(e.to_string()))?;
+            let wav = hound::WavReader::new(io::BufReader::new(file.reader()?))?;
             entry["sampleRate"] = json!(wav.spec().sample_rate);
             entry["channels"] = json!(wav.spec().channels);
         } else if file.kind == "image" {
@@ -400,19 +399,9 @@ pub fn describe(job_id: &str, files: &[Artifact], fps: Option<&Value>) -> Result
 }
 
 pub(crate) fn read_wav(file: &Artifact) -> Result<(u16, u32, Vec<f32>), Error> {
-    let mut wav = hound::WavReader::new(io::BufReader::new(file.reader()?))
-        .map_err(|e| Error::internal(e.to_string()))?;
-    let spec = wav.spec();
-    let scale = 2_f32.powi(i32::from(spec.bits_per_sample) - 1);
-    let samples: Result<Vec<f32>, _> = match spec.sample_format {
-        hound::SampleFormat::Float => wav.samples::<f32>().collect(),
-        hound::SampleFormat::Int => wav
-            .samples::<i32>()
-            .map(|v| v.map(|n| n as f32 / scale))
-            .collect(),
-    };
-    let samples = samples.map_err(|e| Error::internal(e.to_string()))?;
-    Ok((spec.channels, spec.sample_rate, samples))
+    Ok(crate::codec::decode_wav(io::BufReader::new(
+        file.reader()?,
+    ))?)
 }
 
 fn ogg(out: &mut OutputWriter, file: &Artifact) -> Result<Artifact, Error> {
@@ -533,7 +522,7 @@ pub fn pcm_wav(
     channels: u16,
     sample_rate: u32,
     samples: &[f32],
-) -> Result<Artifact, hound::Error> {
+) -> Result<Artifact, Error> {
     let spec = hound::WavSpec {
         channels,
         sample_rate,
@@ -545,7 +534,7 @@ pub fn pcm_wav(
         for sample in samples {
             writer.write_sample((sample.clamp(-1.0, 1.0) * 32768.0).round() as i16)?;
         }
-        writer.finalize()
+        Ok(writer.finalize()?)
     })
 }
 
@@ -608,4 +597,95 @@ fn file_remains_until_the_last_reader_finishes() {
     assert_eq!(bytes, b"png");
     drop(reader);
     assert!(!path.exists());
+}
+
+#[cfg(test)]
+fn formatted(request: Value, files: Vec<Artifact>) -> Result<Vec<(String, Option<usize>)>, Error> {
+    let files = apply_formats(&request, files, &mut |_, _, _| true)?;
+    Ok(files.into_iter().map(|f| (f.name, f.index)).collect())
+}
+
+#[cfg(test)]
+fn video_files(stills: &[usize]) -> Vec<Artifact> {
+    let mut out = OutputWriter::new().unwrap();
+    let png = test_png(4, 2);
+    let mut files: Vec<_> = (0..3)
+        .map(|i| ("frames", i))
+        .chain(stills.iter().map(|&i| (STILLS, i)))
+        .map(|(name, i)| out.image_item(name, i, |f| f.write_all(&png)).unwrap())
+        .collect();
+    files.push(pcm_wav(&mut out, "audio", 1, 48000, &[0.; 4800]).unwrap());
+    files.push(out.tracks("tracks", &json!({"tracks": []})).unwrap());
+    files
+}
+
+#[test]
+fn formats_choose_the_files_of_a_video() {
+    let item = |name: &str, index| (name.to_owned(), index);
+    let request = |formats: Value| json!({"inputs": {"fps": 24}, "formats": formats});
+    let choose = |formats, stills: &[usize]| formatted(request(formats), video_files(stills));
+
+    assert_eq!(
+        choose(json!({"tracks": "json"}), &[]).unwrap(),
+        [item("tracks", None)]
+    );
+    assert_eq!(
+        choose(json!({"images": "png"}), &[]).unwrap(),
+        [
+            item("frames", Some(0)),
+            item("frames", Some(1)),
+            item("frames", Some(2)),
+            item("tracks", None)
+        ]
+    );
+    assert_eq!(
+        choose(json!({"image": "png", "frame": 1}), &[]).unwrap(),
+        [item("image", None), item("tracks", None)]
+    );
+    assert_eq!(
+        choose(json!({"video": "webm", "frames": [2, 0]}), &[0, 2]).unwrap(),
+        [
+            item("video", None),
+            item("frames", Some(0)),
+            item("frames", Some(1)),
+            item("tracks", None)
+        ]
+    );
+    assert_eq!(
+        choose(json!({"audio": "wav"}), &[]).unwrap(),
+        [item("audio", None)]
+    );
+
+    let error = choose(json!({"image": "png", "frame": 3}), &[]).unwrap_err();
+    assert_eq!(error.field.as_deref(), Some("formats.frame"));
+    let error = choose(json!({"video": "webm", "frames": [0, 3]}), &[0]).unwrap_err();
+    assert_eq!(error.field.as_deref(), Some("formats.frames[1]"));
+}
+
+#[test]
+fn ogg_replaces_every_wav() {
+    let request = json!({"formats": {"audio": "ogg"}});
+    let files = apply_formats(&request, video_files(&[]), &mut |_, _, _| true).unwrap();
+    assert_eq!(files.len(), 1);
+    assert_eq!(
+        (&*files[0].name, files[0].media_type),
+        ("audio", "audio/ogg")
+    );
+    assert_eq!(
+        Value::Object(files[0].meta.clone()),
+        json!({"sampleRate": 48000, "channels": 1})
+    );
+    let error = apply_formats(&request, video_files(&[]), &mut |_, _, _| false);
+    assert_eq!(error.err(), Some(Error::cancelled()));
+}
+
+#[test]
+fn a_raster_of_a_video_comes_with_its_cameras_only() {
+    let mut out = OutputWriter::new().unwrap();
+    let mut files = video_files(&[]);
+    files.push(out.raster("depth", 1, 1, 1, &[0.5]).unwrap());
+    files.push(out.cameras("cameras", &json!({"cameras": []})).unwrap());
+    let request = json!({"inputs": {"videos": [{}]}, "formats": {"raster": "f32"}});
+    let names: Vec<_> = formatted(request, files).unwrap();
+    assert_eq!(names, [("depth".into(), None), ("cameras".into(), None)]);
 }
