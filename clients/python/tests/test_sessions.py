@@ -84,13 +84,15 @@ def act(step: dict[str, Any], state: State) -> Any:
                 f.write(text)
         return None
     if "serve" in step:
-        options = {support.snake(k): v for k, v in step["serve"].items()}
-        servers.append(ggen.serve(**{"binary_dir": state.bin_dir, **local, **options}))
+        serve: dict[str, Any] = {support.snake(k): v for k, v in step["serve"].items()}
+        serve = {"binary_dir": state.bin_dir, **local, **serve}
+        servers.append(ggen.serve(**serve))
         return servers[-1]
     if "open" in step:
-        options = {support.snake(k): v for k, v in step["open"].items()}
+        options: dict[str, Any] = {support.snake(k): v for k, v in step["open"].items()}
         base = {} if "url" in options else local
-        sessions.append(ggen.open(**{"binary_dir": state.bin_dir, **base, **options}))
+        options = {"binary_dir": state.bin_dir, **base, **options}
+        sessions.append(ggen.open(**options))
         return None
     if "run" in step:
         session: Any = sessions[-1]

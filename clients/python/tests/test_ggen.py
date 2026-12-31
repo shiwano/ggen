@@ -361,9 +361,17 @@ def test_bundle_takes_binary_dir_and_backends_together(dirs: dict[str, str]) -> 
         )
 
 
+def test_an_unknown_option_is_a_type_error() -> None:
+    unknown: dict[str, Any] = {"hostname": "0.0.0.0"}
+    for function in (ggen.open, ggen.open_async, ggen.serve, ggen.serve_async):
+        with pytest.raises(TypeError, match=rf"{function.__name__}\(\) got an unexpected keyword argument 'hostname'"):
+            function(**unknown)
+
+
 def test_an_unknown_backend_is_refused(options: dict[str, Any]) -> None:
+    unknown: dict[str, Any] = {**options, "backend": "opengl"}
     with pytest.raises(ggen.GGenError) as raised:
-        ggen.open(**{**options, "backend": "opengl"})
+        ggen.open(**unknown)
     assert (raised.value.code, raised.value.field) == ("INPUT_INVALID", "backend")
 
 

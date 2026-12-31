@@ -13,7 +13,7 @@ import uuid
 from collections.abc import Callable, Generator, Mapping, Sequence
 from dataclasses import dataclass
 from types import TracebackType
-from typing import Any, Generic, TypeVar, cast
+from typing import Any, Generic, TypedDict, TypeVar, Unpack, cast
 
 from . import _binary as binary
 from ._binary import Device, DownloadProgress, Platform
@@ -101,62 +101,76 @@ def _check_runpod(runpod: Runpod) -> None:
             )
 
 
-class _Options:
-    def __init__(
-        self,
-        *,
-        model_dir: PathLike | Sequence[PathLike] | None,
-        binary_dir: PathLike | None,
-        prune_binaries: bool,
-        backend: str | None,
-        device: int | None,
-        download: bool,
-        engine: str | None,
-        hf_token: str | None,
-        civitai_token: str | None,
-        url: str | None,
-        api_key: str | None,
-        on_download: Callable[[DownloadProgress], object] | None,
-        runpod: Runpod | None = None,
-        on_provision: ProvisionCallback | None = None,
-        output_ttl: int | None = None,
-    ) -> None:
-        given = {
-            "url": url,
-            "api_key": api_key,
-            "model_dir": model_dir,
-            "backend": backend,
-            "device": device,
-            "hf_token": hf_token,
-            "civitai_token": civitai_token,
-            "engine": engine,
-            "on_provision": on_provision,
-        }
+class _LocalOptions(TypedDict, total=False):
+    model_dir: PathLike | Sequence[PathLike] | None
+    binary_dir: PathLike | None
+    prune_binaries: bool
+    backend: str | None
+    device: int | None
+    download: bool
+    engine: str | None
+    hf_token: str | None
+    civitai_token: str | None
+    on_download: Callable[[DownloadProgress], object] | None
+
+
+class _SessionOptions(_LocalOptions, total=False):
+    url: str | None
+    api_key: str | None
+    runpod: Runpod | None
+    on_provision: ProvisionCallback | None
+    output_ttl: int | None
+
+
+class _ServeOptions(_LocalOptions, total=False):
+    host: str | None
+    port: int | None
+    api_key: str | None
+
+
+def _check_known(function: str, options: Mapping[str, object], known: frozenset[str]) -> None:
+    for name in options:
+        if name not in known:
+            raise TypeError(f"{function}() got an unexpected keyword argument {name!r}")
+
+
+Deliver = Callable[[Callable[[], object]], object]
+"""Runs a call of the caller's callback where the caller expects it."""
+
+
+def _deliver_here(call: Callable[[], object]) -> object:
+    return call()
+
+
+class _Launch:
+    """How to start `ggen session`, or `ggen serve` through `_ServeLaunch`."""
+
+    def __init__(self, options: _SessionOptions) -> None:
+        given: Mapping[str, object] = options
+        runpod, url = options.get("runpod"), options.get("url")
         mode = "runpod" if runpod is not None else "url" if url is not None else "local"
-        misplaced = [k for k in _MISPLACED[mode] if given[k] is not None]
+        misplaced = [k for k in _MISPLACED[mode] if given.get(k) is not None]
         if misplaced:
             raise GGenError("INPUT_INVALID", f"{', '.join(misplaced)}: only {_WHERE[mode]}", field=misplaced[0])
-        _check_api_key(api_key)
+        _check_api_key(options.get("api_key"))
         if runpod is not None:
             _check_runpod(runpod)
-        self.binary_dir = os.fspath(binary_dir) if binary_dir is not None else None
-        self.prune_binaries = prune_binaries is not False
-        self.backend = backend if mode == "local" else binary.relay_backend()
-        self.download = download is not False
-        self.on_download = on_download
-        self.deliver: Callable[[Callable[[], object]], object] = lambda call: call()
-        self._model_dir = model_dir
-        self._device = device
-        self._engine = engine
-        self._hf_token = hf_token
-        self._civitai_token = civitai_token
+        binary_dir = options.get("binary_dir")
+        self.on_provision = options.get("on_provision")
+        self._binary_dir = os.fspath(binary_dir) if binary_dir is not None else None
+        self._prune_binaries = options.get("prune_binaries") is not False
+        self._backend = options.get("backend") if mode == "local" else binary.relay_backend()
+        self._download = options.get("download") is not False
+        self._on_download = options.get("on_download")
+        self._model_dir = options.get("model_dir")
+        self._device = options.get("device")
+        self._engine = options.get("engine")
+        self._hf_token = options.get("hf_token")
+        self._civitai_token = options.get("civitai_token")
         self._url = url
-        self._api_key = api_key
+        self._api_key = options.get("api_key")
         self._runpod = runpod
-        self._output_ttl = output_ttl
-        self.on_provision: ProvisionHandler | None = (
-            None if on_provision is None else lambda provision, _fail: on_provision(provision)
-        )
+        self._output_ttl = options.get("output_ttl")
 
     def arguments(self, backend: str) -> tuple[list[str], dict[str, str]]:
         args, env = self._mode_arguments(backend)
@@ -188,7 +202,7 @@ class _Options:
             args += ["--device", str(self._device)]
         if self._engine is not None:
             args += ["--engine", self._engine]
-        if not self.download:
+        if not self._download:
             args.append("--offline")
         if self._hf_token is not None:
             env["HF_TOKEN"] = self._hf_token
@@ -215,28 +229,35 @@ class _Options:
             env["CIVITAI_TOKEN"] = self._civitai_token
         return args, env
 
-    def resolve(self, stop: threading.Event | None = None) -> tuple[binary.Resolved, list[str], dict[str, str]]:
-        deliver, callback = self.deliver, self.on_download
+    def resolve(
+        self, stop: threading.Event | None, deliver: Deliver
+    ) -> tuple[binary.Resolved, list[str], dict[str, str]]:
+        callback = self._on_download
 
         def on_download(progress: DownloadProgress) -> None:
             if callback is not None:
                 deliver(functools.partial(callback, progress))
 
         resolved = binary.resolve(
-            binary_dir=self.binary_dir,
-            prune_binaries=self.prune_binaries,
-            backend=self.backend,
-            download=self.download,
+            binary_dir=self._binary_dir,
+            prune_binaries=self._prune_binaries,
+            backend=self._backend,
+            download=self._download,
             on_download=on_download,
             stop=stop,
         )
         args, env = self.arguments(resolved.backend)
         return resolved, args, env
 
-    def start(self, stop: threading.Event | None = None) -> Session:
-        resolved, args, env = self.resolve(stop)
+    def start(
+        self,
+        on_provision: ProvisionHandler | None,
+        stop: threading.Event | None = None,
+        deliver: Deliver = _deliver_here,
+    ) -> Session:
+        resolved, args, env = self.resolve(stop, deliver)
         binary.check_stop(stop)
-        return Session.start(resolved.path, args, env, stop, self.on_provision, graceful=self._runpod is not None)
+        return Session.start(resolved.path, args, env, stop, on_provision, graceful=self._runpod is not None)
 
 
 def _media_ref(value: Any) -> Any:
@@ -668,24 +689,7 @@ class AsyncGGen(AsyncKinds):
         await asyncio.to_thread(self._session.close)
 
 
-def open(
-    *,
-    model_dir: PathLike | Sequence[PathLike] | None = None,
-    binary_dir: PathLike | None = None,
-    prune_binaries: bool = True,
-    backend: str | None = None,
-    device: int | None = None,
-    download: bool = True,
-    engine: str | None = None,
-    hf_token: str | None = None,
-    civitai_token: str | None = None,
-    url: str | None = None,
-    api_key: str | None = None,
-    runpod: Runpod | None = None,
-    on_provision: ProvisionCallback | None = None,
-    output_ttl: int | None = None,
-    on_download: Callable[[DownloadProgress], object] | None = None,
-) -> GGen:
+def open(**options: Unpack[_SessionOptions]) -> GGen:
     """Starts a session. With `url`, jobs are relayed to that `ggen serve`, and with `runpod`, to a `ggen serve`
     on a Runpod Pod it starts; both through the CPU binary, Metal's on macOS arm64. Use it in a `with` block,
     or call `close`.
@@ -708,42 +712,17 @@ def open(
     - `output_ttl`: the seconds a finished job and its unsaved outputs last. Defaults to 3600.
     - `on_download`: called with a `DownloadProgress` while the binary downloads.
     """
-    options = _Options(
-        model_dir=model_dir,
-        binary_dir=binary_dir,
-        prune_binaries=prune_binaries,
-        backend=backend,
-        device=device,
-        download=download,
-        engine=engine,
-        hf_token=hf_token,
-        civitai_token=civitai_token,
-        url=url,
-        api_key=api_key,
-        runpod=runpod,
-        on_provision=on_provision,
-        output_ttl=output_ttl,
-        on_download=on_download,
-    )
-    return GGen(options.start())
+    launch = _session_launch("open", options)
+    callback = launch.on_provision
+    return GGen(launch.start(None if callback is None else lambda provision, _fail: callback(provision)))
 
 
-def serve(
-    *,
-    model_dir: PathLike | Sequence[PathLike] | None = None,
-    binary_dir: PathLike | None = None,
-    prune_binaries: bool = True,
-    backend: str | None = None,
-    device: int | None = None,
-    download: bool = True,
-    engine: str | None = None,
-    hf_token: str | None = None,
-    civitai_token: str | None = None,
-    host: str | None = None,
-    port: int | None = None,
-    api_key: str | None = None,
-    on_download: Callable[[DownloadProgress], object] | None = None,
-) -> Server:
+def _session_launch(function: str, options: _SessionOptions) -> _Launch:
+    _check_known(function, options, _SessionOptions.__optional_keys__)
+    return _Launch(options)
+
+
+def serve(**options: Unpack[_ServeOptions]) -> Server:
     """Starts a `ggen serve` with the options of a local `open` and returns once it listens.
     Use it in a `with` block, or call `close`.
 
@@ -751,53 +730,36 @@ def serve(
     - `port`: `--port`. Defaults to 0, a free port.
     - `api_key`: the bearer token every request must carry.
     """
-    options = _ServeOptions(
-        _Options(
-            model_dir=model_dir,
-            binary_dir=binary_dir,
-            prune_binaries=prune_binaries,
-            backend=backend,
-            device=device,
-            download=download,
-            engine=engine,
-            hf_token=hf_token,
-            civitai_token=civitai_token,
-            url=None,
-            api_key=None,
-            on_download=on_download,
-        ),
-        host,
-        port,
-        api_key,
-    )
-    return options.start()
+    return _ServeLaunch("serve", options).start()
 
 
-class _ServeOptions:
-    def __init__(self, options: _Options, host: str | None, port: int | None, api_key: str | None) -> None:
-        _check_api_key(api_key)
-        self.options = options
-        self.host = host
-        self.port = port
-        self.api_key = api_key
+class _ServeLaunch:
+    def __init__(self, function: str, options: _ServeOptions) -> None:
+        _check_known(function, options, _ServeOptions.__optional_keys__)
+        local = {name: value for name, value in options.items() if name in _LocalOptions.__optional_keys__}
+        self._launch = _Launch(cast(_SessionOptions, local))
+        self._host = options.get("host")
+        self._port = options.get("port")
+        self._api_key = options.get("api_key")
+        _check_api_key(self._api_key)
 
-    def start(self, stop: threading.Event | None = None) -> Server:
-        resolved, args, env = self.options.resolve(stop)
+    def start(self, stop: threading.Event | None = None, deliver: Deliver = _deliver_here) -> Server:
+        resolved, args, env = self._launch.resolve(stop, deliver)
         binary.check_stop(stop)
-        if self.host is not None:
-            args += ["--host", self.host]
-        if self.port is not None:
-            args += ["--port", str(self.port)]
-        if self.api_key is not None:
-            env["GGEN_API_KEY"] = self.api_key
+        if self._host is not None:
+            args += ["--host", self._host]
+        if self._port is not None:
+            args += ["--port", str(self._port)]
+        if self._api_key is not None:
+            env["GGEN_API_KEY"] = self._api_key
         return Server(resolved.path, resolved.backend, args, env)
 
 
 class _Opening:
     """The `AsyncGGen` being opened: awaited, or used in `async with`."""
 
-    def __init__(self, options: _Options) -> None:
-        self._options = options
+    def __init__(self, launch: _Launch) -> None:
+        self._launch = launch
         self._ggen: AsyncGGen | None = None
 
     def __await__(self) -> Generator[Any, None, AsyncGGen]:
@@ -815,40 +777,38 @@ class _Opening:
 
     async def _open(self) -> AsyncGGen:
         failure: list[BaseException] = []
-        on_provision = self._options.on_provision
-        if on_provision is not None:
+        callback = self._launch.on_provision
+        on_provision: ProvisionHandler | None = None
+        if callback is not None:
             loop = asyncio.get_running_loop()
 
             def provision(p: Provision, fail: Callable[[BaseException], None]) -> None:
                 if failure:
                     return
                 try:
-                    on_provision(p, fail)
+                    callback(p)
                 except BaseException as e:
                     failure.append(e)
                     fail(e)
 
-            self._options.on_provision = lambda p, fail: loop.call_soon_threadsafe(provision, p, fail)
-        session = await _start_on_thread(self._options, self._options.start, _end, "ggen-open")
+            on_provision = lambda p, fail: loop.call_soon_threadsafe(provision, p, fail)  # noqa: E731
+        session = await _start_on_thread(functools.partial(self._launch.start, on_provision), _end, "ggen-open")
         if failure:
             await asyncio.to_thread(session.close)
             raise failure[0]
         return AsyncGGen(session)
 
 
-async def _start_on_thread(
-    options: _Options, start: Callable[[threading.Event], R], end: Callable[[R], None], name: str
-) -> R:
-    """Runs `start` on its own thread, which the loop does not wait for at exit; `on_download` runs on the
+async def _start_on_thread(start: Callable[[threading.Event, Deliver], R], end: Callable[[R], None], name: str) -> R:
+    """Runs `start` on its own thread, which the loop does not wait for at exit; it delivers callbacks on the
     loop, and what `start` gives after the caller gave up on it is ended with `end`."""
     loop = asyncio.get_running_loop()
     stop = threading.Event()
-    options.deliver = lambda call: _call_on_loop(loop, stop, call)
     started: asyncio.Future[R] = loop.create_future()
 
     def run() -> None:
         try:
-            value = start(stop)
+            value = start(stop, lambda call: _call_on_loop(loop, stop, call))
         except BaseException as e:
             error = e
 
@@ -920,53 +880,18 @@ def _end(session: Session) -> None:
     session.close()
 
 
-def open_async(
-    *,
-    model_dir: PathLike | Sequence[PathLike] | None = None,
-    binary_dir: PathLike | None = None,
-    prune_binaries: bool = True,
-    backend: str | None = None,
-    device: int | None = None,
-    download: bool = True,
-    engine: str | None = None,
-    hf_token: str | None = None,
-    civitai_token: str | None = None,
-    url: str | None = None,
-    api_key: str | None = None,
-    runpod: Runpod | None = None,
-    on_provision: ProvisionCallback | None = None,
-    output_ttl: int | None = None,
-    on_download: Callable[[DownloadProgress], object] | None = None,
-) -> _Opening:
+def open_async(**options: Unpack[_SessionOptions]) -> _Opening:
     """Starts a session for asyncio: `await ggen.open_async()`, or `async with ggen.open_async() as g`.
     Takes the options of `open`; `on_download` and `on_provision` run on the event loop. Cancelling the task stops
     the download and the start."""
-    return _Opening(
-        _Options(
-            model_dir=model_dir,
-            binary_dir=binary_dir,
-            prune_binaries=prune_binaries,
-            backend=backend,
-            device=device,
-            download=download,
-            engine=engine,
-            hf_token=hf_token,
-            civitai_token=civitai_token,
-            url=url,
-            api_key=api_key,
-            runpod=runpod,
-            on_provision=on_provision,
-            output_ttl=output_ttl,
-            on_download=on_download,
-        )
-    )
+    return _Opening(_session_launch("open_async", options))
 
 
 class _Serving:
     """The `AsyncServer` being started: awaited, or used in `async with`."""
 
-    def __init__(self, options: _ServeOptions) -> None:
-        self._options = options
+    def __init__(self, launch: _ServeLaunch) -> None:
+        self._launch = launch
         self._server: AsyncServer | None = None
 
     def __await__(self) -> Generator[Any, None, AsyncServer]:
@@ -983,7 +908,7 @@ class _Serving:
             await self._server.close()
 
     async def _serve(self) -> AsyncServer:
-        server = await _start_on_thread(self._options.options, self._options.start, _kill, "ggen-serve-start")
+        server = await _start_on_thread(self._launch.start, _kill, "ggen-serve-start")
         return AsyncServer(server)
 
 
@@ -992,46 +917,11 @@ def _kill(server: Server) -> None:
     server.close()
 
 
-def serve_async(
-    *,
-    model_dir: PathLike | Sequence[PathLike] | None = None,
-    binary_dir: PathLike | None = None,
-    prune_binaries: bool = True,
-    backend: str | None = None,
-    device: int | None = None,
-    download: bool = True,
-    engine: str | None = None,
-    hf_token: str | None = None,
-    civitai_token: str | None = None,
-    host: str | None = None,
-    port: int | None = None,
-    api_key: str | None = None,
-    on_download: Callable[[DownloadProgress], object] | None = None,
-) -> _Serving:
+def serve_async(**options: Unpack[_ServeOptions]) -> _Serving:
     """Starts a `ggen serve` for asyncio: `await ggen.serve_async()`, or `async with ggen.serve_async() as s`.
     Takes the options of `serve`; `on_download` runs on the event loop. Cancelling the task stops
     the download and the start."""
-    return _Serving(
-        _ServeOptions(
-            _Options(
-                model_dir=model_dir,
-                binary_dir=binary_dir,
-                prune_binaries=prune_binaries,
-                backend=backend,
-                device=device,
-                download=download,
-                engine=engine,
-                hf_token=hf_token,
-                civitai_token=civitai_token,
-                url=None,
-                api_key=None,
-                on_download=on_download,
-            ),
-            host,
-            port,
-            api_key,
-        )
-    )
+    return _Serving(_ServeLaunch("serve_async", options))
 
 
 def devices(
