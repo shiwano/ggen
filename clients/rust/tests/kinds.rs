@@ -102,6 +102,23 @@ const FIELD_TYPES: [(&str, &str); 7] = [
     ("GuideMedia.path", "PathBuf"),
 ];
 
+/// The enums that kinds share, each with an input that has its values. Another enum is named after
+/// its kind and input.
+const SHARED_ENUMS: [(&str, &str, &str, &str); 2] = [
+    (
+        "Sampler",
+        "A sampling method.",
+        "Krea2ImageGenerateRequest",
+        "sampler",
+    ),
+    (
+        "Scheduler",
+        "A noise schedule.",
+        "Krea2ImageGenerateRequest",
+        "scheduler",
+    ),
+];
+
 /// The variants of a `oneOf` generated as an enum, by schema and branch.
 const VARIANTS: [(&str, usize, &str); 2] = [("VideoInput", 0, "File"), ("VideoInput", 1, "Frames")];
 
@@ -347,6 +364,11 @@ fn generate(spec: &Spec) -> String {
     b += "_ => &[],\n}\n}\n";
     write_nested_media(&mut b, schemas, &kinds);
 
+    for (name, doc, schema, key) in SHARED_ENUMS {
+        let values = &schemas[schema]["properties"]["inputs"]["properties"][key]["enum"];
+        write_enum(&mut b, name, doc, values);
+    }
+
     for (kind, schema) in &kinds {
         write_kind(
             &mut b,
@@ -396,6 +418,16 @@ fn write_kind(b: &mut String, spec: &Spec, kind: &str, name: &str, s: &Value) {
         &format!("The inputs of `{kind}`; `None` takes the default."),
         &props["inputs"],
     );
+    for (key, input) in sorted(&props["inputs"]["properties"]) {
+        if input["enum"].is_array() && shared_enum(spec, key, &input["enum"]).is_none() {
+            write_enum(
+                b,
+                &format!("{name}{}", pascal(key, '_')),
+                &format!("The `{key}` of [`{name}Inputs`]."),
+                &input["enum"],
+            );
+        }
+    }
 
     writeln!(
         b,
@@ -619,6 +651,36 @@ fn write_nested_media(b: &mut String, schemas: &Value, kinds: &BTreeMap<&str, &s
          pub(crate) const NESTED_MEDIA: &[&str] = &{keys:?};"
     )
     .unwrap();
+}
+
+fn shared_enum(spec: &Spec, key: &str, values: &Value) -> Option<&'static str> {
+    SHARED_ENUMS
+        .iter()
+        .find(|(_, _, schema, k)| {
+            *k == key
+                && spec.schemas[schema]["properties"]["inputs"]["properties"][k]["enum"] == *values
+        })
+        .map(|(name, ..)| *name)
+}
+
+fn write_enum(b: &mut String, name: &str, doc: &str, values: &Value) {
+    writeln!(
+        b,
+        "\n/// {doc}\n\
+         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]\n\
+         pub enum {name} {{"
+    )
+    .unwrap();
+    for value in values.as_array().unwrap() {
+        let value = value.as_str().unwrap();
+        writeln!(
+            b,
+            "#[serde(rename = {value:?})]\n{},",
+            pascal(&value.replace("++", "pp"), '_')
+        )
+        .unwrap();
+    }
+    b.push_str("}\n");
 }
 
 fn article(word: &str) -> &'static str {
@@ -978,6 +1040,13 @@ fn json_ref(r: &str) -> Value {
 fn field_type(spec: &Spec, path: &str, s: &Value) -> (String, bool) {
     if let Some(t) = lookup(&FIELD_TYPES, path) {
         return (t.into(), false);
+    }
+    if s["enum"].is_array()
+        && let Some((kind, key)) = path.split_once("Inputs.")
+    {
+        let name = shared_enum(spec, key, &s["enum"])
+            .map_or_else(|| format!("{kind}{}", pascal(key, '_')), str::to_owned);
+        return (name, false);
     }
     if let Some(r) = s["$ref"].as_str().map(ref_name) {
         return match spec.type_name(r) {

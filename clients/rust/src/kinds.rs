@@ -1297,6 +1297,82 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
 /// The keys inside a media input that hold files.
 pub(crate) const NESTED_MEDIA: &[&str] = &["audio", "frames"];
 
+/// A sampling method.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum Sampler {
+    #[serde(rename = "euler")]
+    Euler,
+    #[serde(rename = "euler_a")]
+    EulerA,
+    #[serde(rename = "heun")]
+    Heun,
+    #[serde(rename = "dpm2")]
+    Dpm2,
+    #[serde(rename = "dpm++2s_a")]
+    Dpmpp2sA,
+    #[serde(rename = "dpm++2m")]
+    Dpmpp2m,
+    #[serde(rename = "dpm++2mv2")]
+    Dpmpp2mv2,
+    #[serde(rename = "ipndm")]
+    Ipndm,
+    #[serde(rename = "ipndm_v")]
+    IpndmV,
+    #[serde(rename = "lcm")]
+    Lcm,
+    #[serde(rename = "ddim_trailing")]
+    DdimTrailing,
+    #[serde(rename = "tcd")]
+    Tcd,
+    #[serde(rename = "res_multistep")]
+    ResMultistep,
+    #[serde(rename = "res_2s")]
+    Res2s,
+    #[serde(rename = "er_sde")]
+    ErSde,
+    #[serde(rename = "euler_cfg_pp")]
+    EulerCfgPp,
+    #[serde(rename = "euler_ge")]
+    EulerGe,
+    #[serde(rename = "lms")]
+    Lms,
+}
+
+/// A noise schedule.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum Scheduler {
+    #[serde(rename = "discrete")]
+    Discrete,
+    #[serde(rename = "karras")]
+    Karras,
+    #[serde(rename = "exponential")]
+    Exponential,
+    #[serde(rename = "sgm_uniform")]
+    SgmUniform,
+    #[serde(rename = "simple")]
+    Simple,
+    #[serde(rename = "smoothstep")]
+    Smoothstep,
+    #[serde(rename = "kl_optimal")]
+    KlOptimal,
+    #[serde(rename = "lcm")]
+    Lcm,
+    #[serde(rename = "bong_tangent")]
+    BongTangent,
+    #[serde(rename = "ltx2")]
+    Ltx2,
+    #[serde(rename = "logit_normal")]
+    LogitNormal,
+    #[serde(rename = "flux2")]
+    Flux2,
+    #[serde(rename = "flux")]
+    Flux,
+    #[serde(rename = "beta")]
+    Beta,
+    #[serde(rename = "llada_image")]
+    LladaImage,
+}
+
 /// A request of `ace_step/audio.generate`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AceStepAudioGenerate {
@@ -1339,7 +1415,7 @@ pub struct AceStepAudioGenerateInputs {
     pub negative_prompt: Option<String>,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<AceStepAudioGenerateSampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1350,6 +1426,15 @@ pub struct AceStepAudioGenerateInputs {
     pub thinking: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub timesignature: Option<String>,
+}
+
+/// The `sampler` of [`AceStepAudioGenerateInputs`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum AceStepAudioGenerateSampler {
+    #[serde(rename = "euler")]
+    Euler,
+    #[serde(rename = "heun")]
+    Heun,
 }
 
 /// The components of `ace_step/audio.generate`; `None` takes the default.
@@ -1406,9 +1491,9 @@ pub struct AnimaImageGenerateInputs {
     pub negative_prompt: Option<String>,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<Sampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
+    pub scheduler: Option<Scheduler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1788,7 +1873,7 @@ pub struct CohereAsr2AudioTranscribeInputs {
     #[serde(default)]
     pub audios: Vec<Media>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub language: Option<String>,
+    pub language: Option<CohereAsr2AudioTranscribeLanguage>,
     #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
     pub max_tokens: Option<u32>,
     #[serde(rename = "numBeams", skip_serializing_if = "Option::is_none")]
@@ -1796,7 +1881,49 @@ pub struct CohereAsr2AudioTranscribeInputs {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub timestamps: Option<bool>,
     #[serde(rename = "transcriptMode", skip_serializing_if = "Option::is_none")]
-    pub transcript_mode: Option<String>,
+    pub transcript_mode: Option<CohereAsr2AudioTranscribeTranscriptMode>,
+}
+
+/// The `language` of [`CohereAsr2AudioTranscribeInputs`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum CohereAsr2AudioTranscribeLanguage {
+    #[serde(rename = "ar")]
+    Ar,
+    #[serde(rename = "de")]
+    De,
+    #[serde(rename = "el")]
+    El,
+    #[serde(rename = "en")]
+    En,
+    #[serde(rename = "es")]
+    Es,
+    #[serde(rename = "fr")]
+    Fr,
+    #[serde(rename = "it")]
+    It,
+    #[serde(rename = "ja")]
+    Ja,
+    #[serde(rename = "ko")]
+    Ko,
+    #[serde(rename = "nl")]
+    Nl,
+    #[serde(rename = "pl")]
+    Pl,
+    #[serde(rename = "pt")]
+    Pt,
+    #[serde(rename = "vi")]
+    Vi,
+    #[serde(rename = "zh")]
+    Zh,
+}
+
+/// The `transcriptMode` of [`CohereAsr2AudioTranscribeInputs`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum CohereAsr2AudioTranscribeTranscriptMode {
+    #[serde(rename = "verbatim")]
+    Verbatim,
+    #[serde(rename = "clean")]
+    Clean,
 }
 
 /// The components of `cohere_asr2/audio.transcribe`; `None` takes the default.
@@ -2246,9 +2373,9 @@ pub struct Fibo2ImageEditInputs {
     pub negative_prompt: Option<String>,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<Sampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
+    pub scheduler: Option<Scheduler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2316,9 +2443,9 @@ pub struct Fibo2ImageGenerateInputs {
     pub negative_prompt: Option<String>,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<Sampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
+    pub scheduler: Option<Scheduler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2456,9 +2583,9 @@ pub struct Flux3ImageEditInputs {
     pub images: Vec<Media>,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<Sampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
+    pub scheduler: Option<Scheduler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2524,9 +2651,9 @@ pub struct Flux3ImageGenerateInputs {
     pub height: u32,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<Sampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
+    pub scheduler: Option<Scheduler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2745,9 +2872,9 @@ pub struct Ideogram4ImageGenerateInputs {
     pub height: u32,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<Sampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
+    pub scheduler: Option<Scheduler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2818,7 +2945,7 @@ pub struct IrodoriTtsAudioSpeechInputs {
     #[serde(rename = "cfgMinT", skip_serializing_if = "Option::is_none")]
     pub cfg_min_t: Option<f64>,
     #[serde(rename = "cfgMode", skip_serializing_if = "Option::is_none")]
-    pub cfg_mode: Option<String>,
+    pub cfg_mode: Option<IrodoriTtsAudioSpeechCfgMode>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub duration: Option<f64>,
     #[serde(rename = "durationScale", skip_serializing_if = "Option::is_none")]
@@ -2829,7 +2956,7 @@ pub struct IrodoriTtsAudioSpeechInputs {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub references: Vec<VoiceReference>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
+    pub scheduler: Option<IrodoriTtsAudioSpeechScheduler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(rename = "speakerCfgScale", skip_serializing_if = "Option::is_none")]
@@ -2840,6 +2967,26 @@ pub struct IrodoriTtsAudioSpeechInputs {
     pub sway_coefficient: Option<f64>,
     #[serde(rename = "textCfgScale", skip_serializing_if = "Option::is_none")]
     pub text_cfg_scale: Option<f64>,
+}
+
+/// The `cfgMode` of [`IrodoriTtsAudioSpeechInputs`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum IrodoriTtsAudioSpeechCfgMode {
+    #[serde(rename = "independent")]
+    Independent,
+    #[serde(rename = "joint")]
+    Joint,
+    #[serde(rename = "alternating")]
+    Alternating,
+}
+
+/// The `scheduler` of [`IrodoriTtsAudioSpeechInputs`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum IrodoriTtsAudioSpeechScheduler {
+    #[serde(rename = "linear")]
+    Linear,
+    #[serde(rename = "sway")]
+    Sway,
 }
 
 /// The components of `irodori_tts/audio.speech`; `None` takes the default.
@@ -2947,9 +3094,9 @@ pub struct Krea2ImageGenerateInputs {
     pub height: u32,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<Sampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
+    pub scheduler: Option<Scheduler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -3080,14 +3227,21 @@ pub struct Ltx2VideoGenerateInputs {
     pub negative_prompt: Option<String>,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<Sampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
+    pub scheduler: Option<Ltx2VideoGenerateScheduler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
     pub width: u32,
+}
+
+/// The `scheduler` of [`Ltx2VideoGenerateInputs`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum Ltx2VideoGenerateScheduler {
+    #[serde(rename = "ltx2")]
+    Ltx2,
 }
 
 /// The components of `ltx2/video.generate`; `None` takes the default.
@@ -3175,9 +3329,9 @@ pub struct Ltx2BaseVideoGenerateInputs {
     pub negative_prompt: Option<String>,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<Sampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
+    pub scheduler: Option<Scheduler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -3268,9 +3422,9 @@ pub struct MinimaxH3VideoGenerateInputs {
     pub length: Option<u32>,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<Sampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
+    pub scheduler: Option<Scheduler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -3356,9 +3510,9 @@ pub struct MinimaxH3BaseVideoGenerateInputs {
     pub length: Option<u32>,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<Sampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
+    pub scheduler: Option<Scheduler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -3450,11 +3604,11 @@ pub struct MinimaxH3Ref2vaVideoGenerateInputs {
     pub length: Option<u32>,
     pub prompt: String,
     #[serde(rename = "refImageSize", skip_serializing_if = "Option::is_none")]
-    pub ref_image_size: Option<String>,
+    pub ref_image_size: Option<MinimaxH3Ref2vaVideoGenerateRefImageSize>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<Sampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
+    pub scheduler: Option<Scheduler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -3464,6 +3618,15 @@ pub struct MinimaxH3Ref2vaVideoGenerateInputs {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub videos: Vec<VideoInput>,
     pub width: u32,
+}
+
+/// The `refImageSize` of [`MinimaxH3Ref2vaVideoGenerateInputs`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum MinimaxH3Ref2vaVideoGenerateRefImageSize {
+    #[serde(rename = "match")]
+    Match,
+    #[serde(rename = "max")]
+    Max,
 }
 
 /// The components of `minimax_h3:ref2va/video.generate`; `None` takes the default.
@@ -3548,11 +3711,11 @@ pub struct MinimaxH3Ref2vaBaseVideoGenerateInputs {
     pub length: Option<u32>,
     pub prompt: String,
     #[serde(rename = "refImageSize", skip_serializing_if = "Option::is_none")]
-    pub ref_image_size: Option<String>,
+    pub ref_image_size: Option<MinimaxH3Ref2vaBaseVideoGenerateRefImageSize>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<Sampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
+    pub scheduler: Option<Scheduler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -3562,6 +3725,15 @@ pub struct MinimaxH3Ref2vaBaseVideoGenerateInputs {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub videos: Vec<VideoInput>,
     pub width: u32,
+}
+
+/// The `refImageSize` of [`MinimaxH3Ref2vaBaseVideoGenerateInputs`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum MinimaxH3Ref2vaBaseVideoGenerateRefImageSize {
+    #[serde(rename = "match")]
+    Match,
+    #[serde(rename = "max")]
+    Max,
 }
 
 /// The components of `minimax_h3:ref2va_base/video.generate`; `None` takes the default.
@@ -3632,14 +3804,28 @@ pub struct MinimaxH3ImageImageEditInputs {
     pub images: Vec<Media>,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<MinimaxH3ImageImageEditSampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
+    pub scheduler: Option<MinimaxH3ImageImageEditScheduler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
     pub width: u32,
+}
+
+/// The `sampler` of [`MinimaxH3ImageImageEditInputs`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum MinimaxH3ImageImageEditSampler {
+    #[serde(rename = "euler")]
+    Euler,
+}
+
+/// The `scheduler` of [`MinimaxH3ImageImageEditInputs`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum MinimaxH3ImageImageEditScheduler {
+    #[serde(rename = "simple")]
+    Simple,
 }
 
 /// The components of `minimax_h3_image/image.edit`; `None` takes the default.
@@ -3914,9 +4100,9 @@ pub struct MossImageImageGenerateInputs {
     pub negative_prompt: Option<String>,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<Sampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
+    pub scheduler: Option<Scheduler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -4189,11 +4375,76 @@ pub struct Qwen3AsrAudioTranscribeInputs {
     #[serde(default)]
     pub audios: Vec<Media>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub language: Option<String>,
+    pub language: Option<Qwen3AsrAudioTranscribeLanguage>,
     #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
     pub max_tokens: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub timestamps: Option<bool>,
+}
+
+/// The `language` of [`Qwen3AsrAudioTranscribeInputs`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum Qwen3AsrAudioTranscribeLanguage {
+    #[serde(rename = "ar")]
+    Ar,
+    #[serde(rename = "cs")]
+    Cs,
+    #[serde(rename = "da")]
+    Da,
+    #[serde(rename = "de")]
+    De,
+    #[serde(rename = "el")]
+    El,
+    #[serde(rename = "en")]
+    En,
+    #[serde(rename = "es")]
+    Es,
+    #[serde(rename = "fa")]
+    Fa,
+    #[serde(rename = "fi")]
+    Fi,
+    #[serde(rename = "fil")]
+    Fil,
+    #[serde(rename = "fr")]
+    Fr,
+    #[serde(rename = "hi")]
+    Hi,
+    #[serde(rename = "hu")]
+    Hu,
+    #[serde(rename = "id")]
+    Id,
+    #[serde(rename = "it")]
+    It,
+    #[serde(rename = "ja")]
+    Ja,
+    #[serde(rename = "ko")]
+    Ko,
+    #[serde(rename = "mk")]
+    Mk,
+    #[serde(rename = "ms")]
+    Ms,
+    #[serde(rename = "nl")]
+    Nl,
+    #[serde(rename = "pl")]
+    Pl,
+    #[serde(rename = "pt")]
+    Pt,
+    #[serde(rename = "ro")]
+    Ro,
+    #[serde(rename = "ru")]
+    Ru,
+    #[serde(rename = "sv")]
+    Sv,
+    #[serde(rename = "th")]
+    Th,
+    #[serde(rename = "tr")]
+    Tr,
+    #[serde(rename = "vi")]
+    Vi,
+    #[serde(rename = "yue")]
+    Yue,
+    #[serde(rename = "zh")]
+    Zh,
 }
 
 /// The components of `qwen3_asr/audio.transcribe`; `None` takes the default.
@@ -4244,7 +4495,7 @@ pub struct Qwen3TtsAudioSpeech {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Qwen3TtsAudioSpeechInputs {
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub language: Option<String>,
+    pub language: Option<Qwen3TtsAudioSpeechLanguage>,
     #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
     pub max_tokens: Option<u32>,
     pub prompt: String,
@@ -4269,6 +4520,33 @@ pub struct Qwen3TtsAudioSpeechInputs {
     pub top_k: Option<u32>,
     #[serde(rename = "topP", skip_serializing_if = "Option::is_none")]
     pub top_p: Option<f64>,
+}
+
+/// The `language` of [`Qwen3TtsAudioSpeechInputs`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum Qwen3TtsAudioSpeechLanguage {
+    #[serde(rename = "auto")]
+    Auto,
+    #[serde(rename = "zh")]
+    Zh,
+    #[serde(rename = "en")]
+    En,
+    #[serde(rename = "ja")]
+    Ja,
+    #[serde(rename = "ko")]
+    Ko,
+    #[serde(rename = "de")]
+    De,
+    #[serde(rename = "fr")]
+    Fr,
+    #[serde(rename = "ru")]
+    Ru,
+    #[serde(rename = "pt")]
+    Pt,
+    #[serde(rename = "es")]
+    Es,
+    #[serde(rename = "it")]
+    It,
 }
 
 /// The components of `qwen3_tts/audio.speech`; `None` takes the default.
@@ -4320,7 +4598,7 @@ pub struct Qwen3TtsVoicedesignAudioSpeech {
 pub struct Qwen3TtsVoicedesignAudioSpeechInputs {
     pub instruct: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub language: Option<String>,
+    pub language: Option<Qwen3TtsVoicedesignAudioSpeechLanguage>,
     #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
     pub max_tokens: Option<u32>,
     pub prompt: String,
@@ -4343,6 +4621,33 @@ pub struct Qwen3TtsVoicedesignAudioSpeechInputs {
     pub top_k: Option<u32>,
     #[serde(rename = "topP", skip_serializing_if = "Option::is_none")]
     pub top_p: Option<f64>,
+}
+
+/// The `language` of [`Qwen3TtsVoicedesignAudioSpeechInputs`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum Qwen3TtsVoicedesignAudioSpeechLanguage {
+    #[serde(rename = "auto")]
+    Auto,
+    #[serde(rename = "zh")]
+    Zh,
+    #[serde(rename = "en")]
+    En,
+    #[serde(rename = "ja")]
+    Ja,
+    #[serde(rename = "ko")]
+    Ko,
+    #[serde(rename = "de")]
+    De,
+    #[serde(rename = "fr")]
+    Fr,
+    #[serde(rename = "ru")]
+    Ru,
+    #[serde(rename = "pt")]
+    Pt,
+    #[serde(rename = "es")]
+    Es,
+    #[serde(rename = "it")]
+    It,
 }
 
 /// The components of `qwen3_tts:voicedesign/audio.speech`; `None` takes the default.
@@ -4403,9 +4708,9 @@ pub struct QwenImage21ImageEditInputs {
     pub negative_prompt: Option<String>,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<Sampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
+    pub scheduler: Option<Scheduler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -4475,9 +4780,9 @@ pub struct QwenImage21ImageGenerateInputs {
     pub negative_prompt: Option<String>,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<Sampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
+    pub scheduler: Option<Scheduler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -5540,11 +5845,20 @@ pub struct StableAudioAudioGenerateInputs {
     pub negative_prompt: Option<String>,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<StableAudioAudioGenerateSampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+}
+
+/// The `sampler` of [`StableAudioAudioGenerateInputs`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StableAudioAudioGenerateSampler {
+    #[serde(rename = "pingpong")]
+    Pingpong,
+    #[serde(rename = "euler")]
+    Euler,
 }
 
 /// The components of `stable_audio/audio.generate`; `None` takes the default.
@@ -6098,7 +6412,7 @@ pub struct Yue2AudioGenerateInputs {
     #[serde(rename = "maxDuration", skip_serializing_if = "Option::is_none")]
     pub max_duration: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub mode: Option<String>,
+    pub mode: Option<Yue2AudioGenerateMode>,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
@@ -6118,6 +6432,15 @@ pub struct Yue2AudioGenerateInputs {
     pub semantic_top_p: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
+}
+
+/// The `mode` of [`Yue2AudioGenerateInputs`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum Yue2AudioGenerateMode {
+    #[serde(rename = "full")]
+    Full,
+    #[serde(rename = "melody")]
+    Melody,
 }
 
 /// The components of `yue2/audio.generate`; `None` takes the default.
@@ -6233,9 +6556,9 @@ pub struct ZImageImageGenerateInputs {
     pub height: u32,
     pub prompt: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sampler: Option<String>,
+    pub sampler: Option<Sampler>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub scheduler: Option<String>,
+    pub scheduler: Option<Scheduler>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seed: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -6383,7 +6706,7 @@ pub struct Zonos3AudioSpeechInputs {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fmax: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub language: Option<String>,
+    pub language: Option<Zonos3AudioSpeechLanguage>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub loudness: Option<f64>,
     #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
@@ -6412,6 +6735,31 @@ pub struct Zonos3AudioSpeechInputs {
     pub top_k: Option<u32>,
     #[serde(rename = "topP", skip_serializing_if = "Option::is_none")]
     pub top_p: Option<f64>,
+}
+
+/// The `language` of [`Zonos3AudioSpeechInputs`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum Zonos3AudioSpeechLanguage {
+    #[serde(rename = "en_us")]
+    EnUs,
+    #[serde(rename = "en_gb")]
+    EnGb,
+    #[serde(rename = "fr_fr")]
+    FrFr,
+    #[serde(rename = "de")]
+    De,
+    #[serde(rename = "es")]
+    Es,
+    #[serde(rename = "it")]
+    It,
+    #[serde(rename = "pt_br")]
+    PtBr,
+    #[serde(rename = "ja")]
+    Ja,
+    #[serde(rename = "cmn")]
+    Cmn,
+    #[serde(rename = "ko")]
+    Ko,
 }
 
 /// The components of `zonos3/audio.speech`; `None` takes the default.
