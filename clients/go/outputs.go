@@ -175,7 +175,11 @@ func copyFile(source, target string) (_ os.FileInfo, err error) {
 	return info, os.Rename(temp.Name(), target)
 }
 
-func readContent[T any](f *File) (*T, error) {
+// JSONFile is an output file of JSON that holds a T.
+type JSONFile[T any] struct{ File }
+
+// Read reads and parses the file.
+func (f *JSONFile[T]) Read() (*T, error) {
 	data, err := f.Bytes()
 	if err != nil {
 		return nil, err

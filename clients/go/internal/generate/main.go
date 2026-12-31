@@ -399,9 +399,7 @@ func writeOutputs(b *bytes.Buffer, schemas map[string]*schema) {
 		switch {
 		case s.Properties["items"] != nil:
 		case isContent(s):
-			fmt.Fprintf(b, "\n// %s is a JSON file of %sContent.\ntype %s struct{ File }\n", name, withArticle(name), name)
-			fmt.Fprintf(b, "\n// Read reads and parses the file.\n")
-			fmt.Fprintf(b, "func (o *%s) Read() (*%sContent, error) { return readContent[%sContent](&o.File) }\n", name, name, name)
+			fmt.Fprintf(b, "\n// %s is a JSON file of %sContent.\ntype %s struct{ JSONFile[%sContent] }\n", name, withArticle(name), name, name)
 		default:
 			writeMetadata(b, schemas, name, s)
 		}

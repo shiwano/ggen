@@ -579,7 +579,7 @@ func (g *GGen) Run[R any](ctx context.Context, req Request[R], opts ...JobOption
 	if err != nil {
 		return zero, errorf(CodeInputInvalid, "the request: %v", err)
 	}
-	request, err = absolutePaths(request)
+	request, err = absolutePaths(req.kind(), request)
 	if err != nil {
 		return zero, err
 	}

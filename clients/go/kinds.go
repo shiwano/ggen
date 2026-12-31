@@ -322,60 +322,37 @@ type Audio struct {
 func (*Audio) output() {}
 
 // Beats is a JSON file of a BeatsContent.
-type Beats struct{ File }
-
-// Read reads and parses the file.
-func (o *Beats) Read() (*BeatsContent, error) { return readContent[BeatsContent](&o.File) }
+type Beats struct{ JSONFile[BeatsContent] }
 
 func (*Beats) output() {}
 
 // Cameras is a JSON file of a CamerasContent.
-type Cameras struct{ File }
-
-// Read reads and parses the file.
-func (o *Cameras) Read() (*CamerasContent, error) { return readContent[CamerasContent](&o.File) }
+type Cameras struct{ JSONFile[CamerasContent] }
 
 func (*Cameras) output() {}
 
 // Caption is a JSON file of a CaptionContent.
-type Caption struct{ File }
-
-// Read reads and parses the file.
-func (o *Caption) Read() (*CaptionContent, error) { return readContent[CaptionContent](&o.File) }
+type Caption struct{ JSONFile[CaptionContent] }
 
 func (*Caption) output() {}
 
 // Classes is a JSON file of a ClassesContent.
-type Classes struct{ File }
-
-// Read reads and parses the file.
-func (o *Classes) Read() (*ClassesContent, error) { return readContent[ClassesContent](&o.File) }
+type Classes struct{ JSONFile[ClassesContent] }
 
 func (*Classes) output() {}
 
 // Detections is a JSON file of a DetectionsContent.
-type Detections struct{ File }
-
-// Read reads and parses the file.
-func (o *Detections) Read() (*DetectionsContent, error) {
-	return readContent[DetectionsContent](&o.File)
-}
+type Detections struct{ JSONFile[DetectionsContent] }
 
 func (*Detections) output() {}
 
 // Embedding is a JSON file of an EmbeddingContent.
-type Embedding struct{ File }
-
-// Read reads and parses the file.
-func (o *Embedding) Read() (*EmbeddingContent, error) { return readContent[EmbeddingContent](&o.File) }
+type Embedding struct{ JSONFile[EmbeddingContent] }
 
 func (*Embedding) output() {}
 
 // Faces is a JSON file of a FacesContent.
-type Faces struct{ File }
-
-// Read reads and parses the file.
-func (o *Faces) Read() (*FacesContent, error) { return readContent[FacesContent](&o.File) }
+type Faces struct{ JSONFile[FacesContent] }
 
 func (*Faces) output() {}
 
@@ -391,20 +368,12 @@ func (*Image) output() {}
 func (*Images) output() {}
 
 // Intrinsics is a JSON file of an IntrinsicsContent.
-type Intrinsics struct{ File }
-
-// Read reads and parses the file.
-func (o *Intrinsics) Read() (*IntrinsicsContent, error) {
-	return readContent[IntrinsicsContent](&o.File)
-}
+type Intrinsics struct{ JSONFile[IntrinsicsContent] }
 
 func (*Intrinsics) output() {}
 
 // Poses is a JSON file of a PosesContent.
-type Poses struct{ File }
-
-// Read reads and parses the file.
-func (o *Poses) Read() (*PosesContent, error) { return readContent[PosesContent](&o.File) }
+type Poses struct{ JSONFile[PosesContent] }
 
 func (*Poses) output() {}
 
@@ -426,38 +395,22 @@ type Raster struct {
 func (*Raster) output() {}
 
 // Shots is a JSON file of a ShotsContent.
-type Shots struct{ File }
-
-// Read reads and parses the file.
-func (o *Shots) Read() (*ShotsContent, error) { return readContent[ShotsContent](&o.File) }
+type Shots struct{ JSONFile[ShotsContent] }
 
 func (*Shots) output() {}
 
 // Tracks is a JSON file of a TracksContent.
-type Tracks struct{ File }
-
-// Read reads and parses the file.
-func (o *Tracks) Read() (*TracksContent, error) { return readContent[TracksContent](&o.File) }
+type Tracks struct{ JSONFile[TracksContent] }
 
 func (*Tracks) output() {}
 
 // Trajectories is a JSON file of a TrajectoriesContent.
-type Trajectories struct{ File }
-
-// Read reads and parses the file.
-func (o *Trajectories) Read() (*TrajectoriesContent, error) {
-	return readContent[TrajectoriesContent](&o.File)
-}
+type Trajectories struct{ JSONFile[TrajectoriesContent] }
 
 func (*Trajectories) output() {}
 
 // Transcript is a JSON file of a TranscriptContent.
-type Transcript struct{ File }
-
-// Read reads and parses the file.
-func (o *Transcript) Read() (*TranscriptContent, error) {
-	return readContent[TranscriptContent](&o.File)
-}
+type Transcript struct{ JSONFile[TranscriptContent] }
 
 func (*Transcript) output() {}
 

@@ -107,23 +107,44 @@ type Model struct {
 
 // absolutePaths makes each path in the media inputs of request absolute against the current
 // directory.
-func absolutePaths(request json.RawMessage) (json.RawMessage, error) {
-	var decoded map[string]any
-	d := json.NewDecoder(bytes.NewReader(request))
-	d.UseNumber()
-	if err := d.Decode(&decoded); err != nil {
+func absolutePaths(kind string, request json.RawMessage) (json.RawMessage, error) {
+	media := mediaInputs[kind]
+	if len(media) == 0 {
+		return request, nil
+	}
+	var fields, inputs map[string]json.RawMessage
+	if err := json.Unmarshal(request, &fields); err != nil {
 		return nil, err
 	}
-	kind, _ := decoded["kind"].(string)
-	inputs, _ := decoded["inputs"].(map[string]any)
-	for _, key := range mediaInputs[kind] {
-		if value, ok := inputs[key]; ok {
-			if err := absolutePath(value); err != nil {
-				return nil, err
-			}
-		}
+	if err := json.Unmarshal(fields["inputs"], &inputs); err != nil {
+		return nil, err
 	}
-	return json.Marshal(decoded)
+	for _, key := range media {
+		raw, ok := inputs[key]
+		if !ok {
+			continue
+		}
+		var value any
+		d := json.NewDecoder(bytes.NewReader(raw))
+		d.UseNumber()
+		if err := d.Decode(&value); err != nil {
+			return nil, err
+		}
+		if err := absolutePath(value); err != nil {
+			return nil, err
+		}
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			return nil, err
+		}
+		inputs[key] = encoded
+	}
+	encoded, err := json.Marshal(inputs)
+	if err != nil {
+		return nil, err
+	}
+	fields["inputs"] = encoded
+	return json.Marshal(fields)
 }
 
 func absolutePath(value any) error {
