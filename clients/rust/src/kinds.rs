@@ -1294,6 +1294,9 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
     }
 }
 
+/// The keys inside a media input that hold files.
+pub(crate) const NESTED_MEDIA: &[&str] = &["audio", "frames"];
+
 /// A request of `ace_step/audio.generate`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AceStepAudioGenerate {

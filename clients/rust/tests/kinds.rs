@@ -1,6 +1,6 @@
 //! Generates `src/kinds.rs` from `openapi.json` with `UPDATE_KINDS=1`, and otherwise checks it.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::io::Write as _;
 use std::path::Path;
@@ -345,6 +345,7 @@ fn generate(spec: &Spec) -> String {
         }
     }
     b += "_ => &[],\n}\n}\n";
+    write_nested_media(&mut b, schemas, &kinds);
 
     for (kind, schema) in &kinds {
         write_kind(
@@ -583,6 +584,41 @@ fn write_formats(b: &mut String, schemas: &Value, kinds: &BTreeMap<&str, &str>) 
         )
         .unwrap();
     }
+}
+
+/// The keys inside a media input that hold files too.
+fn write_nested_media(b: &mut String, schemas: &Value, kinds: &BTreeMap<&str, &str>) {
+    fn collect<'a>(schemas: &'a Value, s: &'a Value, keys: &mut BTreeSet<&'a str>) {
+        for (key, property) in sorted(&s["properties"]) {
+            if [property, &property["items"]]
+                .iter()
+                .any(|p| p["$ref"].as_str().map(ref_name) == Some("MediaRef"))
+            {
+                keys.insert(key);
+            }
+        }
+        let branches = s["oneOf"].as_array().into_iter().flatten();
+        for s in branches.chain([&s["items"]]).filter(|s| s.is_object()) {
+            collect(schemas, s, keys);
+        }
+        if let Some(r) = s["$ref"].as_str() {
+            collect(schemas, &schemas[ref_name(r)], keys);
+        }
+    }
+    let mut keys = BTreeSet::new();
+    for schema in kinds.values() {
+        for key in schemas[schema]["x-media-inputs"].as_array().unwrap() {
+            let inputs = &schemas[schema]["properties"]["inputs"]["properties"];
+            collect(schemas, &inputs[key.as_str().unwrap()], &mut keys);
+        }
+    }
+    let keys = Vec::from_iter(keys);
+    writeln!(
+        b,
+        "\n/// The keys inside a media input that hold files.\n\
+         pub(crate) const NESTED_MEDIA: &[&str] = &{keys:?};"
+    )
+    .unwrap();
 }
 
 fn article(word: &str) -> &'static str {

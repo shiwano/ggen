@@ -139,20 +139,13 @@ fn media_ref(value: Value) -> Value {
     match value {
         Value::String(path) => serde_json::json!({ "path": path }),
         Value::Array(items) => Value::Array(items.into_iter().map(media_ref).collect()),
-        Value::Object(mut object) => {
-            if let Some(frames) = object.remove("frames") {
-                object.insert("frames".into(), media_ref(frames));
-            }
-            if let Some(audio) = object.remove("audio") {
-                let audio = if audio.is_null() {
-                    audio
-                } else {
-                    media_ref(audio)
-                };
-                object.insert("audio".into(), audio);
-            }
-            Value::Object(object)
-        }
+        Value::Object(object) => object
+            .into_iter()
+            .map(|(key, value)| {
+                let media = crate::kinds::NESTED_MEDIA.contains(&key.as_str());
+                (key, if media { media_ref(value) } else { value })
+            })
+            .collect(),
         value => value,
     }
 }
