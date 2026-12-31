@@ -88,7 +88,7 @@ class GGen
   # An output file of JSON.
   class JsonOutput < Output
     # What the file holds, as a `Content`.
-    def read
+    def parse
       content = JSON.parse(File.read(file, encoding: "UTF-8"), symbolize_names: true)
       self.class.const_get(:Content).from_json(content)
     end

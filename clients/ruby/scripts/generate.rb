@@ -89,7 +89,7 @@ class OutputTypes
   def json_output(name, schema)
     @nested = {}
     data("Content", @schemas.fetch(name))
-    emit(name, "JsonOutput", schema["description"], [], ["def read: () -> Content"])
+    emit(name, "JsonOutput", schema["description"], [], ["def parse: () -> Content"])
   end
 
   def file_output(name, schema)

@@ -17,43 +17,43 @@ GGen.open(engine: "fake", prune_binaries: false) do |ggen|
   end
   speech.result[:audio].sample_rate
 
-  transcript = ggen.run("qwen3_asr/audio.transcribe", inputs: { audios: ["speech.wav"] })[:transcript].read
+  transcript = ggen.run("qwen3_asr/audio.transcribe", inputs: { audios: ["speech.wav"] })[:transcript].parse
   transcript.spans.each { |span| puts span.text, span.start, span.end } if transcript.language
 
-  beats = ggen.run("beat_this/audio.beats", inputs: { audios: ["song.wav"] })[:beats].read
+  beats = ggen.run("beat_this/audio.beats", inputs: { audios: ["song.wav"] })[:beats].parse
   beats.downbeats.each { |time| puts time.round }
 
   photo = { images: ["room.png"] } # : GGen::Kinds::moge3_image_geometry_inputs
   estimate = ggen.run("moge3/image.geometry", inputs: photo)
   puts estimate[:depth].channels, estimate[:depth].byte_order
-  estimate[:intrinsics].read.matrix.first&.sum
-  ggen.run("siglip2/image.embed", inputs: { images: ["room.png"] })[:embedding].read.vector.sum
-  ggen.run("rf_detr/image.detect", inputs: { images: ["room.png"] })[:detections].read.detections.each do |detection|
+  estimate[:intrinsics].parse.matrix.first&.sum
+  ggen.run("siglip2/image.embed", inputs: { images: ["room.png"] })[:embedding].parse.vector.sum
+  ggen.run("rf_detr/image.detect", inputs: { images: ["room.png"] })[:detections].parse.detections.each do |detection|
     puts detection.label, detection.score.round(2)
     ggen.run("sam/image.segment", inputs: { images: ["room.png"], box: detection.box })
   end
-  ggen.run("transnet2/video.shots", inputs: { videos: ["clip.webm"] })[:shots].read.shots.each do |shot|
+  ggen.run("transnet2/video.shots", inputs: { videos: ["clip.webm"] })[:shots].parse.shots.each do |shot|
     puts shot.end - shot.start
   end
-  ggen.run("rf_detr/video.track", inputs: { videos: ["clip.webm"] })[:tracks].read.tracks.each do |track|
+  ggen.run("rf_detr/video.track", inputs: { videos: ["clip.webm"] })[:tracks].parse.tracks.each do |track|
     puts track.id, track.label, track.boxes.map(&:frame).max
   end
-  ggen.run("rtmw/image.pose", inputs: { images: ["room.png"], drawFace: false })[:poses].read.poses.each do |pose|
+  ggen.run("rtmw/image.pose", inputs: { images: ["room.png"], drawFace: false })[:poses].parse.poses.each do |pose|
     puts pose.keypoints.sum(&:score)
   end
-  ggen.run("yunet/image.detect", inputs: { images: ["room.png"] })[:faces].read.faces.each do |face|
+  ggen.run("yunet/image.detect", inputs: { images: ["room.png"] })[:faces].parse.faces.each do |face|
     puts face.box[:x0], face.landmarks.first&.x, face.score
   end
-  puts ggen.run("git/image.caption", inputs: { images: ["room.png"] })[:caption].read.text
-  ggen.run("videomae/video.classify", inputs: { videos: ["clip.webm"] })[:classes].read.classes.each do |found|
+  puts ggen.run("git/image.caption", inputs: { images: ["room.png"] })[:caption].parse.text
+  ggen.run("videomae/video.classify", inputs: { videos: ["clip.webm"] })[:classes].parse.classes.each do |found|
     puts found.label, found.score
   end
   moved = ggen.run("cotracker3/video.track", inputs: { videos: ["clip.webm"], points: [{ x: 4, y: 2 }] })
-  moved[:trajectories].read.trajectories.each do |trajectory|
+  moved[:trajectories].parse.trajectories.each do |trajectory|
     puts trajectory.positions.count(&:visible)
   end
   scene = ggen.run("depth_anything3:video/video.geometry", inputs: { videos: ["clip.webm"] })
-  puts scene[:points].count, scene[:cameras].read.cameras.first&.extrinsics&.dig(0, 3)
+  puts scene[:points].count, scene[:cameras].parse.cameras.first&.extrinsics&.dig(0, 3)
   ggen.run("sam/image.segment", inputs: { images: ["room.png"], points: [{ x: 4, y: 2, foreground: false }],
                                           box: { x0: 0, y0: 0, x1: 8, y1: 8 } })
 

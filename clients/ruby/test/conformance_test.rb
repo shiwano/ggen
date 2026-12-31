@@ -46,7 +46,7 @@ class ConformanceTest < Minitest::Test
 
   def check_result(result, expect, progress)
     check_outputs(result, expect["outputs"]) if expect["outputs"]
-    (expect["contents"] || {}).each { |name, contents| contains(result[name].read, contents, name) }
+    (expect["contents"] || {}).each { |name, contents| contains(result[name].parse, contents, name) }
     contains(result.request, expect["request"], "request") if expect["request"]
     return unless expect["progress"]
 

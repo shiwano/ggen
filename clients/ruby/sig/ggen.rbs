@@ -262,7 +262,7 @@ class GGen
   end
 
   class JsonOutput < Output
-    def read: () -> untyped
+    def parse: () -> untyped
   end
 
   class Images

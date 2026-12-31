@@ -13,7 +13,7 @@ class GGen
       def self.new: (beats: Array[Numeric], downbeats: Array[Numeric]) -> instance
     end
 
-    def read: () -> Content
+    def parse: () -> Content
   end
 
   class Cameras < JsonOutput
@@ -31,7 +31,7 @@ class GGen
       def self.new: (fps: Numeric, cameras: Array[Camera]) -> instance
     end
 
-    def read: () -> Content
+    def parse: () -> Content
   end
 
   class Caption < JsonOutput
@@ -41,7 +41,7 @@ class GGen
       def self.new: (text: String) -> instance
     end
 
-    def read: () -> Content
+    def parse: () -> Content
   end
 
   class Classes < JsonOutput
@@ -58,7 +58,7 @@ class GGen
       def self.new: (classes: Array[ClassScore]) -> instance
     end
 
-    def read: () -> Content
+    def parse: () -> Content
   end
 
   class Detections < JsonOutput
@@ -76,7 +76,7 @@ class GGen
       def self.new: (detections: Array[Detection]) -> instance
     end
 
-    def read: () -> Content
+    def parse: () -> Content
   end
 
   class Embedding < JsonOutput
@@ -86,7 +86,7 @@ class GGen
       def self.new: (vector: Array[Numeric]) -> instance
     end
 
-    def read: () -> Content
+    def parse: () -> Content
   end
 
   class Faces < JsonOutput
@@ -111,7 +111,7 @@ class GGen
       def self.new: (faces: Array[Face]) -> instance
     end
 
-    def read: () -> Content
+    def parse: () -> Content
   end
 
   class Image < Output
@@ -126,7 +126,7 @@ class GGen
       def self.new: (matrix: Array[Array[Numeric]]) -> instance
     end
 
-    def read: () -> Content
+    def parse: () -> Content
   end
 
   class Poses < JsonOutput
@@ -150,7 +150,7 @@ class GGen
       def self.new: (poses: Array[Pose]) -> instance
     end
 
-    def read: () -> Content
+    def parse: () -> Content
   end
 
   class Raster < Output
@@ -179,7 +179,7 @@ class GGen
       def self.new: (fps: Numeric, shots: Array[Shot]) -> instance
     end
 
-    def read: () -> Content
+    def parse: () -> Content
   end
 
   class Tracks < JsonOutput
@@ -206,7 +206,7 @@ class GGen
       def self.new: (fps: Numeric, tracks: Array[ObjectTrack]) -> instance
     end
 
-    def read: () -> Content
+    def parse: () -> Content
   end
 
   class Trajectories < JsonOutput
@@ -231,7 +231,7 @@ class GGen
       def self.new: (fps: Numeric, trajectories: Array[Trajectory]) -> instance
     end
 
-    def read: () -> Content
+    def parse: () -> Content
   end
 
   class Transcript < JsonOutput
@@ -252,7 +252,7 @@ class GGen
       def self.new: (text: String, language: String?, spans: Array[Span]) -> instance
     end
 
-    def read: () -> Content
+    def parse: () -> Content
   end
 
   class Video < Output
