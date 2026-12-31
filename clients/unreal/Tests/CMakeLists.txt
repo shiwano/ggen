@@ -1,4 +1,5 @@
-# Compiles the plugin's sources and automation tests against Stubs/, the parts of the Unreal Engine API they use.
+# Compiles the plugin's sources and automation tests against Stubs/, the parts of the Unreal Engine API they use, and
+# links the plugin's, so that a source of the C++ client without a wrapper in Private/Client fails the build.
 cmake_minimum_required(VERSION 3.21)
 project(ggen_unreal_compile LANGUAGES CXX)
 
@@ -31,6 +32,12 @@ target_include_directories(ggen_unreal PRIVATE
   ${CLIENT}/include
   ${CLIENT}/third_party
 )
+
+find_package(Threads REQUIRED)
+add_executable(ggen_unreal_link Link.cpp)
+target_compile_features(ggen_unreal_link PRIVATE cxx_std_20)
+target_include_directories(ggen_unreal_link SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Stubs)
+target_link_libraries(ggen_unreal_link PRIVATE ggen_unreal Threads::Threads)
 
 file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS ${TESTS}/Private/*.cpp)
 add_library(ggen_unreal_tests OBJECT ${TEST_SOURCES})
