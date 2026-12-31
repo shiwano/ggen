@@ -57,7 +57,7 @@ final class Session {
       this.id = id;
     }
 
-    void notify(JsonNode event) {
+    void update(JsonNode event) {
       items.add(new Event(event));
     }
 
@@ -333,9 +333,9 @@ final class Session {
         if (Json.text(e, "status") == null) {
           throw new GGenException(GGenErrorCode.INTERNAL, "a status event without status");
         }
-        job.notify(e);
+        job.update(e);
       }
-      case "log" -> job.notify(e);
+      case "log" -> job.update(e);
       case "succeeded" -> {
         if (e.hasNonNull("outputs") && !e.get("outputs").isArray()) {
           throw new GGenException(GGenErrorCode.INTERNAL, "outputs is not an array");

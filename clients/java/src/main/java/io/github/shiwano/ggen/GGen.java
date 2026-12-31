@@ -535,7 +535,7 @@ public final class GGen implements AutoCloseable {
         job.completeExceptionally(failure);
       } else if (end.succeeded() != null) {
         try {
-          job.complete(request.decode(result(end.succeeded())));
+          job.complete(request.decode(GGenResult.of(end.succeeded(), moves)));
         } catch (RuntimeException e) {
           job.completeExceptionally(e);
         }
@@ -547,34 +547,6 @@ public final class GGen implements AutoCloseable {
       }
       return;
     }
-  }
-
-  private GGenResult result(JsonNode event) {
-    Map<String, GGenOutput> outputs = new LinkedHashMap<>();
-    JsonNode list = event.get("outputs");
-    if (list != null && list.isArray()) {
-      for (JsonNode o : list) {
-        GGenOutput output = output(o);
-        outputs.put(output.name(), output);
-      }
-    }
-    JsonNode request = event.get("request");
-    return new GGenResult(
-        outputs, request instanceof ObjectNode object ? object : Json.MAPPER.createObjectNode());
-  }
-
-  private GGenOutput output(JsonNode o) {
-    String name = Json.text(o, "name");
-    String type = Json.text(o, "type");
-    if (type == null) {
-      throw new GGenException(GGenErrorCode.INTERNAL, "output " + name + " has no type");
-    }
-    GGenOutput output = Outputs.decode(type, o, moves);
-    if (output == null) {
-      throw new GGenException(
-          GGenErrorCode.INTERNAL, "output " + name + " of unknown type " + type);
-    }
-    return output;
   }
 
   /** Whether {@code s} has no unpaired surrogate, so it encodes as UTF-8. */
