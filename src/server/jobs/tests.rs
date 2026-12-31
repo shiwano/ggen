@@ -6,7 +6,10 @@ use sha2::{Digest, Sha256};
 
 #[test]
 fn statuses_match_the_job_schema() {
-    let statuses: Vec<_> = Status::ALL.iter().map(|status| status.as_str()).collect();
+    let statuses: Vec<_> = StatusName::ALL
+        .iter()
+        .map(|status| status.as_str())
+        .collect();
     let schema = &crate::openapi::openapi()["components"]["schemas"]["JobStatus"];
     assert_eq!(schema["enum"], json!(statuses));
 }

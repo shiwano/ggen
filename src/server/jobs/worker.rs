@@ -1,5 +1,4 @@
-use super::job::Status;
-use super::job::Tracker;
+use super::job::{Outcome, Stage, Tracker};
 use super::weights::{self, Meter, Stamps, model_files};
 use super::{Jobs, Loaded, LoadedSession, Paths};
 use crate::{
@@ -99,7 +98,7 @@ fn log_device_memory(backend: &str, phase: &str) {
     }
 }
 
-enum Outcome {
+enum Run {
     Finished(Result<Vec<Artifact>, Error>),
     Download,
 }
@@ -119,11 +118,7 @@ impl Jobs {
     }
 
     fn release(&self, session: &mut Option<Box<dyn Session>>) {
-        let mut state = self.state.lock().unwrap();
-        state.loaded = None;
-        state.positions();
-        self.notify_changed();
-        drop(state);
+        self.update(|state| state.loaded = None);
         drop(session.take());
     }
 
@@ -136,9 +131,7 @@ impl Jobs {
             if state.unloaded != state.unload {
                 drop(state);
                 self.release(session);
-                let mut state = self.state.lock().unwrap();
-                state.unloaded = state.unload;
-                self.notify_changed();
+                self.update(|state| state.unloaded = state.unload);
                 continue;
             }
             let Some(id) = state.queue().into_iter().next() else {
@@ -156,13 +149,8 @@ impl Jobs {
                 id,
             };
             state.active = Some(task.id.clone());
-            state
-                .jobs
-                .get_mut(&task.id)
-                .unwrap()
-                .change(Status::Loading);
-            state.positions();
-            self.notify_changed();
+            state.jobs.get_mut(&task.id).unwrap().enter(Stage::Loading);
+            self.publish(state);
             return Some(task);
         }
     }
@@ -214,22 +202,22 @@ impl Jobs {
         stamps: &mut Stamps,
         engine: &impl Engine,
         backend: &str,
-    ) -> Outcome {
+    ) -> Run {
         let paths = match self.paths(task) {
-            Ok(None) => return Outcome::Download,
+            Ok(None) => return Run::Download,
             Ok(Some(paths)) => paths,
-            Err(error) => return Outcome::Finished(Err(error)),
+            Err(error) => return Run::Finished(Err(error)),
         };
         let current = match weights::stamps(&paths, task.request["family"].as_str().unwrap()) {
             Ok(stamps) => stamps,
-            Err(error) => return Outcome::Finished(Err(error)),
+            Err(error) => return Run::Finished(Err(error)),
         };
         if session.is_some() && (task.reload || current != *stamps) {
             self.release(session);
             log_device_memory(backend, "after_drop");
         }
         *stamps = current;
-        Outcome::Finished(self.run_on_session(task, &paths, session, engine, backend))
+        Run::Finished(self.run_on_session(task, &paths, session, engine, backend))
     }
 
     fn run_on_session(
@@ -250,13 +238,11 @@ impl Jobs {
             return result;
         }
 
-        let mut state = self.state.lock().unwrap();
-        state
-            .proceed(id, seq)
-            .ok_or_else(Error::cancelled)?
-            .change(Status::Loading);
-        self.notify_changed();
-        drop(state);
+        self.update(|state| {
+            let job = state.proceed(id, seq).ok_or_else(Error::cancelled)?;
+            job.enter(Stage::Loading);
+            Ok::<_, Error>(())
+        })?;
         crate::joblog::write(
             Level::Warn,
             "Retrying the job with a fresh session after out of memory.\n",
@@ -289,68 +275,50 @@ impl Jobs {
                 session.insert(loaded)
             }
         };
-        let mut state = self.state.lock().unwrap();
-        state.loaded = Some(Loaded {
-            config: task.config.clone(),
-            family: task.request["family"].as_str().unwrap().to_owned(),
-            variant: task.request["variant"].as_str().map(str::to_owned),
-        });
-        state
-            .proceed(id, seq)
-            .ok_or_else(Error::cancelled)?
-            .change(Status::Running);
-        state.positions();
-        self.notify_changed();
-        drop(state);
+        self.update(|state| {
+            state.loaded = Some(Loaded {
+                config: task.config.clone(),
+                family: task.request["family"].as_str().unwrap().to_owned(),
+                variant: task.request["variant"].as_str().map(str::to_owned),
+            });
+            let job = state.proceed(id, seq).ok_or_else(Error::cancelled)?;
+            job.enter(Stage::Running);
+            Ok::<_, Error>(())
+        })?;
         let mut progress = |stage: &str, completed, total| {
-            let mut state = self.state.lock().unwrap();
-            let Some(j) = state.proceed(id, seq) else {
-                return false;
-            };
-            let Tracker::Segments(segments) = &mut j.tracker else {
-                return true;
-            };
-            let (changed, segment) = segments.update(stage, completed, total);
-            let logged = segment.is_some_and(|line| j.log.write(Some(Level::Debug), &line));
-            if (changed || logged) && j.touch() {
-                self.notify_changed();
-            }
-            true
+            self.progress(id, seq, |job| {
+                let Tracker::Segments(segments) = &mut job.tracker else {
+                    return false;
+                };
+                let (changed, segment) = segments.update(stage, completed, total);
+                let logged = segment.is_some_and(|line| job.log.write(Some(Level::Debug), &line));
+                changed || logged
+            })
         };
         let files = session.run(&task.request, &mut progress)?;
         crate::output::apply_formats(&task.request, files, &mut progress)
     }
 
-    fn finish(&self, task: &Task, outcome: Outcome) {
-        let outcome = match outcome {
-            Outcome::Finished(Ok(files)) => {
+    fn finish(&self, task: &Task, run: Run) {
+        let outcome = match run {
+            Run::Finished(Ok(artifacts)) => {
                 let fps = rules::output_fps(&task.request);
-                Some(
-                    crate::output::describe(&task.id, &files, fps.as_ref())
-                        .map(|outputs| (files, outputs)),
-                )
-            }
-            Outcome::Finished(Err(error)) => Some(Err(error)),
-            Outcome::Download => None,
-        };
-        let mut uploads = Retained::default();
-        let mut state = self.state.lock().unwrap();
-        if let Some(j) = state.unfinished(&task.id, task.seq) {
-            j.log.end();
-            uploads = match outcome {
-                None => j.change(Status::Downloading),
-                Some(Ok((files, outputs))) => {
-                    j.outputs = outputs;
-                    j.artifacts = files;
-                    j.change(Status::Succeeded)
+                match crate::output::describe(&task.id, &artifacts, fps.as_ref()) {
+                    Ok(outputs) => Some(Outcome::Succeeded { outputs, artifacts }),
+                    Err(error) => Some(Outcome::Failed(error)),
                 }
-                Some(Err(error)) => j.fail(error),
-            };
-        }
-        state.active = None;
-        state.positions();
-        self.notify_changed();
-        drop(state);
-        drop(uploads);
+            }
+            Run::Finished(Err(error)) => Some(Outcome::Failed(error)),
+            Run::Download => None,
+        };
+        self.update(|state| {
+            state.active = None;
+            if let Some(outcome) = outcome {
+                state.finish_run(&task.id, task.seq, outcome);
+            } else if let Some(job) = state.unfinished(&task.id, task.seq) {
+                job.log.end();
+                job.enter(Stage::Downloading);
+            }
+        });
     }
 }

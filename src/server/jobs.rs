@@ -2,14 +2,14 @@ use crate::error::{Code, Error};
 use crate::joblog::Level;
 use crate::operations::integral_numbers;
 use crate::session::Session;
-use job::{Job, Status};
+use job::{Job, Outcome, Stage, StatusName};
 use request::Prepared;
 use serde_json::{Value, json};
 use std::{
     collections::HashMap,
     path::PathBuf,
     sync::{
-        Arc, Condvar, Mutex,
+        Arc, Condvar, Mutex, MutexGuard,
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
     time::{Duration, Instant},
@@ -44,6 +44,8 @@ struct State {
     stop: bool,
     unload: u64,
     unloaded: u64,
+    /// What a change let go of, dropped once unlocked, since it may hold files.
+    released: Vec<Box<dyn Send>>,
 }
 impl State {
     fn can_reuse(&self, job: &Job) -> bool {
@@ -58,7 +60,7 @@ impl State {
         let mut jobs: Vec<_> = self
             .jobs
             .iter()
-            .filter(|(_, j)| j.status == Status::Queued)
+            .filter(|(_, j)| j.is(Stage::Queued))
             .collect();
         jobs.sort_by_key(|(_, j)| (!self.can_reuse(j), j.seq));
         jobs.into_iter().map(|(id, _)| id.clone()).collect()
@@ -69,19 +71,64 @@ impl State {
         }
     }
     fn busy(&self) -> bool {
-        self.jobs.values().any(|job| !job.status.terminal())
+        self.jobs.values().any(|job| job.finished().is_none())
     }
 
     fn unfinished(&mut self, id: &str, seq: u64) -> Option<&mut Job> {
         self.jobs
             .get_mut(id)
-            .filter(|j| j.seq == seq && !j.status.terminal())
+            .filter(|j| j.seq == seq && j.finished().is_none())
     }
     fn proceed(&mut self, id: &str, seq: u64) -> Option<&mut Job> {
         if self.stop {
             return None;
         }
         self.unfinished(id, seq)
+    }
+    /// Finishes a job unless it already has.
+    fn finish(&mut self, id: &str, outcome: Outcome) {
+        match self.jobs.get_mut(id) {
+            Some(job) if job.finished().is_none() => {
+                self.released.push(Box::new(job.finish(outcome)));
+            }
+            _ => self.released.push(Box::new(outcome)),
+        }
+    }
+    /// Finishes the job a thread worked on, unless it has finished meanwhile.
+    fn finish_run(&mut self, id: &str, seq: u64, outcome: Outcome) {
+        if self.unfinished(id, seq).is_some() {
+            self.finish(id, outcome);
+        } else {
+            self.released.push(Box::new(outcome));
+        }
+    }
+    fn remove(&mut self, id: &str) {
+        if let Some(job) = self.jobs.remove(id) {
+            job.wake();
+            self.released.push(Box::new(job));
+        }
+    }
+    fn stop(&mut self) {
+        self.stop = true;
+        self.jobs.values().for_each(Job::wake);
+    }
+    /// Removes the expired jobs and flushes the revisions due. Returns whether anything changed.
+    fn expire(&mut self, now: Instant) -> bool {
+        let expired: Vec<_> = self
+            .jobs
+            .iter()
+            .filter(|(_, job)| job.expires().is_some_and(|at| at <= now))
+            .map(|(id, _)| id.clone())
+            .collect();
+        expired.iter().for_each(|id| self.remove(id));
+        let mut changed = !expired.is_empty();
+        for job in self.jobs.values_mut() {
+            if job.flush_at().is_some_and(|at| at <= now) {
+                job.bump();
+                changed = true;
+            }
+        }
+        changed
     }
 }
 
@@ -223,20 +270,21 @@ impl Jobs {
         state.seq += 1;
         let fetch = request.fetch;
         let ttl = Duration::from_millis(self.ttl.load(Ordering::Relaxed));
-        let mut job = Job::new(id, body, request, state.seq, ttl);
-        if needs_download {
-            job.status = Status::Downloading;
-        } else if fetch {
-            job.change(Status::Succeeded);
-        }
+        let stage = if needs_download {
+            Stage::Downloading
+        } else {
+            Stage::Queued
+        };
+        let job = Job::new(id, body, request, stage, state.seq, ttl);
         state.jobs.insert(id.into(), job);
         drop(upload_entries);
+        if fetch && !needs_download {
+            state.finish(id, Outcome::done());
+        }
         state.positions();
-        self.notify_changed();
-        Ok(Submission {
-            created: true,
-            job: state.jobs[id].info(),
-        })
+        let job = state.jobs[id].info();
+        self.publish(state);
+        Ok(Submission { created: true, job })
     }
 
     pub fn list(&self, statuses: Option<&str>) -> Result<Value, Error> {
@@ -245,7 +293,7 @@ impl Jobs {
                 statuses
                     .split(',')
                     .map(|name| {
-                        Status::ALL
+                        StatusName::ALL
                             .iter()
                             .copied()
                             .find(|status| status.as_str() == name)
@@ -260,15 +308,50 @@ impl Jobs {
         let mut jobs: Vec<_> = state
             .jobs
             .values()
-            .filter(|job| filter.as_ref().is_none_or(|f| f.contains(&job.status)))
+            .filter(|job| {
+                filter
+                    .as_ref()
+                    .is_none_or(|f| f.contains(&job.status.name()))
+            })
             .collect();
         jobs.sort_by_key(|job| job.seq);
         let jobs: Vec<_> = jobs.into_iter().map(Job::summary).collect();
         Ok(json!({ "jobs": jobs }))
     }
 
-    fn notify_changed(&self) {
+    /// Applies `change` to the state and publishes it.
+    fn update<T>(&self, change: impl FnOnce(&mut State) -> T) -> T {
+        let mut state = self.state.lock().unwrap();
+        let result = change(&mut state);
+        self.publish(state);
+        result
+    }
+
+    /// Unlocks a changed state: renumbers the queue, wakes the threads and drops what was released.
+    fn publish(&self, mut state: MutexGuard<State>) {
+        state.positions();
+        let released = std::mem::take(&mut state.released);
         self.changed.notify_all();
+        drop(state);
+        drop(released);
+    }
+
+    /// Applies `change`, which returns whether it changed the fraction or the log, to a job.
+    /// Returns whether the job goes on.
+    fn progress(&self, id: &str, seq: u64, change: impl FnOnce(&mut Job) -> bool) -> bool {
+        let mut state = self.state.lock().unwrap();
+        let Some(job) = state.proceed(id, seq) else {
+            return false;
+        };
+        if change(job) && job.touch() {
+            self.changed.notify_all();
+        }
+        true
+    }
+
+    fn info(&self, id: &str) -> Result<Value, Error> {
+        let state = self.state.lock().unwrap();
+        state.jobs.get(id).map(Job::info).ok_or_else(missing)
     }
 
     pub async fn wait(&self, id: &str, since: Option<u64>, wait: u64) -> Result<Value, Error> {
@@ -295,49 +378,38 @@ impl Jobs {
                 return Ok(info);
             }
             if tokio::time::timeout_at(deadline, notified).await.is_err() {
-                return self.get(id, None, 0);
+                return self.info(id);
             }
         }
     }
 
+    /// `wait` for a thread outside an async runtime.
     pub fn get(&self, id: &str, since: Option<u64>, wait: u64) -> Result<Value, Error> {
-        let state = self.state.lock().unwrap();
-        let (state, _) = self
-            .changed
-            .wait_timeout_while(state, Duration::from_millis(wait.min(60000)), |s| {
-                !s.stop && since.is_some_and(|n| s.jobs.get(id).is_some_and(|j| j.revision <= n))
-            })
-            .unwrap();
-        state.jobs.get(id).map(Job::info).ok_or_else(missing)
+        if since.is_none() || wait == 0 {
+            return self.info(id);
+        }
+        tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()?
+            .block_on(self.wait(id, since, wait))
     }
 
     pub fn cancel(&self, id: &str) -> Result<Value, Error> {
-        let mut state = self.state.lock().unwrap();
-        let j = state.jobs.get_mut(id).ok_or_else(missing)?;
-        let mut uploads = super::media::Retained::default();
-        if !j.status.terminal() {
-            j.log.end();
-            uploads = j.change(Status::Cancelled);
-        }
-        let info = j.info();
-        state.positions();
-        self.notify_changed();
-        drop(state);
-        drop(uploads);
-        Ok(info)
+        self.update(|state| {
+            state.finish(id, Outcome::Cancelled);
+            state.jobs.get(id).map(Job::info).ok_or_else(missing)
+        })
     }
 
     pub fn delete(&self, id: &str) -> Result<(), Error> {
-        let mut state = self.state.lock().unwrap();
-        if !state.jobs.get(id).ok_or_else(missing)?.status.terminal() {
-            return Err(conflict());
-        }
-        let removed = state.jobs.remove(id);
-        removed.iter().for_each(|job| job.waiters.notify_waiters());
-        self.notify_changed();
-        drop(state);
-        drop(removed);
-        Ok(())
+        self.update(|state| {
+            let job = state.jobs.get(id).ok_or_else(missing)?;
+            if job.finished().is_none() {
+                return Err(conflict());
+            }
+            state.remove(id);
+            Ok(())
+        })
     }
     pub fn output(
         &self,
@@ -348,7 +420,7 @@ impl Jobs {
         let state = self.state.lock().unwrap();
         let j = state.jobs.get(id).ok_or_else(missing)?;
         let file = j
-            .artifacts
+            .artifacts()
             .iter()
             .find(|file| file.name == name && file.index == index)
             .ok_or_else(missing)?;
@@ -367,7 +439,7 @@ impl Jobs {
             && j.log.write(level, text)
             && j.touch()
         {
-            self.notify_changed();
+            self.changed.notify_all();
         }
     }
     pub fn loaded(&self) -> Value {
@@ -384,13 +456,14 @@ impl Jobs {
             .unwrap_or(Value::Null)
     }
     pub fn unload(&self) -> Result<(), Error> {
-        let mut state = self.state.lock().unwrap();
-        if state.active.is_some() {
-            return Err(conflict());
-        }
-        state.unload += 1;
-        let epoch = state.unload;
-        self.notify_changed();
+        let epoch = self.update(|state| {
+            if state.active.is_some() {
+                return Err(conflict());
+            }
+            state.unload += 1;
+            Ok(state.unload)
+        })?;
+        let state = self.state.lock().unwrap();
         drop(
             self.changed
                 .wait_while(state, |s| !s.stop && s.unloaded < epoch)
@@ -406,12 +479,13 @@ impl Jobs {
 
     /// Stops unless a job was submitted after the `submitted`th or is still queued or running.
     pub fn stop_if_idle(&self, submitted: u64) -> bool {
-        let state = self.state.lock().unwrap();
-        if State::busy(&state) || state.seq != submitted {
-            return false;
-        }
-        self.stop_locked(state);
-        true
+        self.update(|state| {
+            let idle = !state.busy() && state.seq == submitted;
+            if idle {
+                state.stop();
+            }
+            idle
+        })
     }
 
     pub fn set_offline(&self) {
@@ -429,55 +503,23 @@ impl Jobs {
         let mut state = self.state.lock().unwrap();
         while !state.stop {
             let now = Instant::now();
-            let expired: Vec<_> = state
-                .jobs
-                .iter()
-                .filter(|(_, job)| job.expires.as_ref().is_some_and(|(at, _)| *at <= now))
-                .map(|(id, _)| id.clone())
-                .collect();
-            let removed: Vec<_> = expired
-                .iter()
-                .filter_map(|id| state.jobs.remove(id))
-                .collect();
-            removed.iter().for_each(|job| job.waiters.notify_waiters());
-            let mut changed = !removed.is_empty();
-            for job in state.jobs.values_mut() {
-                if job.flush_at().is_some_and(|at| at <= now) {
-                    job.bump();
-                    changed = true;
-                }
-            }
-            if changed {
-                self.notify_changed();
+            if state.expire(now) {
+                self.publish(state);
+                state = self.state.lock().unwrap();
+                continue;
             }
             let next = state
                 .jobs
                 .values()
-                .filter_map(|job| job.expires.as_ref().map(|(at, _)| *at))
-                .chain(state.jobs.values().filter_map(Job::flush_at))
+                .flat_map(|job| [job.expires(), job.flush_at()])
+                .flatten()
                 .min();
             let timeout = next.map_or(DEFAULT_TTL, |at| at.saturating_duration_since(now));
-            if !removed.is_empty() {
-                drop(state);
-                drop(removed);
-                state = self.state.lock().unwrap();
-                continue;
-            }
             state = self.changed.wait_timeout(state, timeout).unwrap().0;
         }
     }
 
     pub fn stop(&self) {
-        self.stop_locked(self.state.lock().unwrap());
-    }
-
-    fn stop_locked(&self, mut state: std::sync::MutexGuard<State>) {
-        state.stop = true;
-        state
-            .jobs
-            .values()
-            .for_each(|job| job.waiters.notify_waiters());
-        drop(state);
-        self.notify_changed();
+        self.update(State::stop);
     }
 }

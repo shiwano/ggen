@@ -1,13 +1,12 @@
 use super::{
     Jobs, Paths,
-    job::{Status, Tracker},
+    job::{Outcome, Stage, Tracker},
 };
 use crate::error::Error;
 use crate::joblog::Level;
 use crate::models::{Record, find_model, read_record};
 use crate::server::{
     downloads,
-    media::Retained,
     progress::{Bytes, Count},
 };
 use serde_json::Value;
@@ -101,14 +100,14 @@ pub(super) fn url(component: &Value) -> Result<&str, Error> {
 impl Jobs {
     pub(super) fn download(&self) {
         loop {
-            let mut state = self.state.lock().unwrap();
+            let state = self.state.lock().unwrap();
             if state.stop {
                 return;
             }
             let next = state
                 .jobs
                 .iter()
-                .filter(|(_, j)| j.status == Status::Downloading)
+                .filter(|(_, j)| j.is(Stage::Downloading))
                 .min_by_key(|(_, j)| j.seq)
                 .map(|(id, j)| (id.clone(), j.seq, j.request.clone()));
             let Some((id, seq, request)) = next else {
@@ -135,30 +134,22 @@ impl Jobs {
                     Ok::<_, Error>(())
                 })
                 .map_err(|e| e.about(request["family"].as_str().unwrap_or_default()));
-            let mut uploads = Retained::default();
-            state = self.state.lock().unwrap();
-            if let Some(j) = state.unfinished(&id, seq) {
-                match result {
-                    Ok(()) if j.fetch => uploads = j.change(Status::Succeeded),
-                    Ok(()) => uploads = j.change(Status::Queued),
-                    Err(error) => uploads = j.fail(error),
-                }
-            }
-            state.positions();
-            self.notify_changed();
-            drop(state);
-            drop(uploads);
+            self.update(|state| match result {
+                Err(error) => state.finish_run(&id, seq, Outcome::Failed(error)),
+                Ok(()) => match state.unfinished(&id, seq) {
+                    Some(job) if job.fetch => state.finish(&id, Outcome::done()),
+                    Some(job) => job.enter(Stage::Queued),
+                    None => {}
+                },
+            });
         }
     }
 
     pub(super) fn track(&self, id: &str, seq: u64, bytes: Bytes, sizes: Option<Sizes>) {
-        let mut state = self.state.lock().unwrap();
-        if let Some(j) = state.proceed(id, seq) {
-            j.tracker = Tracker::Bytes(bytes, sizes);
-            if j.touch() {
-                self.notify_changed();
-            }
-        }
+        self.progress(id, seq, |job| {
+            job.tracker = Tracker::Bytes(bytes, sizes);
+            true
+        });
     }
 
     /// Tracks the bytes of a job's download, and asks for the size of each missing file.
@@ -198,26 +189,22 @@ impl Jobs {
     }
 
     pub(super) fn report(&self, meter: &Meter, step: Step) -> Result<(), Error> {
-        let mut state = self.state.lock().unwrap();
-        let Some(j) = state.proceed(meter.id, meter.seq) else {
-            return Err(Error::cancelled());
-        };
-        let Tracker::Bytes(bytes, sizes) = &mut j.tracker else {
-            return Ok(());
-        };
-        let mut changed = false;
-        for (index, size) in sizes.iter().flat_map(|sizes| sizes.sizes.try_iter()) {
-            changed |= bytes.size(index, size);
-        }
-        changed |= match step {
-            Step::Check => false,
-            Step::Wait => bytes.wait(),
-            Step::Count(done, total) => bytes.count(meter.index, done, total),
-        };
-        if changed && j.touch() {
-            self.notify_changed();
-        }
-        Ok(())
+        let proceeds = self.progress(meter.id, meter.seq, |job| {
+            let Tracker::Bytes(bytes, sizes) = &mut job.tracker else {
+                return false;
+            };
+            let mut changed = false;
+            for (index, size) in sizes.iter().flat_map(|sizes| sizes.sizes.try_iter()) {
+                changed |= bytes.size(index, size);
+            }
+            changed
+                | match step {
+                    Step::Check => false,
+                    Step::Wait => bytes.wait(),
+                    Step::Count(done, total) => bytes.count(meter.index, done, total),
+                }
+        });
+        proceeds.then_some(()).ok_or_else(Error::cancelled)
     }
 
     pub(super) fn locate(&self, component: &Value) -> Result<Option<Local>, Error> {
