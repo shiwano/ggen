@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,8 +23,6 @@ namespace GGen
         private static readonly List<(GGenSession Session, bool Playing)> Sessions = new List<(GGenSession, bool)>();
         private static CancellationTokenSource PlayMode = new CancellationTokenSource();
         private static CancellationTokenSource Domain = new CancellationTokenSource();
-        private static readonly MethodInfo CloneMethod =
-            typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
         static GGenUnity()
         {
@@ -103,8 +100,11 @@ namespace GGen
 
         internal static GGenOptions Bundled(GGenOptions options, string binaryDir, string modelDir)
         {
-            var copy = (GGenOptions)CloneMethod.Invoke(options, null)!;
-            copy.ModelDirs = options.ModelDirs.Count > 0 || !Directory.Exists(modelDir) ? options.ModelDirs.ToList() : new List<string> { modelDir };
+            var copy = options.Clone();
+            if (copy.ModelDirs.Count == 0 && Directory.Exists(modelDir))
+            {
+                copy.ModelDirs.Add(modelDir);
+            }
             if (options.BinaryDir == null && HasBundledBackend(binaryDir))
             {
                 MarkExecutable(binaryDir);
