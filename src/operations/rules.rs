@@ -1,6 +1,13 @@
-use super::registry::{error, invalid};
+use super::{
+    Operation,
+    input::InputType,
+    registry::{error, invalid},
+};
 use crate::error::{Code, Error};
 use serde_json::Value;
+
+#[cfg(test)]
+mod tests;
 
 pub(crate) const H3_MIN_REFERENCE_FRAMES: i64 = 5;
 
@@ -8,33 +15,9 @@ pub(crate) fn h3_reference_frames(frames: usize, fps: f64) -> i64 {
     (frames as f64 * 24. / fps).round() as i64
 }
 
-pub(crate) fn prepare_component(family: &str) -> Option<&'static str> {
-    matches!(family, "fish_drama3" | "qwen3_tts").then_some("asr")
-}
-
-pub(crate) fn prepares_request(family: &str, component: &str) -> bool {
-    prepare_component(family) == Some(component)
-}
-
 pub(crate) const QWEN3_ALIGNER_LANGUAGES: [&str; 11] = [
     "de", "en", "es", "fr", "it", "ja", "ko", "pt", "ru", "yue", "zh",
 ];
-
-pub(crate) fn min_audio_seconds(family: &str) -> Option<f64> {
-    match family {
-        "cohere_asr2" => Some(0.02),
-        "beat_this" => Some(0.024),
-        _ => None,
-    }
-}
-
-pub(crate) fn max_audio_channels(family: &str) -> Option<u16> {
-    matches!(family, "bs_roformer" | "htdemucs").then_some(2)
-}
-
-pub(crate) fn rejects_silent_audio(family: &str) -> bool {
-    family == "sidon"
-}
 
 pub(super) fn unused_component(family: &str, key: &str, body: &Value) -> bool {
     if (family, key) == ("qwen3_asr", "aligner") {
@@ -53,47 +36,9 @@ fn needs_transcript(inputs: &Value) -> bool {
         .is_some_and(|references| references.iter().any(|r| r.get("text").is_none()))
 }
 
-pub(crate) const IMAGING_FAMILIES: [&str; 30] = [
-    "moge2",
-    "moge3",
-    "depth_anything3",
-    "ben2",
-    "birefnet",
-    "vitmatte",
-    "sam",
-    "sam2_1",
-    "sam3",
-    "sam3_1",
-    "rf_detr",
-    "anyline",
-    "lama",
-    "realesrgan",
-    "real_cugan",
-    "nafnet",
-    "siglip2",
-    "dinov2",
-    "rife",
-    "fgt",
-    "transnet2",
-    "video_depth_anything",
-    "videoprism",
-    "ddcolor",
-    "rtmw",
-    "dwpose",
-    "yunet",
-    "git",
-    "videomae",
-    "cotracker3",
-];
-
-/// Whether imaging.cpp runs the family.
-pub(crate) fn imaging(family: &str) -> bool {
-    IMAGING_FAMILIES.contains(&family)
-}
-
 pub(crate) const IMAGING_MAX_EDGE: u32 = 16384;
 const REALESRGAN_SCALE: u64 = 4;
-const REALESRGAN_MAX_OUTPUT_EDGE: u32 = 16384;
+const REALESRGAN_MAX_OUTPUT_EDGE: u64 = 16384;
 /// The scale, 2 or 4, is known only once the model is loaded.
 const REAL_CUGAN_MAX_EDGE: u32 = 4096;
 /// The engine rejects this many padded pixels on CUDA and ROCm.
@@ -102,23 +47,374 @@ const NAFNET_PIXEL_LIMIT: u64 = 33_554_432;
 const YUNET_CELL_LIMIT: u64 = i32::MAX as u64 / 64;
 const RIFE_PIXEL_LIMIT: u64 = 1 << 24;
 
+type Size = (u32, u32);
+
+/// The values an input may take, `step` apart.
+struct Steps {
+    key: &'static str,
+    form: &'static str,
+    step: i64,
+    round_up: fn(i64) -> i64,
+}
+
+const H3_LENGTH: Steps = Steps {
+    key: "length",
+    form: "17n + 5",
+    step: 17,
+    round_up: |length| 5 + (length.max(5) - 5 + 16) / 17 * 17,
+};
+const LTX2_LENGTH: Steps = Steps {
+    key: "length",
+    form: "8n + 1",
+    step: 8,
+    round_up: |length| 1 + (length.max(1) + 6) / 8 * 8,
+};
+const SEEDVR2_CHUNK: Steps = Steps {
+    key: "temporalChunkSize",
+    form: "4n + 1",
+    step: 4,
+    round_up: |size| 1 + (size + 2) / 4 * 4,
+};
+
+/// What only some families need.
+struct Rules {
+    /// The component that prepares a request before the engine runs.
+    prepares: Option<&'static str>,
+    min_audio_seconds: Option<f64>,
+    max_audio_channels: Option<u16>,
+    rejects_silent_audio: bool,
+    steps: Option<Steps>,
+    inputs: fn(&Value) -> Result<(), Error>,
+    /// Checks the first image against the output of an upscaler.
+    upscaled: fn(&Value, Size) -> Result<(), Error>,
+    /// Checks the first image against what imaging.cpp takes.
+    image: fn(&Value, Size) -> Result<(), Error>,
+    video: fn(&Value, Size) -> Result<(), Error>,
+    /// The size of the video written, and the field that decides it.
+    written: fn(&Value, Size) -> Option<(Size, &'static str)>,
+}
+
+const PLAIN: Rules = Rules {
+    prepares: None,
+    min_audio_seconds: None,
+    max_audio_channels: None,
+    rejects_silent_audio: false,
+    steps: None,
+    inputs: |_| Ok(()),
+    upscaled: |_, _| Ok(()),
+    image: |_, _| Ok(()),
+    video: |_, _| Ok(()),
+    written: |_, _| None,
+};
+/// A family that reads a video.
+const VIDEO: Rules = Rules {
+    video: read_video,
+    ..PLAIN
+};
+
+/// The families with rules of their own.
+static FAMILIES: [(&str, Rules); 38] = [
+    (
+        "minimax_h3",
+        Rules {
+            steps: Some(H3_LENGTH),
+            ..PLAIN
+        },
+    ),
+    (
+        "ltx2",
+        Rules {
+            steps: Some(LTX2_LENGTH),
+            ..PLAIN
+        },
+    ),
+    (
+        "seedvr2",
+        Rules {
+            steps: Some(SEEDVR2_CHUNK),
+            written: seedvr2_written,
+            ..PLAIN
+        },
+    ),
+    (
+        "relay_vsr",
+        Rules {
+            video: relay_vsr,
+            written: relay_vsr_written,
+            ..PLAIN
+        },
+    ),
+    (
+        "kandinsky_imagesr",
+        Rules {
+            upscaled: kandinsky_imagesr,
+            ..PLAIN
+        },
+    ),
+    (
+        "fibo2",
+        Rules {
+            inputs: fibo2,
+            ..PLAIN
+        },
+    ),
+    (
+        "ideogram4",
+        Rules {
+            inputs: ideogram4,
+            ..PLAIN
+        },
+    ),
+    (
+        "stable_audio",
+        Rules {
+            inputs: stable_audio,
+            ..PLAIN
+        },
+    ),
+    (
+        "irodori_tts",
+        Rules {
+            inputs: irodori_tts,
+            ..PLAIN
+        },
+    ),
+    (
+        "zonos3",
+        Rules {
+            inputs: zonos3,
+            ..PLAIN
+        },
+    ),
+    (
+        "fish_drama3",
+        Rules {
+            prepares: Some("asr"),
+            inputs: fish_drama3,
+            ..PLAIN
+        },
+    ),
+    (
+        "qwen3_tts",
+        Rules {
+            prepares: Some("asr"),
+            ..PLAIN
+        },
+    ),
+    (
+        "cohere_asr2",
+        Rules {
+            min_audio_seconds: Some(0.02),
+            ..PLAIN
+        },
+    ),
+    (
+        "beat_this",
+        Rules {
+            min_audio_seconds: Some(0.024),
+            ..PLAIN
+        },
+    ),
+    (
+        "bs_roformer",
+        Rules {
+            max_audio_channels: Some(2),
+            ..PLAIN
+        },
+    ),
+    (
+        "htdemucs",
+        Rules {
+            max_audio_channels: Some(2),
+            ..PLAIN
+        },
+    ),
+    (
+        "sidon",
+        Rules {
+            rejects_silent_audio: true,
+            ..PLAIN
+        },
+    ),
+    (
+        "realesrgan",
+        Rules {
+            upscaled: realesrgan,
+            ..PLAIN
+        },
+    ),
+    (
+        "real_cugan",
+        Rules {
+            upscaled: real_cugan,
+            ..PLAIN
+        },
+    ),
+    (
+        "anyline",
+        Rules {
+            inputs: anyline,
+            image: anyline_image,
+            ..PLAIN
+        },
+    ),
+    (
+        "nafnet",
+        Rules {
+            image: nafnet,
+            ..PLAIN
+        },
+    ),
+    (
+        "yunet",
+        Rules {
+            image: yunet,
+            ..PLAIN
+        },
+    ),
+    (
+        "sam",
+        Rules {
+            inputs: check_boxes,
+            ..PLAIN
+        },
+    ),
+    (
+        "sam2_1",
+        Rules {
+            inputs: check_boxes,
+            written: as_read,
+            ..VIDEO
+        },
+    ),
+    (
+        "sam3",
+        Rules {
+            inputs: sam3,
+            ..PLAIN
+        },
+    ),
+    (
+        "sam3_1",
+        Rules {
+            inputs: sam3,
+            video: sam3_1,
+            written: as_read,
+            ..PLAIN
+        },
+    ),
+    (
+        "rtmw",
+        Rules {
+            inputs: check_boxes,
+            ..PLAIN
+        },
+    ),
+    (
+        "dwpose",
+        Rules {
+            inputs: check_boxes,
+            ..PLAIN
+        },
+    ),
+    ("transnet2", VIDEO),
+    ("rf_detr", VIDEO),
+    ("videoprism", VIDEO),
+    ("git", VIDEO),
+    ("videomae", VIDEO),
+    (
+        "depth_anything3",
+        Rules {
+            image: depth_anything3_input,
+            video: depth_anything3,
+            ..PLAIN
+        },
+    ),
+    (
+        "video_depth_anything",
+        Rules {
+            video: video_depth_anything,
+            written: as_read,
+            ..PLAIN
+        },
+    ),
+    (
+        "cotracker3",
+        Rules {
+            video: cotracker3,
+            ..PLAIN
+        },
+    ),
+    (
+        "rife",
+        Rules {
+            inputs: |request| rife_fps(request, "inputs.videos[0].fps"),
+            video: rife,
+            written: as_read,
+            ..PLAIN
+        },
+    ),
+    (
+        "fgt",
+        Rules {
+            inputs: track_ids,
+            video: fgt,
+            written: as_read,
+            ..PLAIN
+        },
+    ),
+];
+
+fn rules(family: &str) -> &'static Rules {
+    FAMILIES
+        .iter()
+        .find(|(name, _)| *name == family)
+        .map_or(const { &PLAIN }, |(_, rules)| rules)
+}
+
+pub(crate) fn prepare_component(family: &str) -> Option<&'static str> {
+    rules(family).prepares
+}
+
+pub(crate) fn prepares_request(family: &str, component: &str) -> bool {
+    prepare_component(family) == Some(component)
+}
+
+pub(crate) fn min_audio_seconds(family: &str) -> Option<f64> {
+    rules(family).min_audio_seconds
+}
+
+pub(crate) fn max_audio_channels(family: &str) -> Option<u16> {
+    rules(family).max_audio_channels
+}
+
+pub(crate) fn rejects_silent_audio(family: &str) -> bool {
+    rules(family).rejects_silent_audio
+}
+
+pub(super) fn check(operation: &Operation, request: &Value) -> Result<(), Error> {
+    check_scheduler_steps(&request["inputs"])?;
+    let rules = rules(&operation.family);
+    if let Some(steps) = &rules.steps {
+        steps.check(request)?;
+    }
+    if operation.family == "minimax_h3" && h3_takes_references(operation.variant.as_deref()) {
+        minimax_h3_ref2va(request)?;
+    }
+    (rules.inputs)(request)
+}
+
 /// Checks the uploaded images of an imaging.cpp family against each other and the inputs.
 pub(crate) fn check_images(
     family: &str,
     request: &Value,
-    sizes: &[(String, (u32, u32))],
+    sizes: &[(String, Size)],
 ) -> Result<(), Error> {
-    if !imaging(family) {
+    if !super::imaging::runs(family) {
         return Ok(());
     }
-    for (field, (width, height)) in sizes {
-        if (*width).max(*height) > IMAGING_MAX_EDGE {
-            return Err(error(
-                Code::InputInvalid,
-                field,
-                &format!("must be at most {IMAGING_MAX_EDGE} pixels per edge"),
-            ));
-        }
+    for (field, size) in sizes {
+        check_edges(field, *size)?;
     }
     let size = |field: &str| sizes.iter().find(|(f, _)| f == field).map(|(_, s)| *s);
     let Some((width, height)) = size("inputs.images[0]") else {
@@ -127,58 +423,225 @@ pub(crate) fn check_images(
     if let Some(mask) = size("inputs.masks[0]")
         && mask != (width, height)
     {
-        return Err(error(
-            Code::InputInvalid,
+        return Err(refused(
             "inputs.masks[0]",
             &format!("must be {width}x{height}, the size of inputs.images[0]"),
         ));
     }
-    let inputs = &request["inputs"];
-    if family == "depth_anything3" {
-        depth_anything3_input(inputs, (width, height))?;
-    }
-    if family == "anyline" {
-        let scale = inputs["inputSize"].as_f64().unwrap() / f64::from(width.min(height));
-        let long = (f64::from(width.max(height)) * scale).round_ties_even();
-        if long > f64::from(IMAGING_MAX_EDGE) {
-            return Err(error(
-                Code::InputInvalid,
-                "inputs.inputSize",
-                &format!("must resize the longer edge to at most {IMAGING_MAX_EDGE} pixels"),
-            ));
-        }
-    }
-    if family == "nafnet"
-        && u64::from(width).next_multiple_of(16) * u64::from(height).next_multiple_of(16)
-            >= NAFNET_PIXEL_LIMIT
+    (rules(family).image)(request, (width, height))?;
+    check_subject(&request["inputs"], (width, height))
+}
+
+pub(crate) fn check_output_size(
+    family: &str,
+    request: &Value,
+    image_size: Option<Size>,
+    video_size: Option<Size>,
+) -> Result<(), Error> {
+    let rules = rules(family);
+    if request["formats"]["video"] == "webm"
+        && let Some(size) = video_size
+        && let Some(((width, height), field)) = (rules.written)(request, size)
+        && width.max(height) > WEBM_MAX_EDGE
     {
-        return Err(error(
-            Code::InputInvalid,
+        return Err(refused(
+            field,
+            &format!(
+                "the {width}x{height} output exceeds the WebM limit of {WEBM_MAX_EDGE} pixels per edge"
+            ),
+        ));
+    }
+    if let Some(size) = image_size {
+        (rules.upscaled)(request, size)?;
+    }
+    if let Some(size) = video_size {
+        (rules.video)(request, size)?;
+    }
+    Ok(())
+}
+
+fn refused(field: &str, reason: &str) -> Error {
+    error(Code::InputInvalid, field, reason)
+}
+
+fn check_edges(field: &str, (width, height): Size) -> Result<(), Error> {
+    if width.max(height) > IMAGING_MAX_EDGE {
+        return Err(refused(
+            field,
+            &format!("must be at most {IMAGING_MAX_EDGE} pixels per edge"),
+        ));
+    }
+    Ok(())
+}
+
+fn as_read(_: &Value, size: Size) -> Option<(Size, &'static str)> {
+    Some((size, "inputs.videos[0]"))
+}
+
+fn read_video(request: &Value, size: Size) -> Result<(), Error> {
+    check_cuts(request)?;
+    check_subject(&request["inputs"], size)?;
+    check_edges("inputs.videos[0]", size)
+}
+
+fn sam3_1(request: &Value, size: Size) -> Result<(), Error> {
+    read_video(request, size)?;
+    check_video_pixels(request, size, SAM3_1_PIXEL_LIMIT)
+}
+
+fn depth_anything3(request: &Value, size: Size) -> Result<(), Error> {
+    check_edges("inputs.videos[0]", size)?;
+    depth_anything3_input(request, size)?;
+    check_video_pixels(request, size, DEPTH_ANYTHING3_PIXEL_LIMIT)
+}
+
+fn rife(request: &Value, (width, height): Size) -> Result<(), Error> {
+    rife_fps(request, "inputs.videos[0]")?;
+    check_cuts(request)?;
+    let padded = |edge: u32| u64::from(edge).next_multiple_of(128);
+    if width.max(height) > IMAGING_MAX_EDGE || padded(width) * padded(height) > RIFE_PIXEL_LIMIT {
+        return Err(refused(
+            "inputs.videos[0]",
+            &format!(
+                "must be at most {IMAGING_MAX_EDGE} pixels per edge and {RIFE_PIXEL_LIMIT} pixels, with both edges rounded up to a multiple of 128"
+            ),
+        ));
+    }
+    Ok(())
+}
+
+fn anyline_image(request: &Value, (width, height): Size) -> Result<(), Error> {
+    let input_size = request["inputs"]["inputSize"].as_f64().unwrap();
+    let scale = input_size / f64::from(width.min(height));
+    let long = (f64::from(width.max(height)) * scale).round_ties_even();
+    if long > f64::from(IMAGING_MAX_EDGE) {
+        return Err(refused(
+            "inputs.inputSize",
+            &format!("must resize the longer edge to at most {IMAGING_MAX_EDGE} pixels"),
+        ));
+    }
+    Ok(())
+}
+
+fn nafnet(_: &Value, (width, height): Size) -> Result<(), Error> {
+    let padded = |edge: u32| u64::from(edge).next_multiple_of(16);
+    if padded(width) * padded(height) >= NAFNET_PIXEL_LIMIT {
+        return Err(refused(
             "inputs.images[0]",
             &format!(
                 "must have fewer than {NAFNET_PIXEL_LIMIT} pixels with each edge rounded up to a multiple of 16"
             ),
         ));
     }
-    if family == "yunet" {
-        let cells = |edge: u32| u64::from(edge).next_multiple_of(32) / 4 + 2;
-        if cells(width) * cells(height) > YUNET_CELL_LIMIT {
-            return Err(error(
-                Code::InputInvalid,
-                "inputs.images[0]",
-                &format!("the {width}x{height} image exceeds the engine's tensor limit"),
-            ));
-        }
-    }
-    check_subject(inputs, (width, height))
+    Ok(())
 }
 
-fn check_points(field: &str, points: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
+fn yunet(_: &Value, (width, height): Size) -> Result<(), Error> {
+    let cells = |edge: u32| u64::from(edge).next_multiple_of(32) / 4 + 2;
+    if cells(width) * cells(height) > YUNET_CELL_LIMIT {
+        return Err(refused(
+            "inputs.images[0]",
+            &format!("the {width}x{height} image exceeds the engine's tensor limit"),
+        ));
+    }
+    Ok(())
+}
+
+fn realesrgan(_: &Value, (width, height): Size) -> Result<(), Error> {
+    let (width, height) = (
+        u64::from(width) * REALESRGAN_SCALE,
+        u64::from(height) * REALESRGAN_SCALE,
+    );
+    if width.max(height) > REALESRGAN_MAX_OUTPUT_EDGE {
+        return Err(refused(
+            "inputs.images[0]",
+            &format!(
+                "the {width}x{height} output exceeds {REALESRGAN_MAX_OUTPUT_EDGE} pixels per edge"
+            ),
+        ));
+    }
+    Ok(())
+}
+
+fn real_cugan(_: &Value, (width, height): Size) -> Result<(), Error> {
+    if width.max(height) > REAL_CUGAN_MAX_EDGE {
+        return Err(refused(
+            "inputs.images[0]",
+            &format!("must be at most {REAL_CUGAN_MAX_EDGE} pixels per edge"),
+        ));
+    }
+    Ok(())
+}
+
+fn kandinsky_imagesr(request: &Value, (width, height): Size) -> Result<(), Error> {
+    let scale = request["inputs"]["scale"].as_u64().unwrap();
+    if kandinsky_imagesr_canvas_bytes(width, height, scale) > KANDINSKY_IMAGESR_TENSOR_LIMIT {
+        return Err(refused(
+            "inputs.images[0]",
+            "the upscaled image exceeds the engine's 1 GiB tensor limit",
+        ));
+    }
+    Ok(())
+}
+
+fn seedvr2_written(request: &Value, (width, height): Size) -> Option<(Size, &'static str)> {
+    let resolution = request["inputs"]["resolution"].as_u64()?;
+    let size = seedvr2_output_size(width, height, resolution as u32)?;
+    Some((size, "inputs.resolution"))
+}
+
+fn relay_vsr_written(request: &Value, (width, height): Size) -> Option<(Size, &'static str)> {
+    let scale = request["inputs"]["scale"].as_u64().unwrap_or(2) as u32;
+    Some(((width * scale, height * scale), "inputs.scale"))
+}
+
+fn relay_vsr(request: &Value, (width, height): Size) -> Result<(), Error> {
+    let frames = frame_count(&request["inputs"]["videos"][0]);
+    let window = request["inputs"]["windowSize"].as_u64().unwrap();
+    let scale = request["inputs"]["scale"].as_u64().unwrap();
+    let (window_bytes, video_bytes) = relay_vsr_output_bytes(width, height, scale, frames, window);
+    if window_bytes > RELAY_VSR_WINDOW_LIMIT {
+        return Err(refused(
+            "inputs.windowSize",
+            &format!("a {scale}x upscaled window exceeds the engine's 1 GiB tensor limit"),
+        ));
+    }
+    if video_bytes > RELAY_VSR_VIDEO_LIMIT {
+        return Err(refused(
+            "inputs.videos[0].frames",
+            &format!("the {scale}x upscaled video exceeds the engine's 4 GiB limit"),
+        ));
+    }
+    Ok(())
+}
+
+impl Steps {
+    fn check(&self, request: &Value) -> Result<(), Error> {
+        let Some(value) = request["inputs"][self.key].as_i64() else {
+            return Ok(());
+        };
+        let above = (self.round_up)(value);
+        if above == value {
+            return Ok(());
+        }
+        let below = above - self.step;
+        let examples = if below > 0 {
+            format!("{below} or {above}")
+        } else {
+            above.to_string()
+        };
+        Err(refused(
+            &format!("inputs.{}", self.key),
+            &format!("must be {}, such as {examples}", self.form),
+        ))
+    }
+}
+
+fn check_points(field: &str, points: &Value, (width, height): Size) -> Result<(), Error> {
     for (i, point) in points.as_array().into_iter().flatten().enumerate() {
         let inside = |key: &str, limit: u32| point[key].as_u64().is_some_and(|n| n < limit.into());
         if !(inside("x", width) && inside("y", height)) {
-            return Err(error(
-                Code::InputInvalid,
+            return Err(refused(
                 &format!("{field}[{i}]"),
                 &format!("must lie inside the {width}x{height} image"),
             ));
@@ -188,14 +651,13 @@ fn check_points(field: &str, points: &Value, (width, height): (u32, u32)) -> Res
 }
 
 /// Checks the points and the boxes that select subjects against the size of the image.
-fn check_subject(inputs: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
+fn check_subject(inputs: &Value, (width, height): Size) -> Result<(), Error> {
     check_points("inputs.points", &inputs["points"], (width, height))?;
     for (field, region) in boxes(inputs) {
         if !(region["x1"].as_u64().is_some_and(|n| n <= width.into())
             && region["y1"].as_u64().is_some_and(|n| n <= height.into()))
         {
-            return Err(error(
-                Code::InputInvalid,
+            return Err(refused(
                 &field,
                 &format!("must lie inside the {width}x{height} image"),
             ));
@@ -222,11 +684,7 @@ fn check_boxes(request: &Value) -> Result<(), Error> {
         if !(region["x0"].as_u64() < region["x1"].as_u64()
             && region["y0"].as_u64() < region["y1"].as_u64())
         {
-            return Err(error(
-                Code::InputInvalid,
-                &field,
-                "must have x0 below x1 and y0 below y1",
-            ));
+            return Err(refused(&field, "must have x0 below x1 and y0 below y1"));
         }
     }
     Ok(())
@@ -254,37 +712,10 @@ fn check_scheduler_steps(inputs: &Value) -> Result<(), Error> {
     } else {
         return Ok(());
     };
-    Err(error(
-        Code::InputInvalid,
+    Err(refused(
         "inputs.steps",
         &format!("must be {limit} with the {scheduler} scheduler"),
     ))
-}
-
-pub(super) fn check(family: &str, variant: Option<&str>, request: &Value) -> Result<(), Error> {
-    check_scheduler_steps(&request["inputs"])?;
-    if family == "minimax_h3" {
-        check_stepped(request, "length", "17n + 5", 17, h3_frame_count)?;
-        if h3_takes_references(variant) {
-            return minimax_h3_ref2va(request);
-        }
-    }
-    match family {
-        "seedvr2" => seedvr2(request),
-        "stable_audio" => stable_audio(request),
-        "fibo2" => fibo2(request),
-        "ideogram4" => ideogram4(request),
-        "ltx2" => check_stepped(request, "length", "8n + 1", 8, ltx2_frame_count),
-        "anyline" => anyline(request),
-        "irodori_tts" => irodori_tts(request),
-        "zonos3" => zonos3(request),
-        "fish_drama3" => fish_drama3(request),
-        "sam" | "sam2_1" | "rtmw" | "dwpose" => check_boxes(request),
-        "sam3" | "sam3_1" => sam3(request),
-        "rife" => rife_fps(request, "inputs.videos[0].fps"),
-        "fgt" => track_ids(request),
-        _ => Ok(()),
-    }
 }
 
 const RIFE_MAX_FPS: f64 = 120.;
@@ -294,8 +725,7 @@ fn rife_fps(request: &Value, field: &str) -> Result<(), Error> {
         .as_f64()
         .is_some_and(|fps| fps > RIFE_MAX_FPS)
     {
-        return Err(error(
-            Code::InputInvalid,
+        return Err(refused(
             field,
             &format!("must be at most {RIFE_MAX_FPS} fps"),
         ));
@@ -305,11 +735,7 @@ fn rife_fps(request: &Value, field: &str) -> Result<(), Error> {
 
 fn sam3(request: &Value) -> Result<(), Error> {
     if request["inputs"]["prompt"].as_str().map_or(0, str::len) > 512 {
-        return Err(error(
-            Code::InputInvalid,
-            "inputs.prompt",
-            "must be at most 512 bytes",
-        ));
+        return Err(refused("inputs.prompt", "must be at most 512 bytes"));
     }
     Ok(())
 }
@@ -329,8 +755,7 @@ fn fish_drama3(request: &Value) -> Result<(), Error> {
             .as_str()
             .is_some_and(|text| text.contains(DRAMA3_SPEAKER_TAG))
         {
-            return Err(error(
-                Code::InputInvalid,
+            return Err(refused(
                 &format!("inputs.references[{i}].text"),
                 "must not contain speaker tags",
             ));
@@ -355,16 +780,14 @@ fn fish_drama3(request: &Value) -> Result<(), Error> {
                         && (n.len() == 1 || !n.starts_with('0'))
                 });
             let Some((n, tail)) = speaker else {
-                return Err(error(
-                    Code::InputInvalid,
+                return Err(refused(
                     &field,
                     "speaker tags are <|speaker:N|> with N from 0 to 15",
                 ));
             };
             let n: usize = n.parse().unwrap();
             if n >= references.max(1) {
-                return Err(error(
-                    Code::InputInvalid,
+                return Err(refused(
                     &field,
                     &format!("speaker {n} has no reference in inputs.references"),
                 ));
@@ -381,8 +804,7 @@ fn zonos3(request: &Value) -> Result<(), Error> {
             .as_f64()
             .is_some_and(|n| n != 1.)
     {
-        return Err(error(
-            Code::InputInvalid,
+        return Err(refused(
             "inputs.cfgScale",
             "must be 1 without inputs.references",
         ));
@@ -393,8 +815,7 @@ fn zonos3(request: &Value) -> Result<(), Error> {
 fn anyline(request: &Value) -> Result<(), Error> {
     let inputs = &request["inputs"];
     if inputs["lowerBound"].as_f64() > inputs["upperBound"].as_f64() {
-        return Err(error(
-            Code::InputInvalid,
+        return Err(refused(
             "inputs.lowerBound",
             "must be at most inputs.upperBound",
         ));
@@ -405,11 +826,7 @@ fn anyline(request: &Value) -> Result<(), Error> {
 fn irodori_tts(request: &Value) -> Result<(), Error> {
     let inputs = &request["inputs"];
     if inputs["cfgMinT"].as_f64() > inputs["cfgMaxT"].as_f64() {
-        return Err(error(
-            Code::InputInvalid,
-            "inputs.cfgMinT",
-            "must be at most inputs.cfgMaxT",
-        ));
+        return Err(refused("inputs.cfgMinT", "must be at most inputs.cfgMaxT"));
     }
     if inputs["cfgMode"] == "joint" {
         let scales = [
@@ -430,8 +847,7 @@ fn irodori_tts(request: &Value) -> Result<(), Error> {
         if let Some((first, expected)) = used.next()
             && let Some((key, _)) = used.find(|(_, scale)| *scale != expected)
         {
-            return Err(error(
-                Code::InputInvalid,
+            return Err(refused(
                 &format!("inputs.{key}"),
                 &format!("must equal inputs.{first} with the joint cfgMode"),
             ));
@@ -441,166 +857,15 @@ fn irodori_tts(request: &Value) -> Result<(), Error> {
 }
 
 fn check_cuts(request: &Value) -> Result<(), Error> {
-    let frames = request["inputs"]["videos"][0]["frames"]
-        .as_array()
-        .map_or(0, Vec::len) as u64;
+    let frames = frame_count(&request["inputs"]["videos"][0]);
     let cuts = request["inputs"]["cuts"].as_array().into_iter().flatten();
     for (i, cut) in cuts.enumerate() {
         if cut.as_u64().is_none_or(|cut| cut >= frames) {
-            return Err(error(
-                Code::InputInvalid,
+            return Err(refused(
                 &format!("inputs.cuts[{i}]"),
                 "must be less than the frame count",
             ));
         }
-    }
-    Ok(())
-}
-
-pub(crate) fn check_output_size(
-    family: &str,
-    request: &Value,
-    image_size: Option<(u32, u32)>,
-    video_size: Option<(u32, u32)>,
-) -> Result<(), Error> {
-    if request["formats"]["video"] == "webm" {
-        let output = match (family, video_size) {
-            ("seedvr2", Some((width, height))) => request["inputs"]["resolution"]
-                .as_u64()
-                .and_then(|resolution| seedvr2_output_size(width, height, resolution as u32))
-                .map(|size| (size, "inputs.resolution")),
-            ("relay_vsr", Some((width, height))) => {
-                let scale = request["inputs"]["scale"].as_u64().unwrap_or(2) as u32;
-                Some(((width * scale, height * scale), "inputs.scale"))
-            }
-            ("rife" | "fgt" | "sam2_1" | "sam3_1" | "video_depth_anything", Some(size)) => {
-                Some((size, "inputs.videos[0]"))
-            }
-            _ => None,
-        };
-        if let Some(((width, height), field)) = output
-            && width.max(height) > WEBM_MAX_EDGE
-        {
-            return Err(error(
-                Code::InputInvalid,
-                field,
-                &format!(
-                    "the {width}x{height} output exceeds the WebM limit of {WEBM_MAX_EDGE} pixels per edge"
-                ),
-            ));
-        }
-    }
-    match (family, image_size, video_size) {
-        ("realesrgan", Some((width, height)), _)
-            if u64::from(width.max(height)) * REALESRGAN_SCALE
-                > u64::from(REALESRGAN_MAX_OUTPUT_EDGE) =>
-        {
-            return Err(error(
-                Code::InputInvalid,
-                "inputs.images[0]",
-                &format!(
-                    "the {}x{} output exceeds {REALESRGAN_MAX_OUTPUT_EDGE} pixels per edge",
-                    u64::from(width) * REALESRGAN_SCALE,
-                    u64::from(height) * REALESRGAN_SCALE
-                ),
-            ));
-        }
-        ("real_cugan", Some((width, height)), _) if width.max(height) > REAL_CUGAN_MAX_EDGE => {
-            return Err(error(
-                Code::InputInvalid,
-                "inputs.images[0]",
-                &format!("must be at most {REAL_CUGAN_MAX_EDGE} pixels per edge"),
-            ));
-        }
-        ("kandinsky_imagesr", Some((width, height)), _) => {
-            let scale = request["inputs"]["scale"].as_u64().unwrap();
-            if kandinsky_imagesr_canvas_bytes(width, height, scale) > KANDINSKY_IMAGESR_TENSOR_LIMIT
-            {
-                return Err(error(
-                    Code::InputInvalid,
-                    "inputs.images[0]",
-                    "the upscaled image exceeds the engine's 1 GiB tensor limit",
-                ));
-            }
-        }
-        ("rife", _, Some((width, height))) => {
-            rife_fps(request, "inputs.videos[0]")?;
-            check_cuts(request)?;
-            let padded = |edge: u32| u64::from(edge).next_multiple_of(128);
-            if width.max(height) > IMAGING_MAX_EDGE
-                || padded(width) * padded(height) > RIFE_PIXEL_LIMIT
-            {
-                return Err(error(
-                    Code::InputInvalid,
-                    "inputs.videos[0]",
-                    &format!(
-                        "must be at most {IMAGING_MAX_EDGE} pixels per edge and {RIFE_PIXEL_LIMIT} pixels, with both edges rounded up to a multiple of 128"
-                    ),
-                ));
-            }
-        }
-        (
-            "transnet2" | "rf_detr" | "sam2_1" | "sam3_1" | "videoprism" | "git" | "videomae",
-            _,
-            Some((width, height)),
-        ) => {
-            check_cuts(request)?;
-            check_subject(&request["inputs"], (width, height))?;
-            if width.max(height) > IMAGING_MAX_EDGE {
-                return Err(error(
-                    Code::InputInvalid,
-                    "inputs.videos[0]",
-                    &format!("must be at most {IMAGING_MAX_EDGE} pixels per edge"),
-                ));
-            }
-            if family == "sam3_1" {
-                check_video_pixels(request, (width, height), SAM3_1_PIXEL_LIMIT)?;
-            }
-        }
-        ("depth_anything3", _, Some((width, height))) => {
-            if width.max(height) > IMAGING_MAX_EDGE {
-                return Err(error(
-                    Code::InputInvalid,
-                    "inputs.videos[0]",
-                    &format!("must be at most {IMAGING_MAX_EDGE} pixels per edge"),
-                ));
-            }
-            depth_anything3_input(&request["inputs"], (width, height))?;
-            check_video_pixels(request, (width, height), DEPTH_ANYTHING3_PIXEL_LIMIT)?;
-        }
-        ("cotracker3", _, Some(size)) => {
-            cotracker3(request, size)?;
-        }
-        ("fgt", _, Some(size)) => {
-            fgt(request, size)?;
-        }
-        ("video_depth_anything", _, Some(size)) => {
-            video_depth_anything(request, size)?;
-        }
-        ("relay_vsr", _, Some((width, height))) => {
-            let frames = request["inputs"]["videos"][0]["frames"]
-                .as_array()
-                .map_or(0, Vec::len) as u64;
-            let window = request["inputs"]["windowSize"].as_u64().unwrap();
-            let scale = request["inputs"]["scale"].as_u64().unwrap();
-            let (window_bytes, video_bytes) =
-                relay_vsr_output_bytes(width, height, scale, frames, window);
-            if window_bytes > RELAY_VSR_WINDOW_LIMIT {
-                return Err(error(
-                    Code::InputInvalid,
-                    "inputs.windowSize",
-                    &format!("a {scale}x upscaled window exceeds the engine's 1 GiB tensor limit"),
-                ));
-            }
-            if video_bytes > RELAY_VSR_VIDEO_LIMIT {
-                return Err(error(
-                    Code::InputInvalid,
-                    "inputs.videos[0].frames",
-                    &format!("the {scale}x upscaled video exceeds the engine's 4 GiB limit"),
-                ));
-            }
-        }
-        _ => {}
     }
     Ok(())
 }
@@ -611,7 +876,7 @@ const FGT_WINDOW_TOKENS: u64 = 45_000;
 
 /// The frames whose attention window, 11 neighbors and every tenth frame outside them, fits the
 /// engine's token limit at its working size.
-fn fgt_frame_limit((width, height): (u32, u32)) -> u64 {
+fn fgt_frame_limit((width, height): Size) -> u64 {
     let (w, h) = (f64::from(width), f64::from(height));
     let scale = [1., 432. / w, 432. / h, (432. * 240. / (w * h)).sqrt()]
         .into_iter()
@@ -620,19 +885,12 @@ fn fgt_frame_limit((width, height): (u32, u32)) -> u64 {
     (FGT_WINDOW_TOKENS / (patches(w) * patches(h)) - 10) * 10
 }
 
-fn fgt(request: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
-    if width.max(height) > IMAGING_MAX_EDGE {
-        return Err(error(
-            Code::InputInvalid,
-            "inputs.videos[0]",
-            &format!("must be at most {IMAGING_MAX_EDGE} pixels per edge"),
-        ));
-    }
+fn fgt(request: &Value, (width, height): Size) -> Result<(), Error> {
+    check_edges("inputs.videos[0]", (width, height))?;
     check_video_pixels(request, (width, height), FGT_PIXEL_LIMIT)?;
     let limit = fgt_frame_limit((width, height));
     if frame_count(&request["inputs"]["videos"][0]) > limit {
-        return Err(error(
-            Code::InputInvalid,
+        return Err(refused(
             "inputs.videos[0].frames",
             &format!("must have at most {limit} frames of {width}x{height}"),
         ));
@@ -647,24 +905,22 @@ fn frame_count(video: &Value) -> u64 {
 /// Checks a video of masks against the video it covers.
 pub(crate) fn check_video_masks(
     request: &Value,
-    video_size: Option<(u32, u32)>,
-    mask_size: Option<(u32, u32)>,
+    video_size: Option<Size>,
+    mask_size: Option<Size>,
 ) -> Result<(), Error> {
     let (Some((width, height)), Some(mask)) = (video_size, mask_size) else {
         return Ok(());
     };
     let (videos, masks) = (&request["inputs"]["videos"], &request["inputs"]["masks"]);
     if mask != (width, height) {
-        return Err(error(
-            Code::InputInvalid,
+        return Err(refused(
             "inputs.masks[0]",
             &format!("must be {width}x{height}, the size of inputs.videos[0]"),
         ));
     }
     let frames = frame_count(&videos[0]);
     if frame_count(&masks[0]) != frames {
-        return Err(error(
-            Code::InputInvalid,
+        return Err(refused(
             "inputs.masks[0].frames",
             &format!("must have {frames} frames, as inputs.videos[0]"),
         ));
@@ -673,8 +929,7 @@ pub(crate) fn check_video_masks(
         .as_array()
         .is_some_and(|ids| !ids.is_empty());
     if selects && masks[0]["lossy"] == true {
-        return Err(error(
-            Code::InputInvalid,
+        return Err(refused(
             "inputs.trackIds",
             "needs inputs.masks[0] as frames, since a WebM does not number the objects",
         ));
@@ -689,8 +944,7 @@ fn track_ids(request: &Value) -> Result<(), Error> {
         .flatten();
     for (i, id) in ids.enumerate() {
         if id.as_u64().is_none_or(|id| id > u8::MAX.into()) {
-            return Err(error(
-                Code::InputInvalid,
+            return Err(refused(
                 &format!("inputs.trackIds[{i}]"),
                 "must be at most 255",
             ));
@@ -699,20 +953,13 @@ fn track_ids(request: &Value) -> Result<(), Error> {
     Ok(())
 }
 
-fn video_depth_anything(request: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
+fn video_depth_anything(request: &Value, (width, height): Size) -> Result<(), Error> {
     let (long, short) = (width.max(height), width.min(height));
-    if long > IMAGING_MAX_EDGE {
-        return Err(error(
-            Code::InputInvalid,
-            "inputs.videos[0]",
-            &format!("must be at most {IMAGING_MAX_EDGE} pixels per edge"),
-        ));
-    }
+    check_edges("inputs.videos[0]", (width, height))?;
     let ratio = f64::from(long) / f64::from(short);
     let input_size = request["inputs"]["inputSize"].as_f64().unwrap();
     if ratio > 1.78 && ((input_size * 1.777 / ratio).floor() / 14.).round_ties_even() < 1. {
-        return Err(error(
-            Code::InputInvalid,
+        return Err(refused(
             "inputs.inputSize",
             "leaves the shorter edge of so wide or tall a video below 14 pixels",
         ));
@@ -720,12 +967,12 @@ fn video_depth_anything(request: &Value, (width, height): (u32, u32)) -> Result<
     check_video_pixels(request, (width, height), VIDEO_DEPTH_ANYTHING_PIXEL_LIMIT)
 }
 
-fn depth_anything3_input(inputs: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
-    let scale = inputs["inputSize"].as_f64().unwrap() / f64::from(width.max(height));
+fn depth_anything3_input(request: &Value, (width, height): Size) -> Result<(), Error> {
+    let input_size = request["inputs"]["inputSize"].as_f64().unwrap();
+    let scale = input_size / f64::from(width.max(height));
     let short = (f64::from(width.min(height)) * scale).round_ties_even();
     if short < 7.0 {
-        return Err(error(
-            Code::InputInvalid,
+        return Err(refused(
             "inputs.inputSize",
             "must resize the shorter edge to at least 7 pixels",
         ));
@@ -733,19 +980,17 @@ fn depth_anything3_input(inputs: &Value, (width, height): (u32, u32)) -> Result<
     Ok(())
 }
 
-fn cotracker3(request: &Value, (width, height): (u32, u32)) -> Result<(), Error> {
+fn cotracker3(request: &Value, (width, height): Size) -> Result<(), Error> {
     if width.min(height) < 2 || width.max(height) > IMAGING_MAX_EDGE {
-        return Err(error(
-            Code::InputInvalid,
+        return Err(refused(
             "inputs.videos[0]",
             &format!("must be 2 to {IMAGING_MAX_EDGE} pixels per edge"),
         ));
     }
-    let count = |items: &Value| items.as_array().map_or(0, Vec::len) as u64;
-    let limit = cotracker3_frame_limit(count(&request["inputs"]["points"]));
-    if count(&request["inputs"]["videos"][0]["frames"]) > limit {
-        return Err(error(
-            Code::InputInvalid,
+    let points = request["inputs"]["points"].as_array().map_or(0, Vec::len);
+    let limit = cotracker3_frame_limit(points as u64);
+    if frame_count(&request["inputs"]["videos"][0]) > limit {
+        return Err(refused(
             "inputs.videos[0].frames",
             &format!("must be at most {limit} with so many points"),
         ));
@@ -768,18 +1013,11 @@ fn cotracker3_frame_limit(points: u64) -> u64 {
         .min(1028)
 }
 
-fn check_video_pixels(
-    request: &Value,
-    (width, height): (u32, u32),
-    limit: u64,
-) -> Result<(), Error> {
-    let frames = request["inputs"]["videos"][0]["frames"]
-        .as_array()
-        .map_or(0, Vec::len) as u64;
+fn check_video_pixels(request: &Value, (width, height): Size, limit: u64) -> Result<(), Error> {
+    let frames = frame_count(&request["inputs"]["videos"][0]);
     let frame = u64::from(width) * u64::from(height);
     if frames * frame > limit {
-        return Err(error(
-            Code::InputInvalid,
+        return Err(refused(
             "inputs.videos[0].frames",
             &format!(
                 "must have at most {limit} pixels in all: {} frames of {width}x{height}",
@@ -827,20 +1065,15 @@ fn kandinsky_imagesr_canvas_bytes(width: u32, height: u32, scale: u64) -> u64 {
 pub(crate) fn upscale_factor(
     family: &str,
     request: &Value,
-    video_size: Option<(u32, u32)>,
+    video_size: Option<Size>,
 ) -> Result<i64, Error> {
     let (Some(resolution), Some((width, height)), "seedvr2") =
         (request["inputs"]["resolution"].as_u64(), video_size, family)
     else {
         return Ok(1);
     };
-    seedvr2_output_size(width, height, resolution as u32).ok_or_else(|| {
-        error(
-            Code::InputInvalid,
-            "inputs.resolution",
-            "output dimensions overflow",
-        )
-    })?;
+    seedvr2_output_size(width, height, resolution as u32)
+        .ok_or_else(|| refused("inputs.resolution", "output dimensions overflow"))?;
     Ok(resolution.div_ceil(u64::from(width.min(height))) as i64)
 }
 
@@ -848,48 +1081,38 @@ pub(crate) fn h3_takes_references(variant: Option<&str>) -> bool {
     matches!(variant, Some("ref2va" | "ref2va_base"))
 }
 
-fn h3_frame_count(length: i64) -> i64 {
-    let length = length.max(5);
-    5 + (length - 5 + 16) / 17 * 17
-}
-
-fn ltx2_frame_count(length: i64) -> i64 {
-    1 + (length.max(1) + 6) / 8 * 8
-}
-
 /// Replaces a video's `duration` with the `length` it stands for.
 pub(super) fn resolve_duration(
-    operation: &Value,
+    operation: &Operation,
     body: &Value,
     request: &mut Value,
 ) -> Result<(), Error> {
-    let frame_count = match operation["family"].as_str() {
-        Some("minimax_h3") => h3_frame_count,
-        Some("ltx2") => ltx2_frame_count,
-        _ => return Ok(()),
+    let Some(length) = &rules(&operation.family).steps else {
+        return Ok(());
+    };
+    let Some(InputType::Integer { max, .. }) = operation.inputs.get(length.key).map(|i| &i.kind)
+    else {
+        return Ok(());
     };
     let Some(duration) = request["inputs"]["duration"].as_f64() else {
         return Ok(());
     };
     if body["inputs"].get("length").is_some() {
-        return Err(error(
-            Code::InputInvalid,
+        return Err(refused(
             "inputs.duration",
             "cannot be combined with inputs.length",
         ));
     }
-    let max = operation["inputs"]["length"]["max"].as_i64().unwrap();
     let frames = (duration * request["inputs"]["fps"].as_f64().unwrap()).round();
-    if frames > max as f64 || frame_count(frames as i64) > max {
-        return Err(error(
-            Code::InputInvalid,
+    if frames > *max as f64 || (length.round_up)(frames as i64) > *max {
+        return Err(refused(
             "inputs.duration",
             &format!("must give at most {max} frames"),
         ));
     }
     let inputs = request["inputs"].as_object_mut().unwrap();
     inputs.remove("duration");
-    inputs.insert("length".into(), frame_count(frames as i64).into());
+    inputs.insert("length".into(), (length.round_up)(frames as i64).into());
     Ok(())
 }
 
@@ -913,13 +1136,7 @@ pub(crate) fn resolve_frames(request: &mut Value) -> Result<(), Error> {
             .as_i64()
             .map(|n| if n < 0 { n.saturating_add(count) } else { n })
             .filter(|n| (0..count).contains(n))
-            .ok_or_else(|| {
-                error(
-                    Code::InputInvalid,
-                    field,
-                    &format!("must be from {} to {}", -count, count - 1),
-                )
-            })?;
+            .ok_or_else(|| refused(field, &format!("must be from {} to {}", -count, count - 1)))?;
         *frame = index.into();
         Ok::<(), Error>(())
     };
@@ -933,8 +1150,7 @@ pub(crate) fn resolve_frames(request: &mut Value) -> Result<(), Error> {
         }
         let mut seen = std::collections::HashSet::new();
         if let Some(i) = frames.iter().position(|frame| !seen.insert(frame.as_i64())) {
-            return Err(error(
-                Code::InputInvalid,
+            return Err(refused(
                 &format!("formats.frames[{i}]"),
                 "must not repeat a frame",
             ));
@@ -966,23 +1182,13 @@ pub(crate) fn output_fps(request: &Value) -> Option<Value> {
     })
 }
 
-fn seedvr2(request: &Value) -> Result<(), Error> {
-    check_stepped(request, "temporalChunkSize", "4n + 1", 4, |size| {
-        1 + (size + 2) / 4 * 4
-    })
-}
-
 fn stable_audio(request: &Value) -> Result<(), Error> {
     for key in ["prompt", "negativePrompt"] {
         if request["inputs"][key]
             .as_str()
             .is_some_and(|s| s.contains('|'))
         {
-            return Err(error(
-                Code::InputInvalid,
-                &format!("inputs.{key}"),
-                "must not contain |",
-            ));
+            return Err(refused(&format!("inputs.{key}"), "must not contain |"));
         }
     }
     Ok(())
@@ -993,40 +1199,12 @@ fn ideogram4(request: &Value) -> Result<(), Error> {
         .as_str()
         .and_then(|s| serde_json::from_str::<Value>(s).ok());
     if !caption.is_some_and(|c| c["compositional_deconstruction"].is_object()) {
-        return Err(error(
-            Code::InputInvalid,
+        return Err(refused(
             "inputs.prompt",
             "must be a JSON caption with compositional_deconstruction",
         ));
     }
     Ok(())
-}
-
-fn check_stepped(
-    request: &Value,
-    key: &str,
-    form: &str,
-    step: i64,
-    round_up: fn(i64) -> i64,
-) -> Result<(), Error> {
-    let Some(value) = request["inputs"][key].as_i64() else {
-        return Ok(());
-    };
-    let above = round_up(value);
-    if above == value {
-        return Ok(());
-    }
-    let below = above - step;
-    let examples = if below > 0 {
-        format!("{below} or {above}")
-    } else {
-        above.to_string()
-    };
-    Err(error(
-        Code::InputInvalid,
-        &format!("inputs.{key}"),
-        &format!("must be {form}, such as {examples}"),
-    ))
 }
 
 fn minimax_h3_ref2va(request: &Value) -> Result<(), Error> {
@@ -1053,8 +1231,7 @@ pub(crate) fn check_videos(request: &Value) -> Result<(), Error> {
         };
         let fps = video["fps"].as_f64().unwrap_or(24.);
         if h3_reference_frames(frames.len(), fps) < H3_MIN_REFERENCE_FRAMES {
-            return Err(error(
-                Code::InputInvalid,
+            return Err(refused(
                 &format!("inputs.videos[{i}].frames"),
                 "needs at least 5 frames at 24 fps",
             ));
@@ -1070,8 +1247,7 @@ fn fibo2(request: &Value) -> Result<(), Error> {
     }
     let tokens = |edge: &Value| edge.as_u64().unwrap_or(0).div_ceil(32);
     if tokens(&inputs["width"]) * tokens(&inputs["height"]) >= 4096 {
-        return Err(error(
-            Code::InputInvalid,
+        return Err(refused(
             "inputs.images",
             "the reference at the output size exceeds the 4096-token context",
         ));
@@ -1079,7 +1255,7 @@ fn fibo2(request: &Value) -> Result<(), Error> {
     Ok(())
 }
 
-pub(crate) fn seedvr2_output_size(width: u32, height: u32, resolution: u32) -> Option<(u32, u32)> {
+pub(crate) fn seedvr2_output_size(width: u32, height: u32, resolution: u32) -> Option<Size> {
     let short = width.min(height);
     if short == 0 || resolution == 0 {
         return None;
@@ -1089,423 +1265,4 @@ pub(crate) fn seedvr2_output_size(width: u32, height: u32, resolution: u32) -> O
         u32::try_from(scaled / u64::from(short)).ok()
     };
     Some((scale(width)?, scale(height)?))
-}
-
-#[test]
-fn scales_from_original_frames() {
-    assert_eq!(seedvr2_output_size(1280, 720, 1080), Some((1920, 1080)));
-    assert_eq!(seedvr2_output_size(720, 1280, 1440), Some((1440, 2560)));
-    assert_eq!(seedvr2_output_size(1920, 1080, 720), Some((1280, 720)));
-    assert_eq!(seedvr2_output_size(20_000_000, 1, 8192), None);
-    assert_eq!(seedvr2_output_size(0, 0, 1080), None);
-}
-
-#[test]
-fn kandinsky_imagesr_canvas_pads_to_one_tile() {
-    assert_eq!(
-        kandinsky_imagesr_canvas_bytes(100, 100, 2),
-        1024 * 1024 * 12
-    );
-    assert_eq!(
-        kandinsky_imagesr_canvas_bytes(100, 100, 4),
-        1024 * 1024 * 12
-    );
-    assert_eq!(
-        kandinsky_imagesr_canvas_bytes(4096, 2048, 2),
-        8192 * 4096 * 12
-    );
-    assert!(kandinsky_imagesr_canvas_bytes(4729, 4729, 2) <= KANDINSKY_IMAGESR_TENSOR_LIMIT);
-    assert!(kandinsky_imagesr_canvas_bytes(4730, 4730, 2) > KANDINSKY_IMAGESR_TENSOR_LIMIT);
-}
-
-#[test]
-fn relay_vsr_output_is_bounded_at_the_scale() {
-    assert_eq!(
-        relay_vsr_output_bytes(320, 192, 2, 3, 16),
-        (737_280 * 3, 737_280 * 3)
-    );
-    assert_eq!(
-        relay_vsr_output_bytes(320, 192, 4, 3, 16),
-        (737_280 * 4 * 3, 737_280 * 4 * 3)
-    );
-    let (window, video) = relay_vsr_output_bytes(3840, 2160, 2, 100, 16);
-    assert!(window > RELAY_VSR_WINDOW_LIMIT && video > RELAY_VSR_VIDEO_LIMIT);
-    let (window, video) = relay_vsr_output_bytes(1920, 1080, 2, 100, 16);
-    assert!(window <= RELAY_VSR_WINDOW_LIMIT && video <= RELAY_VSR_VIDEO_LIMIT);
-    let (window, video) = relay_vsr_output_bytes(1920, 1080, 4, 100, 16);
-    assert!(window > RELAY_VSR_WINDOW_LIMIT && video > RELAY_VSR_VIDEO_LIMIT);
-}
-
-#[test]
-fn webm_output_limit_uses_the_relay_vsr_scale() {
-    let request = |scale: u64| serde_json::json!({"inputs": {"videos": [{"frames": [1]}], "scale": scale, "windowSize": 2}, "formats": {"video": "webm"}});
-    let size = Some((4096, 64));
-    assert!(check_output_size("relay_vsr", &request(2), None, size).is_ok());
-    let error = check_output_size("relay_vsr", &request(4), None, size).unwrap_err();
-    assert_eq!(error.field.as_deref(), Some("inputs.scale"));
-}
-
-#[test]
-fn depth_anything3_needs_at_least_one_patch_on_the_short_side() {
-    let request = serde_json::json!({"inputs": {"inputSize": 14}});
-    for (w, h) in [(300, 100), (13, 28), (28, 13)] {
-        let image = [("inputs.images[0]".to_owned(), (w, h))];
-        let error = check_images("depth_anything3", &request, &image).unwrap_err();
-        assert_eq!(error.field.as_deref(), Some("inputs.inputSize"));
-    }
-    let image = [("inputs.images[0]".to_owned(), (28, 14))];
-    assert!(check_images("depth_anything3", &request, &image).is_ok());
-}
-
-#[test]
-fn anyline_output_is_at_most_16384_on_the_longer_edge() {
-    let check = |size: u32, width, height| {
-        let request = serde_json::json!({"inputs": {"inputSize": size}});
-        let image = [("inputs.images[0]".to_owned(), (width, height))];
-        check_images("anyline", &request, &image)
-    };
-    assert!(check(1280, 100, 1280).is_ok());
-    assert!(check(640, 1281, 100).is_ok());
-    let error = check(1280, 1281, 100).unwrap_err();
-    assert_eq!(error.field.as_deref(), Some("inputs.inputSize"));
-}
-
-#[test]
-fn imaging_inputs_must_fit_the_image() {
-    let sizes = |mask: (u32, u32)| {
-        vec![
-            ("inputs.images[0]".to_owned(), (320, 192)),
-            ("inputs.masks[0]".to_owned(), mask),
-        ]
-    };
-    let request = serde_json::json!({"inputs": {}});
-    assert!(check_images("lama", &request, &sizes((320, 192))).is_ok());
-    let error = check_images("lama", &request, &sizes((192, 320))).unwrap_err();
-    assert_eq!(error.field.as_deref(), Some("inputs.masks[0]"));
-    let large = [("inputs.images[0]".to_owned(), (16385, 1))];
-    assert!(check_images("krea2", &request, &large).is_ok());
-    let error = check_images("siglip2", &request, &large).unwrap_err();
-    assert_eq!(error.field.as_deref(), Some("inputs.images[0]"));
-    let image = [("inputs.images[0]".to_owned(), (320, 192))];
-    for (inputs, field) in [
-        (serde_json::json!({"points": [{"x": 319, "y": 191}]}), None),
-        (
-            serde_json::json!({"points": [{"x": 0, "y": 0}, {"x": 320, "y": 0}]}),
-            Some("inputs.points[1]"),
-        ),
-        (
-            serde_json::json!({"box": {"x0": 0, "y0": 0, "x1": 320, "y1": 192}}),
-            None,
-        ),
-        (
-            serde_json::json!({"box": {"x0": 0, "y0": 0, "x1": 320, "y1": 193}}),
-            Some("inputs.box"),
-        ),
-        (
-            serde_json::json!({"boxes": [
-                {"x0": 0, "y0": 0, "x1": 320, "y1": 192},
-                {"x0": 0, "y0": 0, "x1": 321, "y1": 192},
-            ]}),
-            Some("inputs.boxes[1]"),
-        ),
-    ] {
-        let result = check_images("sam", &serde_json::json!({"inputs": inputs}), &image);
-        assert_eq!(result.err().and_then(|e| e.field), field.map(str::to_owned));
-    }
-}
-
-#[test]
-fn nafnet_input_has_fewer_than_33554432_padded_pixels() {
-    let check = |width, height| {
-        let sizes = [("inputs.images[0]".to_owned(), (width, height))];
-        check_images("nafnet", &serde_json::json!({}), &sizes)
-    };
-    assert!(check(4096, 8176).is_ok());
-    let error = check(4096, 8177).unwrap_err();
-    assert_eq!(error.field.as_deref(), Some("inputs.images[0]"));
-}
-
-#[test]
-fn yunet_input_fits_the_tensors_of_the_engine() {
-    let check = |width, height| {
-        let sizes = [("inputs.images[0]".to_owned(), (width, height))];
-        check_images("yunet", &serde_json::json!({}), &sizes)
-    };
-    assert!(check(16384, 32736).is_err());
-    assert!(check(16384, 16384).is_ok());
-    let error = check(16384, 16384 + 1).unwrap_err();
-    assert_eq!(error.field.as_deref(), Some("inputs.images[0]"));
-}
-
-#[test]
-fn rife_input_is_at_most_120_fps_and_16777216_padded_pixels() {
-    let check = |fps: f64, video, size| {
-        let request = serde_json::json!({"operation": "video.interpolate",
-            "inputs": {"videos": [{"fps": fps, "frames": [1]}]}, "formats": {"video": video}});
-        check_output_size("rife", &request, None, Some(size))
-            .err()
-            .and_then(|e| e.field)
-    };
-    let field = Some("inputs.videos[0]".to_owned());
-    assert_eq!(check(120., "webm", (4096, 4096)), None);
-    assert_eq!(check(120.5, "webm", (64, 64)), field);
-    assert_eq!(check(24., "webm", (4097, 4096)), field);
-    assert_eq!(check(24., "none", (16384, 1024)), None);
-    assert_eq!(check(24., "webm", (16384, 1024)), field);
-}
-
-#[test]
-fn rife_cuts_are_less_than_the_frame_count() {
-    let check = |cuts: Value| {
-        let request = serde_json::json!({"inputs": {"videos": [{"fps": 24, "frames": [1, 2, 3]}], "cuts": cuts}});
-        check_output_size("rife", &request, None, Some((64, 64)))
-            .err()
-            .and_then(|e| e.field)
-    };
-    assert_eq!(check(serde_json::json!([1, 2])), None);
-    assert_eq!(
-        check(serde_json::json!([1, 3])).as_deref(),
-        Some("inputs.cuts[1]")
-    );
-}
-
-#[test]
-fn a_video_only_read_is_at_most_16384_per_edge() {
-    let request = serde_json::json!({});
-    for family in [
-        "transnet2",
-        "rf_detr",
-        "sam2_1",
-        "sam3_1",
-        "videoprism",
-        "git",
-        "videomae",
-    ] {
-        assert!(check_output_size(family, &request, None, Some((16384, 1))).is_ok());
-        let error = check_output_size(family, &request, None, Some((1, 16385))).unwrap_err();
-        assert_eq!(error.field.as_deref(), Some("inputs.videos[0]"));
-    }
-}
-
-#[test]
-fn a_tracked_subject_lies_inside_the_video() {
-    let field = |inputs: Value, size| {
-        let request = serde_json::json!({"inputs": inputs, "formats": {"video": "webm"}});
-        check_output_size("sam2_1", &request, None, Some(size))
-            .err()
-            .and_then(|e| e.field)
-    };
-    let point = |x| serde_json::json!({"points": [{"x": x, "y": 0}]});
-    assert_eq!(field(point(63), (64, 32)), None);
-    assert_eq!(
-        field(point(64), (64, 32)).as_deref(),
-        Some("inputs.points[0]")
-    );
-    let region = |y1| serde_json::json!({"box": {"x0": 0, "y0": 0, "x1": 64, "y1": y1}});
-    assert_eq!(field(region(32), (64, 32)), None);
-    assert_eq!(field(region(33), (64, 32)).as_deref(), Some("inputs.box"));
-    assert_eq!(
-        field(point(0), (16384, 1)).as_deref(),
-        Some("inputs.videos[0]")
-    );
-}
-
-#[test]
-fn sam3_1_holds_the_masks_in_8_gib() {
-    let field = |frames: usize| {
-        let request =
-            serde_json::json!({"inputs": {"videos": [{"fps": 24, "frames": vec![0; frames]}]}});
-        check_output_size("sam3_1", &request, None, Some((1920, 1080)))
-            .err()
-            .and_then(|e| e.field)
-    };
-    assert_eq!(field(1035), None);
-    assert_eq!(field(1036).as_deref(), Some("inputs.videos[0].frames"));
-}
-
-#[test]
-fn fgt_frames_fit_the_attention_window_and_8_gib() {
-    let field = |frames: usize, size| {
-        let request = serde_json::json!({"inputs": {"videos": [{"frames": vec![0; frames]}]}});
-        check_output_size("fgt", &request, None, Some(size))
-            .err()
-            .and_then(|e| e.field)
-    };
-    let frames = Some("inputs.videos[0].frames".to_owned());
-    for (size, limit) in [
-        ((960, 540), 520),
-        ((720, 1280), 520),
-        ((1080, 1080), 560),
-        ((720, 480), 530),
-        ((1920, 1080), 517),
-    ] {
-        assert_eq!(field(limit, size), None);
-        assert_eq!(field(limit + 1, size), frames);
-    }
-    assert_eq!(field(1, (1, 1)), None);
-    assert_eq!(field(1, (16385, 9)).as_deref(), Some("inputs.videos[0]"));
-}
-
-#[test]
-fn masks_cover_every_frame_of_the_video() {
-    let check = |masks: Value, ids: Value, mask_size| {
-        let request = serde_json::json!({"inputs": {"videos": [{"frames": [1, 2]}], "masks": [masks], "trackIds": ids}});
-        check_video_masks(&request, Some((64, 32)), mask_size)
-            .err()
-            .and_then(|e| e.field)
-    };
-    let png = serde_json::json!({"frames": [1, 2]});
-    let webm = serde_json::json!({"frames": [1, 2], "lossy": true});
-    let (none, two) = (serde_json::json!([]), serde_json::json!([2]));
-    let size = Some((64, 32));
-    assert_eq!(check(png.clone(), two.clone(), size), None);
-    assert_eq!(check(webm.clone(), none.clone(), size), None);
-    assert_eq!(check(webm, two, size).as_deref(), Some("inputs.trackIds"));
-    assert_eq!(
-        check(png, none.clone(), Some((32, 64))).as_deref(),
-        Some("inputs.masks[0]")
-    );
-    assert_eq!(
-        check(serde_json::json!({"frames": [1]}), none, size).as_deref(),
-        Some("inputs.masks[0].frames")
-    );
-}
-
-#[test]
-fn video_depth_anything_holds_the_video_in_8_gib() {
-    let field = |frames: usize, input_size, size| {
-        let request = serde_json::json!({
-            "inputs": {"videos": [{"fps": 24, "frames": vec![0; frames]}], "inputSize": input_size},
-        });
-        check_output_size("video_depth_anything", &request, None, Some(size))
-            .err()
-            .and_then(|e| e.field)
-    };
-    assert_eq!(field(591, 518, (1920, 1080)), None);
-    assert_eq!(
-        field(592, 518, (1920, 1080)).as_deref(),
-        Some("inputs.videos[0].frames")
-    );
-    assert_eq!(field(1, 14, (178, 100)), None);
-    assert_eq!(
-        field(1, 14, (400, 100)).as_deref(),
-        Some("inputs.inputSize")
-    );
-    assert_eq!(field(1, 28, (400, 100)), None);
-    assert_eq!(
-        field(1, 518, (16385, 9000)).as_deref(),
-        Some("inputs.videos[0]")
-    );
-}
-
-#[test]
-fn cuts_lie_inside_the_video() {
-    let check = |cut: u64| {
-        let request = serde_json::json!({
-            "inputs": {"videos": [{"fps": 24, "frames": ["0.png", "1.png"]}], "cuts": [1, cut]},
-        });
-        check_output_size("rf_detr", &request, None, Some((64, 64)))
-    };
-    assert!(check(1).is_ok());
-    assert_eq!(
-        check(2).unwrap_err().field.as_deref(),
-        Some("inputs.cuts[1]")
-    );
-}
-
-#[test]
-fn interpolation_doubles_the_frame_rate_and_count() {
-    let request = |operation: &str, fps: Value, frame: i64| {
-        serde_json::json!({"operation": operation, "formats": {"frame": frame},
-            "inputs": {"videos": [{"fps": fps, "frames": [1, 2]}]}})
-    };
-    for (fps, doubled) in [(24.into(), 48.into()), (29.97.into(), 59.94.into())] {
-        let fps: Value = fps;
-        assert_eq!(
-            output_fps(&request("video.interpolate", fps.clone(), 0)),
-            Some(doubled)
-        );
-        assert_eq!(
-            output_fps(&request("video.upscale", fps.clone(), 0)),
-            Some(fps)
-        );
-    }
-    let resolved = |operation: &str, frame: i64| {
-        let mut request = request(operation, 24.into(), frame);
-        resolve_frames(&mut request).ok()?;
-        request["formats"]["frame"].as_i64()
-    };
-    assert_eq!(resolved("video.interpolate", 3), Some(3));
-    assert_eq!(resolved("video.interpolate", 4), None);
-    assert_eq!(resolved("video.interpolate", -1), Some(3));
-    assert_eq!(resolved("video.interpolate", -5), None);
-    assert_eq!(resolved("video.upscale", 2), None);
-}
-
-#[test]
-fn real_cugan_input_is_at_most_4096_per_edge() {
-    let request = serde_json::json!({"formats": {"image": "png"}});
-    assert!(check_output_size("real_cugan", &request, Some((4096, 1)), None).is_ok());
-    let error = check_output_size("real_cugan", &request, Some((1, 4097)), None).unwrap_err();
-    assert_eq!(error.field.as_deref(), Some("inputs.images[0]"));
-}
-
-#[test]
-fn realesrgan_output_is_at_most_16384_per_edge() {
-    let request = serde_json::json!({"formats": {"image": "png"}});
-    assert!(check_output_size("realesrgan", &request, Some((4096, 1)), None).is_ok());
-    let error = check_output_size("realesrgan", &request, Some((1, 4097)), None).unwrap_err();
-    assert_eq!(error.field.as_deref(), Some("inputs.images[0]"));
-}
-
-#[test]
-fn cotracker3_takes_fewer_frames_with_more_points() {
-    let field = |frames: usize, points: usize, size| {
-        let request = serde_json::json!({
-            "inputs": {
-                "videos": [{"fps": 24, "frames": vec![0; frames]}],
-                "points": vec![serde_json::json!({"x": 1, "y": 1}); points],
-            },
-        });
-        check_output_size("cotracker3", &request, None, Some(size))
-            .err()
-            .and_then(|e| e.field)
-    };
-    let frames = Some("inputs.videos[0].frames");
-    assert_eq!(field(1028, 1, (64, 64)), None);
-    assert_eq!(field(1029, 1, (64, 64)).as_deref(), frames);
-    assert_eq!(field(868, 256, (64, 64)), None);
-    assert_eq!(field(869, 256, (64, 64)).as_deref(), frames);
-    assert_eq!(field(400, 1, (4096, 4096)).as_deref(), frames);
-    assert_eq!(field(2, 1, (64, 1)).as_deref(), Some("inputs.videos[0]"));
-    assert_eq!(
-        field(2, 1, (16385, 64)).as_deref(),
-        Some("inputs.videos[0]")
-    );
-}
-
-#[test]
-fn depth_anything3_holds_the_video_in_8_gib() {
-    let field = |frames: usize, input_size, size| {
-        let request = serde_json::json!({
-            "inputs": {"videos": [{"fps": 24, "frames": vec![0; frames]}], "inputSize": input_size, "window": 4},
-        });
-        check_output_size("depth_anything3", &request, None, Some(size))
-            .err()
-            .and_then(|e| e.field)
-    };
-    assert_eq!(field(218, 504, (1920, 1080)), None);
-    assert_eq!(
-        field(219, 504, (1920, 1080)).as_deref(),
-        Some("inputs.videos[0].frames")
-    );
-    assert_eq!(field(1, 14, (200, 100)), None);
-    assert_eq!(
-        field(1, 14, (400, 100)).as_deref(),
-        Some("inputs.inputSize")
-    );
-    assert_eq!(
-        field(1, 504, (16385, 9000)).as_deref(),
-        Some("inputs.videos[0]")
-    );
 }

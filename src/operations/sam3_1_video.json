@@ -3,19 +3,7 @@
   "operation": "video.segment",
   "homepage": "https://huggingface.co/facebook/sam3.1",
   "description": "Finds every object in a video that matches a short text phrase and follows each one, returning its mask and box in every frame.",
-  "components": {
-    "model": {
-      "default": {
-        "file": "huggingface.co/shiwano/sam3-gguf/sam3.1-video-f16.gguf",
-        "url": "https://huggingface.co/shiwano/sam3-gguf/resolve/main/sam3.1-video-f16.gguf",
-        "sha256": "ff1fcd523ead29fce33480cbf019767c16256092664b1cd6510bfc283337b035"
-      },
-      "license": {
-        "name": "SAM License",
-        "url": "https://huggingface.co/facebook/sam3.1/blob/main/LICENSE"
-      }
-    }
-  },
+  "components": "sam3_1/image.segment",
   "inputs": {
     "videos": {
       "type": "video[]",

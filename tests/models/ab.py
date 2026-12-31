@@ -25,6 +25,7 @@ from client import (
     upload_id,
 )
 from compare import compare_sessions, mismatches
+from registry import registry
 
 ROOT = Path(__file__).resolve().parent
 CROSS_ENGINES = {
@@ -83,13 +84,11 @@ def select(names):
 
 
 def audio_kinds():
-    kinds = set()
-    for path in (ROOT.parents[1] / "src" / "operations").glob("*.json"):
-        operation = json.loads(path.read_text())
-        if isinstance(operation["components"].get("model", {}).get("packageFile"), str):
-            variant = f":{operation['variant']}" if operation.get("variant") else ""
-            kinds.add(f"{operation['family']}{variant}/{operation['operation']}")
-    return kinds
+    return {
+        kind
+        for kind, operation in registry().items()
+        if "packageFile" in operation["components"].get("model", {})
+    }
 
 
 def kinds(binary):
@@ -171,7 +170,7 @@ def submit(client, request, media, out):
     }
 
 
-def execute(binary, args, request, media, out):
+def execute(binary, args, request, media, out) -> dict:
     try:
         with (
             server(binary, args.backend, args.model_dir) as client,

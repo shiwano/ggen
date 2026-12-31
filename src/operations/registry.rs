@@ -1,131 +1,187 @@
+use super::{definition, input::InputType};
 use crate::error::{Code, Error};
-use serde_json::{Value, json};
+use definition::Operation;
+use serde_json::{Map, Value, json};
 use std::{
-    ops::RangeInclusive,
+    collections::BTreeMap,
     path::{Component, Path, PathBuf},
     sync::LazyLock,
 };
 
-static REGISTRY: LazyLock<Vec<Value>> = LazyLock::new(|| {
-    [
-        include_str!("krea2.json"),
-        include_str!("minimax_h3.json"),
-        include_str!("minimax_h3_base.json"),
-        include_str!("minimax_h3_ref2va.json"),
-        include_str!("minimax_h3_ref2va_base.json"),
-        include_str!("minimax_h3_image.json"),
-        include_str!("qwen_image2_1_generate.json"),
-        include_str!("qwen_image2_1.json"),
-        include_str!("moss_image.json"),
-        include_str!("flux3.json"),
-        include_str!("flux3_edit.json"),
-        include_str!("z_image.json"),
-        include_str!("ideogram4.json"),
-        include_str!("fibo2.json"),
-        include_str!("fibo2_edit.json"),
-        include_str!("anima.json"),
-        include_str!("ltx2.json"),
-        include_str!("ltx2_base.json"),
-        include_str!("seedvr2.json"),
-        include_str!("relay_vsr.json"),
-        include_str!("rife.json"),
-        include_str!("fgt.json"),
-        include_str!("video_depth_anything.json"),
-        include_str!("video_depth_anything_metric.json"),
-        include_str!("transnet2.json"),
-        include_str!("kandinsky_imagesr.json"),
-        include_str!("moge3.json"),
-        include_str!("moge2.json"),
-        include_str!("depth_anything3.json"),
-        include_str!("depth_anything3_video.json"),
-        include_str!("ben2.json"),
-        include_str!("birefnet.json"),
-        include_str!("birefnet_matting.json"),
-        include_str!("vitmatte.json"),
-        include_str!("sam2_1.json"),
-        include_str!("sam2_1_video.json"),
-        include_str!("sam.json"),
-        include_str!("sam3.json"),
-        include_str!("sam3_1.json"),
-        include_str!("sam3_1_video.json"),
-        include_str!("rf_detr.json"),
-        include_str!("yunet.json"),
-        include_str!("git.json"),
-        include_str!("git_vatex.json"),
-        include_str!("videomae.json"),
-        include_str!("cotracker3.json"),
-        include_str!("rf_detr_track.json"),
-        include_str!("anyline.json"),
-        include_str!("lama.json"),
-        include_str!("realesrgan.json"),
-        include_str!("realesrgan_animevideov3.json"),
-        include_str!("real_cugan.json"),
-        include_str!("nafnet.json"),
-        include_str!("nafnet_deblur.json"),
-        include_str!("ddcolor.json"),
-        include_str!("rtmw.json"),
-        include_str!("dwpose.json"),
-        include_str!("siglip2.json"),
-        include_str!("siglip2_text.json"),
-        include_str!("dinov2.json"),
-        include_str!("videoprism.json"),
-        include_str!("videoprism_text.json"),
-        include_str!("stable_audio.json"),
-        include_str!("zonos2.json"),
-        include_str!("fish_drama3.json"),
-        include_str!("qwen3_tts.json"),
-        include_str!("qwen3_tts_voicedesign.json"),
-        include_str!("zonos3.json"),
-        include_str!("voxcpm2.json"),
-        include_str!("irodori_tts.json"),
-        include_str!("ace_step.json"),
-        include_str!("yue2.json"),
-        include_str!("minimax_music3.json"),
-        include_str!("moss_soundeffect.json"),
-        include_str!("qwen3_asr.json"),
-        include_str!("cohere_asr2.json"),
-        include_str!("moss_transcribe_diarize.json"),
-        include_str!("bs_roformer.json"),
-        include_str!("htdemucs.json"),
-        include_str!("voice_isolator.json"),
-        include_str!("sidon.json"),
-        include_str!("beat_this.json"),
-    ]
-    .iter()
-    .map(|source| {
-        let mut operation: Value = serde_json::from_str(source).unwrap();
-        operation["kind"] = json!(format!(
-            "{}/{}",
-            model(&operation),
-            operation["operation"].as_str().unwrap()
-        ));
-        operation["requestSchema"] = json!(crate::openapi::request_name(&operation));
-        operation
-    })
-    .collect()
+const SOURCES: [&str; 82] = [
+    include_str!("krea2.json"),
+    include_str!("minimax_h3.json"),
+    include_str!("minimax_h3_base.json"),
+    include_str!("minimax_h3_ref2va.json"),
+    include_str!("minimax_h3_ref2va_base.json"),
+    include_str!("minimax_h3_image.json"),
+    include_str!("qwen_image2_1_generate.json"),
+    include_str!("qwen_image2_1.json"),
+    include_str!("moss_image.json"),
+    include_str!("flux3.json"),
+    include_str!("flux3_edit.json"),
+    include_str!("z_image.json"),
+    include_str!("ideogram4.json"),
+    include_str!("fibo2.json"),
+    include_str!("fibo2_edit.json"),
+    include_str!("anima.json"),
+    include_str!("ltx2.json"),
+    include_str!("ltx2_base.json"),
+    include_str!("seedvr2.json"),
+    include_str!("relay_vsr.json"),
+    include_str!("rife.json"),
+    include_str!("fgt.json"),
+    include_str!("video_depth_anything.json"),
+    include_str!("video_depth_anything_metric.json"),
+    include_str!("transnet2.json"),
+    include_str!("kandinsky_imagesr.json"),
+    include_str!("moge3.json"),
+    include_str!("moge2.json"),
+    include_str!("depth_anything3.json"),
+    include_str!("depth_anything3_video.json"),
+    include_str!("ben2.json"),
+    include_str!("birefnet.json"),
+    include_str!("birefnet_matting.json"),
+    include_str!("vitmatte.json"),
+    include_str!("sam2_1.json"),
+    include_str!("sam2_1_video.json"),
+    include_str!("sam.json"),
+    include_str!("sam3.json"),
+    include_str!("sam3_1.json"),
+    include_str!("sam3_1_video.json"),
+    include_str!("rf_detr.json"),
+    include_str!("yunet.json"),
+    include_str!("git.json"),
+    include_str!("git_vatex.json"),
+    include_str!("videomae.json"),
+    include_str!("cotracker3.json"),
+    include_str!("rf_detr_track.json"),
+    include_str!("anyline.json"),
+    include_str!("lama.json"),
+    include_str!("realesrgan.json"),
+    include_str!("realesrgan_animevideov3.json"),
+    include_str!("real_cugan.json"),
+    include_str!("nafnet.json"),
+    include_str!("nafnet_deblur.json"),
+    include_str!("ddcolor.json"),
+    include_str!("rtmw.json"),
+    include_str!("dwpose.json"),
+    include_str!("siglip2.json"),
+    include_str!("siglip2_text.json"),
+    include_str!("dinov2.json"),
+    include_str!("videoprism.json"),
+    include_str!("videoprism_text.json"),
+    include_str!("stable_audio.json"),
+    include_str!("zonos2.json"),
+    include_str!("fish_drama3.json"),
+    include_str!("qwen3_tts.json"),
+    include_str!("qwen3_tts_voicedesign.json"),
+    include_str!("zonos3.json"),
+    include_str!("voxcpm2.json"),
+    include_str!("irodori_tts.json"),
+    include_str!("ace_step.json"),
+    include_str!("yue2.json"),
+    include_str!("minimax_music3.json"),
+    include_str!("moss_soundeffect.json"),
+    include_str!("qwen3_asr.json"),
+    include_str!("cohere_asr2.json"),
+    include_str!("moss_transcribe_diarize.json"),
+    include_str!("bs_roformer.json"),
+    include_str!("htdemucs.json"),
+    include_str!("voice_isolator.json"),
+    include_str!("sidon.json"),
+    include_str!("beat_this.json"),
+];
+
+/// Definitions that an input names with `shared`, giving only what differs.
+const SHARED: &str = include_str!("shared.json");
+
+struct Registry {
+    /// What `GET /v1/operations` returns.
+    published: Value,
+    operations: Vec<Operation>,
+}
+
+static REGISTRY: LazyLock<Registry> = LazyLock::new(|| {
+    let sources: Vec<Value> = SOURCES
+        .iter()
+        .map(|source| serde_json::from_str(source).unwrap())
+        .collect();
+    let shared = serde_json::from_str(SHARED).unwrap();
+    let operations: Vec<Value> = sources
+        .iter()
+        .map(|source| expand(source, &sources, &shared))
+        .collect();
+    Registry {
+        operations: operations
+            .iter()
+            .map(|operation| {
+                serde_json::from_value(operation.clone())
+                    .unwrap_or_else(|e| panic!("{}: {e}", operation["kind"]))
+            })
+            .collect(),
+        published: json!({"operations": operations}),
+    }
 });
 
+fn kind(source: &Value) -> String {
+    let text = |key: &str| source[key].as_str().unwrap();
+    let model = model(text("family"), source["variant"].as_str());
+    format!("{model}/{}", text("operation"))
+}
+
+/// The operation of a source, with what it shares with others in place.
+fn expand(source: &Value, sources: &[Value], shared: &Value) -> Value {
+    let mut operation = source.clone();
+    let kind = kind(source);
+    if let Some(other) = source["components"].as_str() {
+        operation["components"] = sources
+            .iter()
+            .find(|source| self::kind(source) == other)
+            .unwrap_or_else(|| panic!("{kind}: components of {other}"))["components"]
+            .clone();
+    }
+    for (key, input) in operation["inputs"].as_object_mut().unwrap() {
+        let input = input.as_object_mut().unwrap();
+        let Some(name) = input.remove("shared") else {
+            continue;
+        };
+        let definition = name
+            .as_str()
+            .and_then(|name| shared[name].as_object())
+            .unwrap_or_else(|| panic!("{kind}: inputs.{key}: no shared {name}"));
+        for (key, value) in definition {
+            input.entry(key).or_insert_with(|| value.clone());
+        }
+    }
+    operation["requestSchema"] = json!(crate::openapi::request_name(&kind));
+    operation["kind"] = json!(kind);
+    operation
+}
+
 /// `<family>[:<variant>]`, the kind without its operation.
-pub fn model(operation: &Value) -> String {
-    let family = operation["family"].as_str().unwrap();
-    match operation["variant"].as_str() {
+pub fn model(family: &str, variant: Option<&str>) -> String {
+    match variant {
         Some(variant) => format!("{family}:{variant}"),
         None => family.to_owned(),
     }
 }
 
-pub fn operations() -> Value {
-    json!({"operations": &*REGISTRY})
+/// The body of `GET /v1/operations`.
+pub fn published() -> &'static Value {
+    &REGISTRY.published
+}
+
+pub fn operations() -> &'static [Operation] {
+    &REGISTRY.operations
 }
 
 pub fn kinds() -> impl Iterator<Item = &'static str> {
-    REGISTRY
-        .iter()
-        .map(|operation| operation["kind"].as_str().unwrap())
+    operations().iter().map(|operation| operation.kind.as_str())
 }
 
-pub fn lookup(kind: &str) -> Option<&'static Value> {
-    REGISTRY.iter().find(|operation| operation["kind"] == kind)
+pub fn lookup(kind: &str) -> Option<&'static Operation> {
+    operations().iter().find(|operation| operation.kind == kind)
 }
 
 pub(super) fn error(code: Code, field: &str, reason: &str) -> Error {
@@ -207,8 +263,12 @@ fn known_keys(value: &Value, field: &str, known: &[&str]) -> Result<(), Error> {
     }
 }
 
-fn component_keys(value: &Value, definition: &Value, field: &str) -> Result<(), Error> {
-    let known: &[&str] = if definition["loras"] == true {
+fn component_keys(
+    value: &Value,
+    definition: &definition::Component,
+    field: &str,
+) -> Result<(), Error> {
+    let known: &[&str] = if definition.loras {
         &["file", "url", "sha256", "loras"]
     } else {
         &["file", "url", "sha256"]
@@ -218,7 +278,7 @@ fn component_keys(value: &Value, definition: &Value, field: &str) -> Result<(), 
 
 fn component(
     value: &Value,
-    definition: &Value,
+    definition: &definition::Component,
     field: &str,
     dirs: &[PathBuf],
     hosts: Option<&[String]>,
@@ -237,8 +297,9 @@ fn component(
         return Err(invalid(&format!("{field}.{key}")));
     } else {
         definition
-            .get("default")
-            .cloned()
+            .default
+            .as_ref()
+            .map(|default| json!(default))
             .ok_or_else(|| invalid(&format!("{field}.file")))?
     };
     model_file(&normalized, field, dirs, hosts, verify)?;
@@ -270,91 +331,8 @@ fn component(
 
 pub const FETCH: &str = "fetch";
 
-pub const VIDEO_ITEMS: RangeInclusive<u64> = 0..=3;
-pub const VIDEO_FPS: RangeInclusive<f64> = 1.0..=240.0;
-
-pub fn format_choices(operation: &Value) -> Vec<(&'static str, &'static [&'static str])> {
-    let video = takes_frame(operation);
-    let outputs = |kind: &str| {
-        operation["outputs"]
-            .as_object()
-            .unwrap()
-            .values()
-            .any(|output| output["type"] == kind)
-    };
-    let mut choices: Vec<(&str, &[&str])> = Vec::new();
-    if video {
-        choices.push(("video", &["webm"]));
-        choices.push(("images", &["png"]));
-    }
-    if video || (outputs("image") && !outputs("raster") && !outputs("poses")) {
-        choices.push(("image", &["png"]));
-    }
-    if outputs("raster") {
-        choices.push(("raster", &["f32"]));
-    }
-    if outputs("audio") {
-        choices.push(("audio", &["wav", "ogg"]));
-    }
-    if outputs("transcript") {
-        choices.push(("transcript", &["json"]));
-    }
-    if outputs("beats") {
-        choices.push(("beats", &["json"]));
-    }
-    if outputs("embedding") {
-        choices.push(("embedding", &["json"]));
-    }
-    if outputs("detections") {
-        choices.push(("detections", &["json"]));
-    }
-    if outputs("shots") {
-        choices.push(("shots", &["json"]));
-    }
-    if outputs("tracks") && !video {
-        choices.push(("tracks", &["json"]));
-    }
-    if outputs("poses") {
-        choices.push(("poses", &["json"]));
-    }
-    if outputs("faces") {
-        choices.push(("faces", &["json"]));
-    }
-    if outputs("caption") {
-        choices.push(("caption", &["json"]));
-    }
-    if outputs("classes") {
-        choices.push(("classes", &["json"]));
-    }
-    if outputs("trajectories") {
-        choices.push(("trajectories", &["json"]));
-    }
-    choices
-}
-
-fn is_box(value: &Value) -> bool {
-    value.as_object().is_some_and(|region| {
-        region.len() == 4
-            && ["x0", "y0", "x1", "y1"]
-                .iter()
-                .all(|key| region.get(*key).is_some_and(Value::is_u64))
-    })
-}
-
-pub fn takes_frame(operation: &Value) -> bool {
-    operation["operation"]
-        .as_str()
-        .unwrap()
-        .starts_with("video.")
-        && operation["outputs"]
-            .as_object()
-            .unwrap()
-            .values()
-            .any(|output| output["type"] == "image[]")
-}
-
 fn output_formats(
-    operation: &Value,
+    operation: &Operation,
     given: Option<Value>,
 ) -> Result<serde_json::Map<String, Value>, Error> {
     let mut given = match given {
@@ -362,7 +340,7 @@ fn output_formats(
         Some(Value::Object(given)) => given,
         Some(_) => return Err(invalid("formats")),
     };
-    let choices = format_choices(operation);
+    let choices = operation.format_choices();
     let frame = given.remove("frame");
     let frames = given.remove("frames");
     if let Some(key) = given
@@ -393,7 +371,7 @@ fn output_formats(
     };
     let mut formats = serde_json::Map::new();
     formats.insert((*key).into(), json!(value));
-    let takes_frame = *key == "image" && takes_frame(operation);
+    let takes_frame = *key == "image" && operation.takes_frame();
     match frame {
         Some(frame) if takes_frame && frame.is_i64() => {
             formats.insert("frame".into(), frame);
@@ -449,13 +427,14 @@ fn validate_fetch(
             .as_object()
             .ok_or_else(|| invalid("model.components"))?,
     };
-    let definitions = operation["components"].as_object().unwrap();
+    let definitions = &operation.components;
     if let Some(key) = given.keys().find(|key| !definitions.contains_key(*key)) {
         return Err(invalid(&format!("model.components.{key}")));
     }
     let mut components = serde_json::Map::new();
     for (key, definition) in definitions {
-        let Some(value) = given.get(key).or_else(|| definition.get("default")) else {
+        let default = definition.default.as_ref().map(|default| json!(default));
+        let Some(value) = given.get(key).or(default.as_ref()) else {
             continue;
         };
         let field = format!("model.components.{key}");
@@ -508,7 +487,6 @@ pub fn validate_with(
     }
     let operation =
         lookup(kind).ok_or_else(|| error(Code::Unsupported, "kind", "unregistered value"))?;
-    let family = operation["family"].as_str().unwrap();
     let mut body = integral_numbers(body.clone());
     let fields = body.as_object_mut().unwrap();
     if let Some(key) = fields
@@ -521,207 +499,133 @@ pub fn validate_with(
     let formats = output_formats(operation, fields.remove("formats"))?;
     let body = &body;
     let mut normalized = body.clone();
-    for group in ["components", "inputs"] {
-        let fields = body[group].as_object().ok_or_else(|| invalid(group))?;
-        let schema = operation[group].as_object().unwrap();
-        for key in fields.keys() {
-            if !schema.contains_key(key) {
-                return Err(invalid(&format!("{group}.{key}")));
-            }
-        }
-        for (key, definition) in schema {
-            let field = format!("{group}.{key}");
-            if group == "components" && super::rules::unused_component(family, key, body) {
-                if let Some(value) = fields.get(key) {
-                    component_keys(value, definition, &field)?;
-                }
-                normalized[group].as_object_mut().unwrap().remove(key);
-                continue;
-            }
-            let Some(value) = fields.get(key) else {
-                if let Some(default) = definition.get("default") {
-                    normalized[group][key] = if group == "components" {
-                        component(
-                            default,
-                            definition,
-                            &field,
-                            model_dirs,
-                            download_hosts,
-                            false,
-                        )?
-                    } else {
-                        default.clone()
-                    };
-                    continue;
-                }
-                if group == "inputs" && key == "seed" {
-                    let range =
-                        definition["min"].as_u64().unwrap()..=definition["max"].as_u64().unwrap();
-                    normalized[group][key] = json!(fastrand::u64(range));
-                    continue;
-                }
-                if definition["required"] == false {
-                    continue;
-                }
-                return Err(invalid(&field));
-            };
-            if group == "components" {
-                normalized[group][key] =
-                    component(value, definition, &field, model_dirs, download_hosts, false)?;
-                continue;
-            }
-            let valid = match definition["type"].as_str() {
-                Some("image[]" | "audio[]") => value.as_array().is_some_and(|items| {
-                    items.len() >= definition["minItems"].as_u64().unwrap() as usize
-                        && items.len() <= definition["maxItems"].as_u64().unwrap() as usize
-                        && items.iter().all(|item| item["upload"].as_str().is_some())
-                }),
-                Some("video[]") => value.as_array().is_some_and(|videos| {
-                    videos.len()
-                        >= definition["minItems"]
-                            .as_u64()
-                            .unwrap_or(*VIDEO_ITEMS.start()) as usize
-                        && videos.len()
-                            <= definition["maxItems"]
-                                .as_u64()
-                                .unwrap_or(*VIDEO_ITEMS.end())
-                                as usize
-                        && videos.iter().all(|v| {
-                            (v["upload"].is_string() && v.as_object().is_some_and(|v| v.len() == 1))
-                                || v["fps"]
-                                    .as_f64()
-                                    .is_some_and(|fps| VIDEO_FPS.contains(&fps))
-                                    && v["frames"].as_array().is_some_and(|frames| {
-                                        !frames.is_empty()
-                                            && frames
-                                                .iter()
-                                                .all(|frame| frame["upload"].is_string())
-                                    })
-                                    && v.get("audio").is_none_or(|a| a["upload"].is_string())
-                                    && v.as_object().is_some_and(|v| {
-                                        v.keys().all(|key| {
-                                            matches!(key.as_str(), "fps" | "frames" | "audio")
-                                        })
-                                    })
-                        })
-                }),
-                Some("guideImage[]" | "guideAudio[]") => value.as_array().is_some_and(|guides| {
-                    guides.iter().all(|v| {
-                        v["frame"].as_i64().is_some_and(|i| i >= 0) && v["upload"].is_string()
-                    })
-                }),
-                Some(kind @ ("take[]" | "reference[]")) => {
-                    let text_required = kind == "take[]";
-                    value.as_array().is_some_and(|items| {
-                        definition["minItems"]
-                            .as_u64()
-                            .is_none_or(|min| items.len() >= min as usize)
-                            && definition["maxItems"]
-                                .as_u64()
-                                .is_none_or(|max| items.len() <= max as usize)
-                            && items.iter().all(|item| {
-                                if definition["text"] == false && item.get("text").is_some() {
-                                    return false;
-                                }
-                                let text = item.get("text").map_or(!text_required, |text| {
-                                    text.as_str()
-                                        .is_some_and(|s| !s.contains('\0') && !s.trim().is_empty())
-                                });
-                                text && item["audio"]["upload"].is_string()
-                                    && item.as_object().is_some_and(|item| {
-                                        item.keys()
-                                            .all(|key| matches!(key.as_str(), "text" | "audio"))
-                                    })
-                            })
-                    })
-                }
-                Some("integer[]") => value.as_array().is_some_and(|items| {
-                    items.iter().all(|item| {
-                        item.as_i64()
-                            .is_some_and(|n| definition["min"].as_i64().is_none_or(|min| n >= min))
-                    })
-                }),
-                Some("point[]") => value.as_array().is_some_and(|points| {
-                    definition["minItems"]
-                        .as_u64()
-                        .is_none_or(|min| points.len() >= min as usize)
-                        && definition["maxItems"]
-                            .as_u64()
-                            .is_none_or(|max| points.len() <= max as usize)
-                        && points.iter().all(|point| {
-                            point["x"].is_u64()
-                                && point["y"].is_u64()
-                                && point.get("foreground").is_none_or(|foreground| {
-                                    definition["foreground"] != false && foreground.is_boolean()
-                                })
-                                && point.as_object().is_some_and(|point| {
-                                    point
-                                        .keys()
-                                        .all(|key| matches!(key.as_str(), "x" | "y" | "foreground"))
-                                })
-                        })
-                }),
-                Some("box") => is_box(value),
-                Some("box[]") => value.as_array().is_some_and(|boxes| {
-                    definition["minItems"]
-                        .as_u64()
-                        .is_none_or(|min| boxes.len() >= min as usize)
-                        && definition["maxItems"]
-                            .as_u64()
-                            .is_none_or(|max| boxes.len() <= max as usize)
-                        && boxes.iter().all(is_box)
-                }),
-                Some("integer") => value.as_i64().is_some_and(|n| {
-                    definition["min"].as_i64().is_none_or(|min| n >= min)
-                        && definition["max"].as_i64().is_none_or(|max| n <= max)
-                        && definition["multipleOf"].as_i64().is_none_or(|m| n % m == 0)
-                }),
-                Some("boolean") => value.is_boolean(),
-                Some("number") => value.as_f64().is_some_and(|n| {
-                    (n as f32).is_finite()
-                        && definition["min"].as_f64().is_none_or(|min| n >= min)
-                        && definition["max"].as_f64().is_none_or(|max| n <= max)
-                }),
-                Some("string") => {
-                    value.as_str().is_some_and(|s| {
-                        !s.contains('\0')
-                            && (definition["nonBlank"] != true || !s.trim().is_empty())
-                    }) && definition["enum"]
-                        .as_array()
-                        .is_none_or(|choices| choices.contains(value))
-                }
-                _ => false,
-            };
-            if !valid {
-                return Err(invalid(&field));
-            }
-        }
-    }
-    if let Some(keys) = operation["requireOneOf"].as_array() {
-        let keys: Vec<&str> = keys.iter().filter_map(Value::as_str).collect();
-        if !keys
+    normalized["components"] = components(operation, body, model_dirs, download_hosts)?.into();
+    normalized["inputs"] = inputs(operation, body)?.into();
+    let keys = &operation.require_one_of;
+    if !keys.is_empty()
+        && !keys
             .iter()
-            .any(|key| normalized["inputs"].get(*key).is_some())
-        {
-            return Err(error(
-                Code::InputInvalid,
-                &format!("inputs.{}", keys[0]),
-                &format!("takes at least one of {}", keys.join(", ")),
-            ));
-        }
+            .any(|key| normalized["inputs"].get(key).is_some())
+    {
+        return Err(error(
+            Code::InputInvalid,
+            &format!("inputs.{}", keys[0]),
+            &format!("takes at least one of {}", keys.join(", ")),
+        ));
     }
     super::rules::resolve_duration(operation, body, &mut normalized)?;
-    super::rules::check(family, operation["variant"].as_str(), &normalized)?;
+    super::rules::check(operation, &normalized)?;
     normalized["formats"] = formats.into();
     Ok(normalized)
 }
 
+/// The fields of `group`, all of them among the `known`.
+fn given<'a, T>(
+    body: &'a Value,
+    group: &str,
+    known: &BTreeMap<String, T>,
+) -> Result<&'a Map<String, Value>, Error> {
+    let fields = body[group].as_object().ok_or_else(|| invalid(group))?;
+    match fields.keys().find(|key| !known.contains_key(*key)) {
+        Some(key) => Err(invalid(&format!("{group}.{key}"))),
+        None => Ok(fields),
+    }
+}
+
+fn components(
+    operation: &Operation,
+    body: &Value,
+    dirs: &[PathBuf],
+    hosts: Option<&[String]>,
+) -> Result<Map<String, Value>, Error> {
+    let given = given(body, "components", &operation.components)?;
+    let mut components = Map::new();
+    for (key, definition) in &operation.components {
+        let field = format!("components.{key}");
+        let given = given.get(key);
+        if super::rules::unused_component(&operation.family, key, body) {
+            if let Some(value) = given {
+                component_keys(value, definition, &field)?;
+            }
+            continue;
+        }
+        let default = definition.default.as_ref().map(|default| json!(default));
+        if let Some(value) = given.or(default.as_ref()) {
+            let component = component(value, definition, &field, dirs, hosts, false)?;
+            components.insert(key.clone(), component);
+        } else if definition.required {
+            return Err(invalid(&field));
+        }
+    }
+    Ok(components)
+}
+
+fn inputs(operation: &Operation, body: &Value) -> Result<Map<String, Value>, Error> {
+    let given = given(body, "inputs", &operation.inputs)?;
+    let mut inputs = Map::new();
+    for (key, definition) in &operation.inputs {
+        let value = match (given.get(key), &definition.default, &definition.kind) {
+            (Some(value), ..) if definition.accepts(value) => value.clone(),
+            (None, Some(default), _) => default.clone(),
+            (None, None, InputType::Integer { min, max, .. }) if key == "seed" => {
+                json!(fastrand::u64(*min as u64..=*max as u64))
+            }
+            (None, None, _) if !definition.required => continue,
+            _ => return Err(invalid(&format!("inputs.{key}"))),
+        };
+        inputs.insert(key.clone(), value);
+    }
+    Ok(inputs)
+}
+
+/// The components of the package that audio.cpp opens for the request.
 #[cfg(feature = "native")]
-pub fn package_files(request: &Value) -> Option<&'static serde_json::Map<String, Value>> {
-    REGISTRY.iter().find(|s| {
-        s["family"] == request["family"]
-            && s["variant"] == request["variant"]
-            && s["components"]["model"]["packageFile"].is_string()
-    })?["components"]
-        .as_object()
+pub fn package_files(request: &Value) -> Option<&'static BTreeMap<String, definition::Component>> {
+    operations()
+        .iter()
+        .filter(|o| {
+            request["family"] == *o.family && request["variant"].as_str() == o.variant.as_deref()
+        })
+        .map(|operation| &operation.components)
+        .find(|components| {
+            components
+                .get("model")
+                .is_some_and(|model| model.package_file.is_some())
+        })
+}
+
+#[test]
+fn every_definition_is_registered_once() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/operations");
+    let mut files: Vec<String> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|extension| extension == "json")
+        })
+        .filter(|path| !path.ends_with("shared.json"))
+        .map(|path| std::fs::read_to_string(path).unwrap())
+        .collect();
+    let mut sources = SOURCES.map(str::to_owned).to_vec();
+    files.sort();
+    sources.sort();
+    assert!(
+        files == sources,
+        "a file of src/operations is not in SOURCES"
+    );
+    let kinds: std::collections::HashSet<_> = kinds().collect();
+    assert_eq!(kinds.len(), SOURCES.len());
+}
+
+#[test]
+fn every_shared_input_is_used() {
+    let shared: Map<String, Value> = serde_json::from_str(SHARED).unwrap();
+    for name in shared.keys() {
+        let user = format!("\"shared\": \"{name}\"");
+        assert!(
+            SOURCES.iter().any(|source| source.contains(&user)),
+            "{name}"
+        );
+    }
 }

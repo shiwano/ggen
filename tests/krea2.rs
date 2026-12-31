@@ -1,4 +1,4 @@
-use ggen::operations::{operations, validate};
+use ggen::operations::{published, validate};
 use serde_json::{Value, json};
 
 fn request() -> Value {
@@ -13,7 +13,7 @@ fn request() -> Value {
 #[test]
 fn defaults_match_registry() {
     let normalized = validate(&request(), &[]).unwrap();
-    for (name, spec) in operations()["operations"][0]["inputs"].as_object().unwrap() {
+    for (name, spec) in published()["operations"][0]["inputs"].as_object().unwrap() {
         if let Some(default) = spec.get("default") {
             assert_eq!(&normalized["inputs"][name], default);
         }

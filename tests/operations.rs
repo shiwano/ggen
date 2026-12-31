@@ -1,5 +1,5 @@
 use ggen::error::Code;
-use ggen::operations::{operations, validate, validate_with_hosts};
+use ggen::operations::{published, validate, validate_with_hosts};
 use serde_json::{Value, json};
 use std::{fs, path::Path};
 
@@ -26,7 +26,7 @@ fn set_inputs(body: &mut Value, inputs: Value) {
 
 #[test]
 fn every_registered_operation_has_a_valid_sample() {
-    for operation in operations()["operations"].as_array().unwrap() {
+    for operation in published()["operations"].as_array().unwrap() {
         let body = sample(&operation["kind"]);
         assert!(body.get("components").is_none());
         assert_eq!(validate(&body, &[]).unwrap()["kind"], operation["kind"]);
@@ -472,8 +472,12 @@ fn request_schemas_agree_with_validation() {
     let dir = tempfile::tempdir().unwrap();
     let dirs = [dir.path().to_owned()];
     let schema = support::validator("JobRequest", false);
-    let registry = operations();
+    let registry = published();
     let definitions = registry["operations"].as_array().unwrap();
+    let validators: Vec<_> = definitions
+        .iter()
+        .map(|op| support::validator(op["requestSchema"].as_str().unwrap(), false))
+        .collect();
     let samples = definitions.iter().map(|op| sample(&op["kind"]));
     let requests = fs::read_dir(root().join("tests/requests")).unwrap();
     let requests = requests
@@ -484,13 +488,7 @@ fn request_schemas_agree_with_validation() {
             .find(|op| op["kind"] == example["kind"])
             .unwrap();
         let explicit = support::with_default_components(example.clone());
-        let matches = definitions
-            .iter()
-            .filter(|op| {
-                let name = ggen::openapi::request_name(op);
-                support::validator(&name, false).is_valid(&example)
-            })
-            .count();
+        let matches = validators.iter().filter(|v| v.is_valid(&example)).count();
         assert_eq!(matches, 1, "{}", definition["kind"]);
         let mut cases = vec![
             ("unchanged".to_owned(), example.clone()),
@@ -774,7 +772,7 @@ fn default_loras_apply_until_replaced() {
     for file in ["dit.safetensors", "style.safetensors"] {
         std::fs::write(dir.path().join(file), b"weights").unwrap();
     }
-    let registry = operations();
+    let registry = published();
     let kind = "minimax_h3/video.generate";
     let operation = registry["operations"]
         .as_array()
@@ -1001,7 +999,7 @@ fn fibo2_rejects_references_beyond_the_context_before_loading() {
 
 #[test]
 fn sampling_params_outside_the_engine_range_are_rejected() {
-    let registry = operations();
+    let registry = published();
     let mut checked = 0;
     for definition in registry["operations"].as_array().unwrap() {
         let example = sample(&definition["kind"]);
@@ -1055,7 +1053,7 @@ fn schedulers_reject_steps_the_engine_cannot_schedule() {
 
 #[test]
 fn operations_of_a_variant_share_component_defaults() {
-    let registry = operations();
+    let registry = published();
     let operations = registry["operations"].as_array().unwrap();
     for (i, a) in operations.iter().enumerate() {
         for b in &operations[i + 1..] {

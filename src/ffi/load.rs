@@ -77,7 +77,7 @@ pub(crate) fn load(
     upscale_factor: i64,
 ) -> Result<Box<dyn Session>, Error> {
     let family = request.text("family")?;
-    if crate::operations::rules::imaging(family) {
+    if crate::operations::imaging::runs(family) {
         return Ok(Box::new(super::imaging::ImagingSession::load(
             path(paths, "model")?,
             optional_path(paths, "flowModel")?,

@@ -20,6 +20,7 @@ from pathlib import Path
 
 import samples
 from client import MEDIA_TYPES, MODEL_DIR, TERMINAL, cuda_gpu_id, server
+from registry import registry
 
 ROOT = Path(__file__).resolve().parents[2]
 SAMPLES = ROOT / "docs" / "samples"
@@ -195,15 +196,6 @@ class Sampler:
     def __exit__(self, *_):
         self.stop.set()
         self.thread.join()
-
-
-def registry():
-    kinds = {}
-    for path in sorted((ROOT / "src" / "operations").glob("*.json")):
-        operation = json.loads(path.read_text(encoding="utf-8"))
-        variant = f":{operation['variant']}" if operation.get("variant") else ""
-        kinds[f"{operation['family']}{variant}/{operation['operation']}"] = operation
-    return kinds
 
 
 def directory(kind):

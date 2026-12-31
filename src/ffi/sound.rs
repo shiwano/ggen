@@ -1,6 +1,7 @@
 use super::{audio::*, fields::Fields};
 use crate::{
     error::{Code, Error},
+    operations::{Component, SmallGpu},
     output::{Artifact, OutputWriter, pcm_wav},
     session::Session,
 };
@@ -193,21 +194,16 @@ fn memory_total(backend: &str) -> usize {
 /// The engine's options for a GPU too small for its defaults. They depend on the total, not the
 /// free memory, so that a machine always gives the same output.
 fn small_gpu_options<'a>(
-    small_gpu: &'a Value,
+    small_gpu: Option<&'a SmallGpu>,
     backend: &str,
     memory_total: usize,
 ) -> Vec<(&'a str, String)> {
-    let small = small_gpu["belowGib"]
-        .as_u64()
-        .is_some_and(|gib| (1..gib << 30).contains(&(memory_total as u64)));
-    if !small || crate::backend_kind(backend) == "cpu" {
-        return Vec::new();
-    }
-    small_gpu["sessionOptions"]
-        .as_object()
+    small_gpu
+        .filter(|small| (1..small.below_gib << 30).contains(&(memory_total as u64)))
+        .filter(|_| crate::backend_kind(backend) != "cpu")
         .into_iter()
-        .flatten()
-        .map(|(key, value)| (key.as_str(), value.as_str().unwrap().to_owned()))
+        .flat_map(|small| &small.session_options)
+        .map(|(key, value)| (key.as_str(), value.clone()))
         .collect()
 }
 
@@ -243,17 +239,20 @@ impl AudioSession {
     pub fn from_components(
         family: &str,
         paths: &std::collections::HashMap<String, std::path::PathBuf>,
-        layout: &serde_json::Map<String, Value>,
+        layout: &std::collections::BTreeMap<String, Component>,
         backend: &str,
     ) -> Result<Self, Error> {
         let package = crate::temp::Dir::new()?;
+        let main = layout
+            .get("model")
+            .ok_or_else(|| Error::internal("missing model"))?;
         let mut options =
-            small_gpu_options(&layout["model"]["smallGpu"], backend, memory_total(backend));
+            small_gpu_options(main.small_gpu.as_ref(), backend, memory_total(backend));
         if family == "fish_drama3" {
             return Self::open(family, &paths["model"], package, backend, &options);
         }
         for (key, definition) in layout {
-            let Some(file) = definition["packageFile"].as_str() else {
+            let Some(file) = &definition.package_file else {
                 continue;
             };
             let source = &paths[key.as_str()];
@@ -271,10 +270,10 @@ impl AudioSession {
         let path = if matches!(family, "yue2" | "minimax_music3") {
             package.path().to_owned()
         } else {
-            let main = layout
-                .get("model")
-                .ok_or_else(|| Error::internal("missing model"))?;
-            package.path().join(main.text("packageFile")?)
+            let file = main.package_file.as_ref();
+            package
+                .path()
+                .join(file.ok_or_else(|| Error::internal("missing package file"))?)
         };
         if let Some(aligner) = paths.get("aligner") {
             let aligner = aligner
@@ -424,7 +423,7 @@ impl AudioSession {
     ) -> Result<Vec<Artifact>, Error> {
         const RATE: u32 = 44_100;
         let stems = crate::operations::lookup(body["kind"].as_str().unwrap_or(""))
-            .and_then(|operation| operation["outputs"].as_object())
+            .map(|operation| &operation.outputs)
             .ok_or_else(|| Error::internal("unknown kind"))?;
         let expected = stems.keys().cloned().collect::<Vec<_>>().join(", ");
         let audio = Audio::read(body["inputs"].first("audios")?)?.resampled(RATE)?;
@@ -1106,11 +1105,14 @@ fn zonos3_text_is_normalized_for_the_language() {
 
 #[test]
 fn small_gpu_options_apply_below_the_size_only() {
-    let small_gpu = serde_json::json!({"belowGib": 20, "sessionOptions": {"key": "24"}});
-    let options = |backend, gib: usize| small_gpu_options(&small_gpu, backend, gib << 30);
+    let small_gpu = SmallGpu {
+        below_gib: 20,
+        session_options: [("key".to_owned(), "24".to_owned())].into(),
+    };
+    let options = |backend, gib: usize| small_gpu_options(Some(&small_gpu), backend, gib << 30);
     assert_eq!(options("cuda0", 16), [("key", "24".to_owned())]);
     assert!(options("cuda0", 20).is_empty());
     assert!(options("cuda0", 0).is_empty());
     assert!(options("cpu", 16).is_empty());
-    assert!(small_gpu_options(&Value::Null, "cuda0", 16 << 30).is_empty());
+    assert!(small_gpu_options(None, "cuda0", 16 << 30).is_empty());
 }

@@ -82,7 +82,7 @@ fn sources_keep_errors_and_family_rules_in_their_modules() {
 
 #[test]
 fn registry_keys_are_camel_case() {
-    for operation in ggen::operations::operations()["operations"]
+    for operation in ggen::operations::published()["operations"]
         .as_array()
         .unwrap()
     {
@@ -102,7 +102,7 @@ fn registry_keys_are_camel_case() {
 
 #[test]
 fn optional_inputs_without_a_default_describe_the_omission() {
-    for operation in ggen::operations::operations()["operations"]
+    for operation in ggen::operations::published()["operations"]
         .as_array()
         .unwrap()
     {
@@ -161,7 +161,7 @@ fn fields_are_found_however_they_are_read() {
 
 #[test]
 fn ffi_reads_only_fields_its_operations_declare() {
-    let operations = ggen::operations::operations();
+    let operations = ggen::operations::published();
     let operations = operations["operations"].as_array().unwrap();
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/ffi");
     let mut files = Vec::new();

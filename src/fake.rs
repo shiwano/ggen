@@ -1,6 +1,6 @@
 use crate::{
     error::Error,
-    operations::{lookup, rules::frame_multiplier},
+    operations::{OutputType, lookup, rules::frame_multiplier},
     output::{Artifact, OutputWriter, pcm_wav},
     session::Session,
 };
@@ -108,15 +108,15 @@ impl Session for FakeSession {
         let operation = lookup(request["kind"].as_str().unwrap_or("")).unwrap();
         let mut out = OutputWriter::new()?;
         let mut artifacts = Vec::new();
-        for (name, output) in operation["outputs"].as_object().unwrap() {
-            match output["type"].as_str().unwrap() {
-                "image" => {
+        for (name, output) in &operation.outputs {
+            match output.kind {
+                OutputType::Image => {
                     let bytes = png(width, height, seed)?;
                     artifacts
                         .push(out.image(name.clone(), |f| std::io::Write::write_all(f, &bytes))?);
                 }
-                "image[]" => {
-                    let count = match operation["outputs"].get("detections") {
+                OutputType::Images => {
+                    let count = match operation.outputs.get("detections") {
                         Some(_) => found.len(),
                         None => (frames * frame_multiplier(request)) as usize,
                     };
@@ -134,7 +134,7 @@ impl Session for FakeSession {
                         }
                     }
                 }
-                "audio" if output["required"] != false || video["audio"].is_string() => {
+                OutputType::Audio if output.required || video["audio"].is_string() => {
                     let count = (seconds * f64::from(SAMPLE_RATE)) as usize;
                     let pitch = 220. * (1 + seed % 4) as f32;
                     let samples: Vec<f32> = (0..count)
@@ -145,7 +145,7 @@ impl Session for FakeSession {
                         .collect();
                     artifacts.push(pcm_wav(&mut out, name, 1, SAMPLE_RATE, &samples)?);
                 }
-                "transcript" => {
+                OutputType::Transcript => {
                     let speakers = if request["kind"]
                         .as_str()
                         .is_some_and(|k| k.starts_with("moss_transcribe_diarize/"))
@@ -168,7 +168,7 @@ impl Session for FakeSession {
                         "spans": spans,
                     }))?);
                 }
-                "raster" => {
+                OutputType::Raster => {
                     let channels = match name.as_str() {
                         "depth" | "confidence" => 1,
                         _ => 3,
@@ -188,20 +188,20 @@ impl Session for FakeSession {
                     }
                     artifacts.push(out.raster(name, width, height, channels, &values)?);
                 }
-                "intrinsics" => {
+                OutputType::Intrinsics => {
                     let (w, h) = (f64::from(width), f64::from(height));
                     artifacts.push(out.intrinsics(
                         name,
                         &json!({"matrix": [[w, 0.0, w / 2.0], [0.0, w, h / 2.0], [0.0, 0.0, 1.0]]}),
                     )?);
                 }
-                "embedding" => {
+                OutputType::Embedding => {
                     artifacts.push(out.embedding(name, &json!({"vector": [0.6, 0.0, 0.8]}))?);
                 }
-                "detections" => {
+                OutputType::Detections => {
                     artifacts.push(out.detections(name, &json!({"detections": found}))?);
                 }
-                "shots" => {
+                OutputType::Shots => {
                     let cut = frames / 2;
                     let shots = if cut > 0 && 0.75 > threshold {
                         json!([{"start": 0, "end": cut}, {"start": cut, "end": frames}])
@@ -210,7 +210,7 @@ impl Session for FakeSession {
                     };
                     artifacts.push(out.shots(name, &json!({"fps": video["fps"], "shots": shots}))?);
                 }
-                "tracks" => {
+                OutputType::Tracks => {
                     let cuts = inputs["cuts"].as_array().into_iter().flatten();
                     let mut edges: Vec<u64> = cuts.filter_map(Value::as_u64).collect();
                     edges.extend([0, frames]);
@@ -232,7 +232,7 @@ impl Session for FakeSession {
                     artifacts
                         .push(out.tracks(name, &json!({"fps": video["fps"], "tracks": tracks}))?);
                 }
-                "cameras" => {
+                OutputType::Cameras => {
                     let (w, h) = (f64::from(width), f64::from(height));
                     let cameras: Vec<_> = (0..frames)
                         .map(|frame| {
@@ -250,7 +250,7 @@ impl Session for FakeSession {
                         out.cameras(name, &json!({"fps": video["fps"], "cameras": cameras}))?,
                     );
                 }
-                "trajectories" => {
+                OutputType::Trajectories => {
                     let trajectories: Vec<_> = inputs["points"]
                         .as_array()
                         .into_iter()
@@ -270,17 +270,17 @@ impl Session for FakeSession {
                         &json!({"fps": video["fps"], "trajectories": trajectories}),
                     )?);
                 }
-                "classes" => {
+                OutputType::Classes => {
                     let classes = json!([
                         {"label": "stirring", "score": 0.75},
                         {"label": "pouring", "score": 0.25},
                     ]);
                     artifacts.push(out.classes(name, &json!({"classes": classes}))?);
                 }
-                "caption" => {
+                OutputType::Caption => {
                     artifacts.push(out.caption(name, &json!({"text": "a cup and a spoon"}))?);
                 }
-                "faces" => {
+                OutputType::Faces => {
                     let faces: Vec<_> = found
                         .iter()
                         .map(|object| {
@@ -299,7 +299,7 @@ impl Session for FakeSession {
                         .collect();
                     artifacts.push(out.faces(name, &json!({"faces": faces}))?);
                 }
-                "poses" => {
+                OutputType::Poses => {
                     let whole = [json!({"x0": 0, "y0": 0, "x1": width, "y1": height})];
                     let boxes = inputs["boxes"].as_array().map_or(&whole[..], Vec::as_slice);
                     let poses: Vec<_> = boxes
@@ -315,7 +315,7 @@ impl Session for FakeSession {
                         .collect();
                     artifacts.push(out.poses(name, &json!({"poses": poses}))?);
                 }
-                "beats" => {
+                OutputType::Beats => {
                     artifacts.push(out.beats(&json!({
                         "beats": [0.5, 1.0, 1.5, 2.0, 2.5],
                         "downbeats": [0.5, 2.5],

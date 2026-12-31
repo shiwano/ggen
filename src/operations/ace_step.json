@@ -38,9 +38,7 @@
       "default": ""
     },
     "seed": {
-      "type": "integer",
-      "required": false,
-      "min": 0,
+      "shared": "seed",
       "max": 4294967295
     },
     "steps": {

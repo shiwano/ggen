@@ -1,5 +1,5 @@
 use crate::error::Code;
-use crate::operations::{VIDEO_FPS, VIDEO_ITEMS};
+use crate::operations::{Operation, OutputType, VIDEO_FPS};
 use serde_json::{Map, Value, json};
 use std::sync::LazyLock;
 
@@ -9,16 +9,10 @@ static DOCUMENT: LazyLock<Value> = LazyLock::new(|| {
     let mut requests = Vec::new();
     let mut fetch_models = Vec::new();
     let mut mapping = Map::new();
-    for operation in crate::operations::operations()["operations"]
-        .as_array()
-        .unwrap()
-    {
-        let name = request_name(operation);
+    for operation in crate::operations::operations() {
+        let name = &operation.request_schema;
         let reference = json!({"$ref": format!("#/components/schemas/{name}")});
-        mapping.insert(
-            operation["kind"].as_str().unwrap().into(),
-            reference["$ref"].clone(),
-        );
+        mapping.insert(operation.kind.clone(), reference["$ref"].clone());
         requests.push(reference);
         let components = format!("#/components/schemas/{name}/properties/components");
         fetch_models.push(json!({
@@ -26,11 +20,11 @@ static DOCUMENT: LazyLock<Value> = LazyLock::new(|| {
             "additionalProperties": false,
             "required": ["kind"],
             "properties": {
-                "kind": {"type": "string", "enum": [&operation["kind"]]},
+                "kind": {"type": "string", "enum": [&operation.kind]},
                 "components": {"$ref": components},
             },
         }));
-        schemas.insert(name, request(operation));
+        schemas.insert(name.clone(), request(operation));
     }
     let fetch = json!({"$ref": "#/components/schemas/FetchRequest"});
     mapping.insert(crate::operations::FETCH.into(), fetch["$ref"].clone());
@@ -140,18 +134,9 @@ pub fn openapi() -> &'static Value {
     &DOCUMENT
 }
 
-pub fn request_name(operation: &Value) -> String {
-    let words = [
-        &operation["family"],
-        &operation["variant"],
-        &operation["operation"],
-    ]
-    .iter()
-    .filter_map(|s| s.as_str())
-    .collect::<Vec<_>>()
-    .join("_");
-    words
-        .split(['_', '.'])
+/// The name of the request schema of `kind`: its words in Pascal case, then `Request`.
+pub(crate) fn request_name(kind: &str) -> String {
+    kind.split(['_', '.', ':', '/'])
         .map(|word| {
             let mut chars = word.chars();
             chars
@@ -165,43 +150,57 @@ pub fn request_name(operation: &Value) -> String {
         + "Request"
 }
 
-fn request(operation: &Value) -> Value {
-    let mut properties = json!({
-        "kind": {"type": "string", "enum": [&operation["kind"]]},
-    });
-    for group in ["components", "inputs"] {
-        let mut fields = Map::new();
-        let mut required = Vec::new();
-        for (key, definition) in operation[group].as_object().unwrap() {
-            let mut schema = if group == "components" {
-                let name = if definition["loras"] == true {
-                    "ComponentWithLoras"
-                } else {
-                    "Component"
-                };
-                json!({"$ref": format!("#/components/schemas/{name}")})
-            } else {
-                field(definition)
-            };
-            if let Some(default) = definition.get("default") {
-                schema["default"] = default.clone();
-            } else if definition["required"] != false {
-                required.push(key.clone());
-            }
-            fields.insert(key.clone(), schema);
+/// An object of `fields`: each a name, its schema, its default and whether it is mandatory.
+fn group(fields: impl Iterator<Item = (String, Value, Option<Value>, bool)>) -> Value {
+    let mut properties = Map::new();
+    let mut required = Vec::new();
+    for (key, mut schema, default, mandatory) in fields {
+        if let Some(default) = default {
+            schema["default"] = default;
         }
-        properties[group] = json!({
-            "type": "object",
-            "additionalProperties": false,
-            "required": required,
-            "properties": fields,
-        });
+        if mandatory {
+            required.push(key.clone());
+        }
+        properties.insert(key, schema);
     }
-    if let Some(keys) = operation["requireOneOf"].as_array() {
+    json!({
+        "type": "object",
+        "additionalProperties": false,
+        "required": required,
+        "properties": properties,
+    })
+}
+
+fn request(operation: &Operation) -> Value {
+    let components = operation.components.iter().map(|(key, component)| {
+        let name = if component.loras {
+            "ComponentWithLoras"
+        } else {
+            "Component"
+        };
+        let schema = json!({"$ref": format!("#/components/schemas/{name}")});
+        let default = component.default.as_ref().map(|default| json!(default));
+        (key.clone(), schema, default, component.mandatory())
+    });
+    let inputs = operation.inputs.iter().map(|(key, input)| {
+        (
+            key.clone(),
+            input.schema(),
+            input.default.clone(),
+            input.mandatory(),
+        )
+    });
+    let mut properties = json!({
+        "kind": {"type": "string", "enum": [&operation.kind]},
+        "components": group(components),
+        "inputs": group(inputs),
+    });
+    let keys = &operation.require_one_of;
+    if !keys.is_empty() {
         properties["inputs"]["anyOf"] = keys.iter().map(|key| json!({"required": [key]})).collect();
     }
-    let choices = crate::operations::format_choices(operation);
-    let takes_frame = crate::operations::takes_frame(operation);
+    let choices = operation.format_choices();
+    let takes_frame = operation.takes_frame();
     let variant = |(key, values): &(&str, &[&str]), required: bool| {
         let mut properties = json!({
             *key: {"type": "string", "enum": values, "default": values[0]},
@@ -247,40 +246,44 @@ fn request(operation: &Value) -> Value {
                 .collect::<Vec<_>>(),
         })
     };
-    let output = |name: &str, output: &Value| {
-        let kind = match output["type"].as_str().unwrap() {
-            "image[]" => "images",
-            kind => kind,
+    let describe = |name: &str, output: &crate::operations::Output| {
+        let kind = match output.kind {
+            OutputType::Images => "images",
+            kind => kind.as_str(),
         };
-        let required = output["required"] != false;
-        (name.to_owned(), json!({"type": kind, "required": required}))
+        let described = json!({"type": kind, "required": output.required});
+        (name.to_owned(), described)
     };
-    let raw = operation["outputs"].as_object().unwrap();
-    let of_type = |kind: &str| -> Map<String, Value> {
+    let raw = &operation.outputs;
+    let of_type = |kind: OutputType| -> Map<String, Value> {
         raw.iter()
-            .filter(|(_, o)| o["type"] == kind)
-            .map(|(name, o)| output(name, o))
+            .filter(|(_, output)| output.kind == kind)
+            .map(|(name, output)| describe(name, output))
             .collect()
     };
     // An operation with frames returns its tracks under every format.
     let with_tracks = |mut outputs: Map<String, Value>| {
-        outputs.extend(of_type("tracks"));
+        outputs.extend(of_type(OutputType::Tracks));
         outputs
     };
     let (outputs, format_outputs): (Map<String, Value>, Vec<Value>) = if takes_frame {
-        let mut with_frames = with_tracks(of_type("image[]"));
+        let mut with_frames = with_tracks(of_type(OutputType::Images));
         with_frames.insert("video".into(), json!({"type": "video", "required": true}));
         let mut variants = vec![
             json!({"name": "VideoFrames", "key": "frames", "outputs": with_frames}),
-            json!({"name": "Frames", "key": "images", "outputs": with_tracks(of_type("image[]"))}),
+            json!({"name": "Frames", "key": "images", "outputs": with_tracks(of_type(OutputType::Images))}),
             json!({"name": "Frame", "key": "image",
                 "outputs": with_tracks(Map::from_iter([("image".into(), json!({"type": "image", "required": true}))]))}),
         ];
         if choices.iter().any(|(key, _)| *key == "audio") {
-            variants.push(json!({"name": "Audio", "key": "audio", "outputs": of_type("audio")}));
+            variants.push(
+                json!({"name": "Audio", "key": "audio", "outputs": of_type(OutputType::Audio)}),
+            );
         }
         if choices.iter().any(|(key, _)| *key == "raster") {
-            variants.push(json!({"name": "Raster", "key": "raster", "outputs": of_type("raster")}));
+            variants.push(
+                json!({"name": "Raster", "key": "raster", "outputs": of_type(OutputType::Raster)}),
+            );
         }
         (
             with_tracks(Map::from_iter([(
@@ -291,26 +294,16 @@ fn request(operation: &Value) -> Value {
         )
     } else {
         (
-            raw.iter().map(|(name, o)| output(name, o)).collect(),
+            raw.iter()
+                .map(|(name, output)| describe(name, output))
+                .collect(),
             Vec::new(),
         )
     };
-    let media_inputs: Vec<&String> = operation["inputs"]
-        .as_object()
-        .unwrap()
+    let media_inputs: Vec<&String> = operation
+        .inputs
         .iter()
-        .filter(|(_, definition)| {
-            matches!(
-                definition["type"].as_str().unwrap(),
-                "image[]"
-                    | "audio[]"
-                    | "guideImage[]"
-                    | "guideAudio[]"
-                    | "video[]"
-                    | "take[]"
-                    | "reference[]"
-            )
-        })
+        .filter(|(_, input)| input.is_media())
         .map(|(key, _)| key)
         .collect();
     let mut schema = json!({
@@ -323,74 +316,6 @@ fn request(operation: &Value) -> Value {
     });
     if !format_outputs.is_empty() {
         schema["x-format-outputs"] = json!(format_outputs);
-    }
-    schema
-}
-
-fn field(definition: &Value) -> Value {
-    let media = json!({"$ref": "#/components/schemas/MediaRef"});
-    let guide = json!({"$ref": "#/components/schemas/GuideMedia"});
-    let mut schema = match definition["type"].as_str().unwrap() {
-        "image[]" | "audio[]" => json!({"type": "array", "items": media}),
-        "guideImage[]" | "guideAudio[]" => json!({"type": "array", "items": guide}),
-        "take[]" => json!({"type": "array", "items": {"$ref": "#/components/schemas/Take"}}),
-        "reference[]" => {
-            let mut schema =
-                json!({"type": "array", "items": {"$ref": "#/components/schemas/VoiceReference"}});
-            if definition["text"] == false {
-                schema["not"] = json!({"contains": {"required": ["text"]}});
-            }
-            schema
-        }
-        "integer[]" => {
-            return json!({
-                "type": "array",
-                "items": {"type": "integer", "minimum": definition["min"]},
-                "description": definition["description"],
-            });
-        }
-        "point[]" => {
-            let mut schema =
-                json!({"type": "array", "items": {"$ref": "#/components/schemas/Point"}});
-            if definition["foreground"] == false {
-                schema["not"] = json!({"contains": {"required": ["foreground"]}});
-            }
-            schema
-        }
-        "box" => json!({"$ref": "#/components/schemas/Box"}),
-        "box[]" => json!({"type": "array", "items": {"$ref": "#/components/schemas/Box"}}),
-        "video[]" => json!({
-            "type": "array",
-            "minItems": VIDEO_ITEMS.start(),
-            "maxItems": VIDEO_ITEMS.end(),
-            "items": {"$ref": "#/components/schemas/VideoInput"},
-        }),
-        kind @ ("integer" | "number" | "boolean" | "string") => json!({"type": kind}),
-        kind => panic!("unsupported type {kind}"),
-    };
-    for (from, to) in [
-        ("min", "minimum"),
-        ("max", "maximum"),
-        ("multipleOf", "multipleOf"),
-        ("minItems", "minItems"),
-        ("maxItems", "maxItems"),
-        ("enum", "enum"),
-        ("description", "description"),
-    ] {
-        if let Some(value) = definition.get(from) {
-            schema[to] = value.clone();
-        }
-    }
-    if definition["nonBlank"] == true {
-        schema["pattern"] = json!("\\S");
-    }
-    let fits_i32 = |bound: &str| {
-        definition[bound]
-            .as_i64()
-            .is_some_and(|n| i32::try_from(n).is_ok())
-    };
-    if schema["type"] == "integer" && !(fits_i32("min") && fits_i32("max")) {
-        schema["format"] = json!("int64");
     }
     schema
 }

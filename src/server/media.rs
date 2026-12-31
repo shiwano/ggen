@@ -2,12 +2,12 @@ use super::uploads::{Upload, Uploads};
 use crate::{
     codec::{webm, write_temporary_png},
     error::Error,
-    operations::VIDEO_FPS,
+    operations::{Input, InputType, Item, VIDEO_FPS},
     temp::Dir,
 };
 use serde_json::{Value, json};
 use std::{
-    collections::{HashMap, hash_map::Entry},
+    collections::{BTreeMap, HashMap, hash_map::Entry},
     io::BufWriter,
     path::{Path, PathBuf},
     sync::Arc,
@@ -260,7 +260,7 @@ fn silent_wav<R: std::io::Read>(mut reader: hound::WavReader<R>) -> Result<bool,
 
 pub(super) fn resolve(
     request: &mut Value,
-    definitions: &Value,
+    definitions: &BTreeMap<String, Input>,
     store: Option<&Uploads>,
 ) -> Result<Media, Error> {
     let mut resolver = Resolver {
@@ -273,28 +273,30 @@ pub(super) fn resolve(
     let mut mask_size = None;
     let mut image_size = None;
     let mut image_sizes = Vec::new();
-    for (key, definition) in definitions.as_object().unwrap() {
+    for (key, definition) in definitions {
+        let InputType::List { item: kind, .. } = &definition.kind else {
+            continue;
+        };
         let Some(items) = request["inputs"].get_mut(key).and_then(Value::as_array_mut) else {
             continue;
         };
-        let kind = definition["type"].as_str().unwrap();
         for (i, item) in items.iter_mut().enumerate() {
             let field = format!("inputs.{key}[{i}]");
             match kind {
-                "image[]" => {
+                Item::Image {} => {
                     let (path, size) = resolver.image(item, &field)?;
                     image_size = image_size.or(Some(size));
                     image_sizes.push((field, size));
                     *item = json!(path);
                 }
-                "audio[]" => *item = json!(resolver.audio(item, &field)?),
-                "guideImage[]" => item["file"] = json!(resolver.image(item, &field)?.0),
-                "guideAudio[]" => item["file"] = json!(resolver.audio(item, &field)?),
-                "take[]" | "reference[]" => {
+                Item::Audio {} => *item = json!(resolver.audio(item, &field)?),
+                Item::GuideImage {} => item["file"] = json!(resolver.image(item, &field)?.0),
+                Item::GuideAudio {} => item["file"] = json!(resolver.audio(item, &field)?),
+                Item::Take {} | Item::Reference { .. } => {
                     item["audio"] =
                         json!(resolver.audio(&item["audio"], &format!("{field}.audio"))?)
                 }
-                "video[]" => {
+                Item::Video {} => {
                     let size = resolver.video(item, &field)?;
                     let first = if key == "masks" {
                         &mut mask_size
@@ -303,7 +305,7 @@ pub(super) fn resolve(
                     };
                     *first = first.or(size);
                 }
-                _ => break,
+                Item::Integer { .. } | Item::Point { .. } | Item::Box {} => break,
             }
         }
     }

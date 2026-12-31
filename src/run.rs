@@ -1,4 +1,5 @@
 use clap::{Arg, ArgAction, ArgMatches, Command, builder::PossibleValuesParser, value_parser};
+use ggen::operations::{Input, InputType, Item, Operation};
 use serde_json::{Map, Value, json};
 use std::{
     collections::HashMap,
@@ -6,19 +7,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-fn operation(kind: &str) -> &'static Value {
+fn operation(kind: &str) -> &'static Operation {
     ggen::operations::lookup(kind).unwrap()
-}
-
-fn fields(
-    operation: &'static Value,
-    group: &str,
-) -> impl Iterator<Item = (&'static str, &'static Value)> {
-    operation[group]
-        .as_object()
-        .into_iter()
-        .flatten()
-        .map(|(key, definition)| (key.as_str(), definition))
 }
 
 fn flag(key: &str) -> String {
@@ -71,25 +61,25 @@ pub fn named_kind(command: &Command, args: &[String]) -> Option<&'static str> {
 
 pub fn with_kind_args(mut command: Command, kind: &str) -> Command {
     let operation = operation(kind);
-    command = command.about(operation["description"].as_str().unwrap());
-    for (key, definition) in fields(operation, "inputs") {
+    command = command.about(&operation.description);
+    for (key, definition) in &operation.inputs {
         command = command.arg(arg(key, definition));
     }
-    for (key, definition) in fields(operation, "components") {
+    for (key, definition) in &operation.components {
         let mut file = Arg::new(format!("components.{key}"))
             .long(flag(key))
             .value_name("FILE")
             .help_heading("Components");
-        if let Some(default) = definition["default"]["file"].as_str() {
-            file = file.help(format!("[default: {default}]"));
+        if let Some(default) = &definition.default {
+            file = file.help(format!("[default: {}]", default.file));
         }
         command = command.arg(file);
-        if definition["loras"] == true {
-            let defaults: String = definition["default"]["loras"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .map(|lora| format!(" [default: {}]", lora["file"].as_str().unwrap()))
+        if definition.loras {
+            let defaults: String = definition
+                .default
+                .iter()
+                .flat_map(|default| &default.loras)
+                .map(|lora| format!(" [default: {}]", lora.file))
                 .collect();
             command = command.arg(
                 Arg::new(format!("loras.{key}"))
@@ -104,67 +94,55 @@ pub fn with_kind_args(mut command: Command, kind: &str) -> Command {
     command
 }
 
-fn arg(key: &str, definition: &'static Value) -> Arg {
+fn arg(key: &str, definition: &'static Input) -> Arg {
     let arg = Arg::new(format!("inputs.{key}"))
         .long(flag(key))
         .help_heading("Inputs");
-    let mut help = definition["description"]
-        .as_str()
-        .unwrap_or_default()
-        .to_owned();
-    if let Some(default) = definition.get("default").filter(|d| d != &&json!([])) {
+    let mut help = definition.description.clone().unwrap_or_default();
+    if let Some(default) = definition.default.as_ref().filter(|d| **d != json!([])) {
         let default = default.as_str().map_or(default.to_string(), str::to_owned);
         help = format!("{help} [default: {default}]")
             .trim_start()
             .to_owned();
     }
-    let arg = match definition["type"].as_str().unwrap() {
-        "integer" => arg
+    let arg = match &definition.kind {
+        InputType::Integer { .. } => arg
             .value_parser(value_parser!(i64))
             .allow_negative_numbers(true)
             .value_name("INTEGER"),
-        "number" => arg
+        InputType::Number { .. } => arg
             .value_parser(value_parser!(f64))
             .allow_negative_numbers(true)
             .value_name("NUMBER"),
-        "boolean" => arg
+        InputType::Boolean {} => arg
             .value_parser(value_parser!(bool))
             .num_args(0..=1)
             .default_missing_value("true")
             .value_name("BOOL"),
-        "string" => match definition["enum"].as_array() {
-            Some(choices) => arg
-                .value_name("TEXT")
-                .value_parser(PossibleValuesParser::new(
-                    choices.iter().map(|choice| choice.as_str().unwrap()),
+        InputType::String { choices, .. } => {
+            let arg = arg.value_name("TEXT");
+            match choices {
+                Some(choices) => arg.value_parser(PossibleValuesParser::new(
+                    choices.iter().map(String::as_str),
                 )),
-            None => arg.value_name("TEXT"),
-        },
-        "guideImage[]" | "guideAudio[]" => arg.action(ArgAction::Append).value_name("FRAME:FILE"),
-        "take[]" => arg.action(ArgAction::Append).value_name("FILE:TEXT"),
-        "reference[]" => arg
-            .action(ArgAction::Append)
-            .value_name(if definition["text"] == false {
-                "FILE"
-            } else {
-                "FILE[:TEXT]"
-            }),
-        "integer[]" => arg
-            .action(ArgAction::Append)
-            .value_delimiter(',')
-            .value_parser(value_parser!(i64))
-            .value_name("INTEGER,..."),
-        "point[]" => {
-            arg.action(ArgAction::Append)
-                .value_name(if definition["foreground"] == false {
-                    "X,Y"
-                } else {
-                    "X,Y[,FOREGROUND]"
-                })
+                None => arg,
+            }
         }
-        "box" => arg.value_name("X0,Y0,X1,Y1"),
-        "box[]" => arg.action(ArgAction::Append).value_name("X0,Y0,X1,Y1"),
-        _ => arg.action(ArgAction::Append).value_name("FILE"),
+        InputType::Box {} => arg.value_name("X0,Y0,X1,Y1"),
+        InputType::List { item, .. } => {
+            let arg = arg.action(ArgAction::Append);
+            match item {
+                Item::Image {} | Item::Audio {} | Item::Video {} => arg.value_name("FILE"),
+                Item::GuideImage {} | Item::GuideAudio {} => arg.value_name("FRAME:FILE"),
+                Item::Take {} => arg.value_name("FILE:TEXT"),
+                Item::Reference { text: true } => arg.value_name("FILE[:TEXT]"),
+                Item::Reference { text: false } => arg.value_name("FILE"),
+                Item::Integer { .. } => arg.value_delimiter(',').value_name("INTEGER,..."),
+                Item::Point { foreground: true } => arg.value_name("X,Y[,FOREGROUND]"),
+                Item::Point { foreground: false } => arg.value_name("X,Y"),
+                Item::Box {} => arg.value_name("X0,Y0,X1,Y1"),
+            }
+        }
     };
     arg.help(help)
 }
@@ -243,6 +221,22 @@ fn reference(value: &str) -> Value {
     }
 }
 
+fn list_item(item: &Item, flag: &str, value: &str) -> Result<Value, String> {
+    match item {
+        Item::Image {} | Item::Audio {} | Item::Video {} => Ok(json!({"path": value})),
+        Item::GuideImage {} | Item::GuideAudio {} => guide(flag, value),
+        Item::Take {} => take(flag, value),
+        Item::Reference { text: true } => Ok(reference(value)),
+        Item::Reference { text: false } => Ok(json!({"audio": {"path": value}})),
+        Item::Integer { .. } => value
+            .parse::<i64>()
+            .map(|n| json!(n))
+            .map_err(|_| format!("--{flag}: expected INTEGER, got {value:?}")),
+        Item::Point { .. } => point(flag, value),
+        Item::Box {} => region(flag, value),
+    }
+}
+
 /// The request body: `base` with `kind` set and the flags' inputs over its own.
 pub fn request(
     kind: &str,
@@ -262,52 +256,25 @@ pub fn request(
         .or_insert_with(|| json!({}))
         .as_object_mut()
         .ok_or("--request: inputs: expected an object")?;
-    for (key, definition) in fields(operation, "inputs") {
+    for (key, definition) in &operation.inputs {
         let id = format!("inputs.{key}");
-        let value = match definition["type"].as_str().unwrap() {
-            "integer" => matches.get_one::<i64>(&id).map(|n| json!(n)),
-            "number" => matches.get_one::<f64>(&id).map(|n| json!(n)),
-            "boolean" => matches.get_one::<bool>(&id).map(|b| json!(b)),
-            "string" => matches.get_one::<String>(&id).map(|s| json!(s)),
-            "guideImage[]" | "guideAudio[]" => matches
-                .get_many::<String>(&id)
-                .map(|values| values.map(|v| guide(&flag(key), v)).collect())
-                .transpose()?
-                .map(Value::Array),
-            "take[]" => matches
-                .get_many::<String>(&id)
-                .map(|values| values.map(|v| take(&flag(key), v)).collect())
-                .transpose()?
-                .map(Value::Array),
-            "reference[]" if definition["text"] != false => matches
-                .get_many::<String>(&id)
-                .map(|values| values.map(|v| reference(v)).collect()),
-            "integer[]" => matches
-                .get_many::<i64>(&id)
-                .map(|values| values.map(|n| json!(n)).collect()),
-            "point[]" => matches
-                .get_many::<String>(&id)
-                .map(|values| values.map(|v| point(&flag(key), v)).collect())
-                .transpose()?
-                .map(Value::Array),
-            "box" => matches
+        let value = match &definition.kind {
+            InputType::Integer { .. } => matches.get_one::<i64>(&id).map(|n| json!(n)),
+            InputType::Number { .. } => matches.get_one::<f64>(&id).map(|n| json!(n)),
+            InputType::Boolean {} => matches.get_one::<bool>(&id).map(|b| json!(b)),
+            InputType::String { .. } => matches.get_one::<String>(&id).map(|s| json!(s)),
+            InputType::Box {} => matches
                 .get_one::<String>(&id)
-                .map(|v| region(&flag(key), v))
+                .map(|value| region(&flag(key), value))
                 .transpose()?,
-            "box[]" => matches
+            InputType::List { item, .. } => matches
                 .get_many::<String>(&id)
-                .map(|values| values.map(|v| region(&flag(key), v)).collect())
+                .map(|values| values.map(|v| list_item(item, &flag(key), v)).collect())
                 .transpose()?
                 .map(Value::Array),
-            "reference[]" => matches
-                .get_many::<String>(&id)
-                .map(|paths| paths.map(|path| json!({"audio": {"path": path}})).collect()),
-            _ => matches
-                .get_many::<String>(&id)
-                .map(|paths| paths.map(|path| json!({"path": path})).collect()),
         };
         if let Some(value) = value {
-            given.insert(key.into(), value);
+            given.insert(key.clone(), value);
         }
     }
     let given = body
@@ -315,7 +282,7 @@ pub fn request(
         .or_insert_with(|| json!({}))
         .as_object_mut()
         .ok_or("--request: components: expected an object")?;
-    for (key, _) in fields(operation, "components") {
+    for key in operation.components.keys() {
         let file = matches.get_one::<String>(&format!("components.{key}"));
         let lora_flag = format!("{}-lora", flag(key));
         let loras = matches
@@ -352,7 +319,7 @@ pub fn request(
 }
 
 fn set_formats(
-    operation: &'static Value,
+    operation: &'static Operation,
     body: &mut Map<String, Value>,
     formats: &[String],
     output: Option<&Path>,
@@ -386,7 +353,7 @@ fn set_formats(
         given.insert(key.into(), value);
     }
     if let Some(output) = output {
-        let choices = ggen::operations::format_choices(operation);
+        let choices = operation.format_choices();
         if given.keys().all(|key| key == "frame")
             && let Some(extension) = output.extension()
         {

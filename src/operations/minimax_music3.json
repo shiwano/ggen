@@ -173,10 +173,7 @@
       "nonBlank": true
     },
     "seed": {
-      "type": "integer",
-      "required": false,
-      "min": 0,
-      "max": 9007199254740991
+      "shared": "seed"
     },
     "maxDuration": {
       "description": "Seconds; the song can end earlier.",

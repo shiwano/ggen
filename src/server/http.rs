@@ -6,7 +6,7 @@ use super::{
 use crate::{
     error::{Code, Error},
     openapi::openapi,
-    operations::operations,
+    operations::published,
 };
 use bytes::Bytes;
 use http_body_util::{BodyExt, Full, combinators::BoxBody};
@@ -519,7 +519,7 @@ async fn dispatch(req: Request<Incoming>, context: Arc<Context>) -> Response<Bod
         (Method::POST, "/v1/unload") => {
             respond(blocking(move || context.usage.jobs.unload().map(|()| context.health())).await)
         }
-        (Method::GET, "/v1/operations") => reply(200, operations()),
+        (Method::GET, "/v1/operations") => reply(200, published().clone()),
         (Method::GET, "/v1/jobs") => {
             let status = query_value(req.uri().query().unwrap_or(""), "status");
             respond(blocking(move || context.usage.jobs.list(status.as_deref())).await)

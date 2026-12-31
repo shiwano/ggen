@@ -3,19 +3,7 @@
   "operation": "video.track",
   "homepage": "https://huggingface.co/Roboflow/rf-detr-nano",
   "description": "Detects common objects such as people, vehicles, animals and furniture in a video and follows each one across frames, returning boxes with a stable `id`.",
-  "components": {
-    "model": {
-      "default": {
-        "file": "huggingface.co/shiwano/rf-detr-gguf/rf-detr-nano-f16.gguf",
-        "url": "https://huggingface.co/shiwano/rf-detr-gguf/resolve/main/rf-detr-nano-f16.gguf",
-        "sha256": "e29218fed953b0d62110c829820797e1483eb781023d66c13b5d91c7895af481"
-      },
-      "license": {
-        "name": "Apache-2.0",
-        "url": "https://spdx.org/licenses/Apache-2.0.html"
-      }
-    }
-  },
+  "components": "rf_detr/image.detect",
   "inputs": {
     "videos": {
       "type": "video[]",

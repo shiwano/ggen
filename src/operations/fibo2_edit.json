@@ -3,42 +3,7 @@
   "operation": "image.edit",
   "homepage": "https://huggingface.co/briaai/Fibo-2.0-dev",
   "description": "Edits an image, or combines up to 3 reference images, following a text instruction, and keeps what the instruction does not mention. Trained only on licensed data.",
-  "components": {
-    "diffusionModel": {
-      "loras": true,
-      "default": {
-        "file": "huggingface.co/Comfy-Org/Fibo-2.0/diffusion_models/fibo2_dev_int8_convrot.safetensors",
-        "url": "https://huggingface.co/Comfy-Org/Fibo-2.0/resolve/main/diffusion_models/fibo2_dev_int8_convrot.safetensors",
-        "sha256": "063dd397395809fd22234c6bd32932cfcb22619f4d2282bdbf1dc58c406fe325"
-      },
-      "license": {
-        "name": "CC-BY-NC-4.0",
-        "url": "https://creativecommons.org/licenses/by-nc/4.0/"
-      }
-    },
-    "llm": {
-      "default": {
-        "file": "huggingface.co/Comfy-Org/Fibo-2.0/text_encoders/qwen3vl_4b_bf16.safetensors",
-        "url": "https://huggingface.co/Comfy-Org/Fibo-2.0/resolve/main/text_encoders/qwen3vl_4b_bf16.safetensors",
-        "sha256": "36f3ff447ef59201722e8f9ce6020c9819fdcfba6aa2608c4e09b1c0ce114e34"
-      },
-      "license": {
-        "name": "CC-BY-NC-4.0",
-        "url": "https://creativecommons.org/licenses/by-nc/4.0/"
-      }
-    },
-    "vae": {
-      "default": {
-        "file": "huggingface.co/Comfy-Org/Fibo-2.0/vae/flux2-vae.safetensors",
-        "url": "https://huggingface.co/Comfy-Org/Fibo-2.0/resolve/main/vae/flux2-vae.safetensors",
-        "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3"
-      },
-      "license": {
-        "name": "CC-BY-NC-4.0",
-        "url": "https://creativecommons.org/licenses/by-nc/4.0/"
-      }
-    }
-  },
+  "components": "fibo2/image.generate",
   "inputs": {
     "prompt": {
       "type": "string",
@@ -69,10 +34,7 @@
       "default": ""
     },
     "seed": {
-      "type": "integer",
-      "required": false,
-      "min": 0,
-      "max": 9007199254740991
+      "shared": "seed"
     },
     "steps": {
       "type": "integer",
@@ -87,63 +49,18 @@
       "max": 1000
     },
     "sampler": {
-      "type": "string",
-      "enum": [
-        "euler",
-        "euler_a",
-        "heun",
-        "dpm2",
-        "dpm++2s_a",
-        "dpm++2m",
-        "dpm++2mv2",
-        "ipndm",
-        "ipndm_v",
-        "lcm",
-        "ddim_trailing",
-        "tcd",
-        "res_multistep",
-        "res_2s",
-        "er_sde",
-        "euler_cfg_pp",
-        "euler_ge",
-        "lms"
-      ],
+      "shared": "sampler",
       "default": "euler"
     },
     "scheduler": {
-      "type": "string",
-      "enum": [
-        "discrete",
-        "karras",
-        "exponential",
-        "sgm_uniform",
-        "simple",
-        "smoothstep",
-        "kl_optimal",
-        "lcm",
-        "bong_tangent",
-        "ltx2",
-        "logit_normal",
-        "flux2",
-        "flux",
-        "beta",
-        "llada_image"
-      ],
+      "shared": "scheduler",
       "default": "simple"
     },
     "eta": {
-      "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
-      "type": "number",
-      "required": false,
-      "min": 0,
-      "max": 1
+      "shared": "eta"
     },
     "shift": {
-      "description": "Omitted uses the model's. The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it.",
-      "type": "number",
-      "required": false,
-      "min": 0.01,
-      "max": 100
+      "shared": "shift"
     }
   },
   "outputs": {

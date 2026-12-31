@@ -1,5 +1,5 @@
 use crate::error::Error;
-use crate::operations::{FETCH, lookup, rules, validate_with};
+use crate::operations::{FETCH, Operation, lookup, rules, validate_with};
 use crate::server::{
     media::{self, Retained},
     uploads::{Upload, Uploads},
@@ -42,7 +42,7 @@ impl Prepared {
     fn fetch(kind: String, resolved: Value) -> Self {
         let operation = lookup(resolved["model"]["kind"].as_str().unwrap()).unwrap();
         let request = json!({
-            "family": operation["family"],
+            "family": operation.family,
             "components": resolved["model"]["components"],
             "verify": resolved["verify"],
         });
@@ -65,15 +65,15 @@ impl Prepared {
         uploads: Option<&Uploads>,
     ) -> Result<Self, Error> {
         let operation = lookup(&kind).unwrap();
-        let family = operation["family"].as_str().unwrap();
-        let variant = operation["variant"].as_str();
+        let family = operation.family.as_str();
+        let variant = operation.variant.as_deref();
         let mut request = resolved.clone();
         request["family"] = family.into();
         if let Some(variant) = variant {
             request["variant"] = variant.into();
         }
-        request["operation"] = operation["operation"].clone();
-        let media = media::resolve(&mut request, &operation["inputs"], uploads)?;
+        request["operation"] = operation.operation.as_str().into();
+        let media = media::resolve(&mut request, &operation.inputs, uploads)?;
         if family == "minimax_h3" && rules::h3_takes_references(variant) {
             rules::check_videos(&request)?;
         }
@@ -108,15 +108,14 @@ fn prepares(request: &Value) -> bool {
 }
 
 /// The ID of the model configuration, which jobs that can share a session have in common.
-fn config(operation: &Value, request: &Value, upscale_factor: i64) -> String {
+fn config(operation: &Operation, request: &Value, upscale_factor: i64) -> String {
     fn weight(c: &Value) -> (&Value, Option<String>) {
         (
             &c["file"],
             c["sha256"].as_str().map(str::to_ascii_lowercase),
         )
     }
-    let family = operation["family"].as_str().unwrap();
-    let variant = operation["variant"].as_str();
+    let (family, variant) = (&operation.family, &operation.variant);
     let components = request["components"].as_object().unwrap();
     let files: Vec<_> = components
         .iter()

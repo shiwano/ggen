@@ -87,10 +87,7 @@
       "required": true
     },
     "seed": {
-      "type": "integer",
-      "required": false,
-      "min": 0,
-      "max": 9007199254740991
+      "shared": "seed"
     },
     "bpm": {
       "type": "integer",

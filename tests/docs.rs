@@ -446,14 +446,17 @@ fn family_page(
         measurements(&mut out, &measured[kind]);
         components(&mut out, &operation["components"]);
         fields(&mut out, "Inputs", &operation["inputs"]);
-        outputs(&mut out, &schemas[ggen::openapi::request_name(operation)]);
+        outputs(
+            &mut out,
+            &schemas[operation["requestSchema"].as_str().unwrap()],
+        );
     }
     out
 }
 
 #[test]
 fn every_default_has_a_license_and_every_operation_a_homepage_and_description() {
-    for operation in ggen::operations::operations()["operations"]
+    for operation in ggen::operations::published()["operations"]
         .as_array()
         .unwrap()
     {
@@ -489,7 +492,7 @@ fn every_operation_has_a_current_measurement_and_sample() {
     let media = sample_media();
     let mut directories = BTreeSet::from(["media".to_owned(), "previews".to_owned()]);
     let mut used = BTreeSet::new();
-    let registry = ggen::operations::operations();
+    let registry = ggen::operations::published();
     for operation in registry["operations"].as_array().unwrap() {
         let kind = operation["kind"].as_str().unwrap();
         unknown.remove(kind);
@@ -571,7 +574,7 @@ fn names(dir: &Path) -> BTreeSet<String> {
 
 #[test]
 fn committed_operation_docs_match_registry() {
-    let registry = ggen::operations::operations();
+    let registry = ggen::operations::published();
     let mut families: BTreeMap<&str, Vec<&Value>> = BTreeMap::new();
     for operation in registry["operations"].as_array().unwrap() {
         families

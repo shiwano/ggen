@@ -3,19 +3,7 @@
   "operation": "video.segment",
   "homepage": "https://huggingface.co/facebook/sam2.1-hiera-tiny",
   "description": "Follows the one subject that points or a box select in the first frame through a video, returning its mask in every frame.",
-  "components": {
-    "model": {
-      "default": {
-        "file": "huggingface.co/shiwano/sam2-gguf/sam2.1-hiera-tiny-video-f16.gguf",
-        "url": "https://huggingface.co/shiwano/sam2-gguf/resolve/main/sam2.1-hiera-tiny-video-f16.gguf",
-        "sha256": "7f620853b299db9be99139600044a11728389be63214840ecfba86374f3abda0"
-      },
-      "license": {
-        "name": "Apache-2.0",
-        "url": "https://spdx.org/licenses/Apache-2.0.html"
-      }
-    }
-  },
+  "components": "sam2_1/image.segment",
   "inputs": {
     "videos": {
       "type": "video[]",

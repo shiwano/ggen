@@ -95,7 +95,10 @@ impl Model {
 fn wrong_model(architecture: &str, request: &Value) -> Error {
     Error::rejected_after_load(format!(
         "{architecture} is not a model for {}/{}",
-        crate::operations::model(request),
+        crate::operations::model(
+            request["family"].as_str().unwrap_or(""),
+            request["variant"].as_str(),
+        ),
         request["operation"].as_str().unwrap_or("")
     ))
     .at("components.model")
@@ -499,63 +502,6 @@ const TASKS: [(&str, &CStr); 21] = [
     ("video.classify", c"video.classify"),
 ];
 
-/// The GGUF architectures of each family.
-const ARCHITECTURES: [(&str, &[&str]); 30] = [
-    ("moge2", &["moge-2-vitl-normal"]),
-    ("moge3", &["moge-3-vitl"]),
-    (
-        "depth_anything3",
-        &[
-            "depth-anything-3-small",
-            "depth-anything-3-base",
-            "depth-anything-3-small-video",
-        ],
-    ),
-    ("ben2", &["ben2-base"]),
-    (
-        "birefnet",
-        &["birefnet", "birefnet-lite", "birefnet-matting"],
-    ),
-    ("vitmatte", &["vitmatte-small-composition-1k"]),
-    ("sam", &["sam-vit-base"]),
-    ("sam2_1", &["sam2.1-hiera-tiny-video", "sam2.1-hiera-tiny"]),
-    ("sam3", &["sam3"]),
-    ("sam3_1", &["sam3.1-video", "sam3"]),
-    ("rf_detr", &["rf-detr-nano"]),
-    ("anyline", &["anyline"]),
-    ("lama", &["big-lama"]),
-    (
-        "realesrgan",
-        &["realesr-general-x4v3", "realesr-animevideov3"],
-    ),
-    (
-        "real_cugan",
-        &["real-cugan-x2-conservative", "real-cugan-x4-conservative"],
-    ),
-    // The width64 checkpoints diverge on large images, in PyTorch too.
-    ("nafnet", &["nafnet-sidd-width32", "nafnet-gopro-width32"]),
-    ("siglip2", &["siglip2"]),
-    ("dinov2", &["dinov2-small"]),
-    ("rife", &["rife-4.26"]),
-    ("fgt", &["fgt-lafc"]),
-    ("transnet2", &["transnetv2"]),
-    (
-        "video_depth_anything",
-        &[
-            "video-depth-anything-small",
-            "metric-video-depth-anything-small",
-        ],
-    ),
-    ("videoprism", &["videoprism-lvt-base"]),
-    ("ddcolor", &["ddcolor-tiny"]),
-    ("rtmw", &["rtmw-l-384"]),
-    ("dwpose", &["dwpose-l-384"]),
-    ("yunet", &["yunet"]),
-    ("git", &["git-base-coco", "git-base-vatex"]),
-    ("videomae", &["videomae-base-kinetics"]),
-    ("cotracker3", &["cotracker3-offline"]),
-];
-
 /// The `id2label` of RF-DETR's `config.json`, by class ID.
 const RF_DETR_LABELS: [&str; 91] = [
     "N/A",
@@ -693,10 +639,7 @@ impl ImagingSession {
         let family = request["family"].as_str().unwrap_or("");
         let model = Model::load(path)?;
         let architecture = model.architecture();
-        if !ARCHITECTURES
-            .iter()
-            .any(|(name, architectures)| *name == family && architectures.contains(&&*architecture))
-        {
+        if !crate::operations::imaging::loads(family, &architecture) {
             return Err(wrong_model(&architecture, request));
         }
         model.check(request)?;
@@ -1839,12 +1782,6 @@ impl crate::session::Session for ImagingSession {
         }
         self.read_image(body, notify)
     }
-}
-
-#[test]
-fn every_imaging_family_has_architectures() {
-    let families: Vec<_> = ARCHITECTURES.iter().map(|(family, _)| *family).collect();
-    assert_eq!(families, crate::operations::rules::IMAGING_FAMILIES);
 }
 
 #[test]

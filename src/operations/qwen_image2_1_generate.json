@@ -64,10 +64,7 @@
       "default": ""
     },
     "seed": {
-      "type": "integer",
-      "required": false,
-      "min": 0,
-      "max": 9007199254740991
+      "shared": "seed"
     },
     "steps": {
       "type": "integer",
@@ -82,56 +79,15 @@
       "max": 1000
     },
     "sampler": {
-      "type": "string",
-      "enum": [
-        "euler",
-        "euler_a",
-        "heun",
-        "dpm2",
-        "dpm++2s_a",
-        "dpm++2m",
-        "dpm++2mv2",
-        "ipndm",
-        "ipndm_v",
-        "lcm",
-        "ddim_trailing",
-        "tcd",
-        "res_multistep",
-        "res_2s",
-        "er_sde",
-        "euler_cfg_pp",
-        "euler_ge",
-        "lms"
-      ],
+      "shared": "sampler",
       "default": "euler"
     },
     "scheduler": {
-      "type": "string",
-      "enum": [
-        "discrete",
-        "karras",
-        "exponential",
-        "sgm_uniform",
-        "simple",
-        "smoothstep",
-        "kl_optimal",
-        "lcm",
-        "bong_tangent",
-        "ltx2",
-        "logit_normal",
-        "flux2",
-        "flux",
-        "beta",
-        "llada_image"
-      ],
+      "shared": "scheduler",
       "default": "simple"
     },
     "eta": {
-      "description": "How much noise the sampler adds at each step. Only ddim_trailing, dpm++2s_a, er_sde, euler_a, euler_ge, res_2s, res_multistep and tcd use it, and er_sde adds either none at 0 or all of it. Omitted uses 1 for dpm++2s_a, er_sde and euler_a, and 0 for the others.",
-      "type": "number",
-      "required": false,
-      "min": 0,
-      "max": 1
+      "shared": "eta"
     },
     "alpha": {
       "type": "boolean",
@@ -139,11 +95,7 @@
       "description": "Gives an RGBA image with the model's alpha channel."
     },
     "shift": {
-      "description": "Omitted uses the model's. The flux, flux2, llada_image, logit_normal and ltx2 schedulers ignore it.",
-      "type": "number",
-      "required": false,
-      "min": 0.01,
-      "max": 100
+      "shared": "shift"
     }
   },
   "outputs": {

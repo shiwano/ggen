@@ -83,7 +83,7 @@ fn report(violations: &[String]) {
 }
 
 fn operations() -> Vec<Value> {
-    ggen::operations::operations()["operations"]
+    ggen::operations::published()["operations"]
         .as_array()
         .unwrap()
         .clone()
