@@ -1,6 +1,7 @@
 use super::{
     jobs::Jobs,
     uploads::{self, Uploads},
+    usage::{Transfer, Usage},
 };
 use crate::{
     error::{Code, Error},
@@ -26,7 +27,7 @@ use std::{
     pin::Pin,
     sync::Arc,
     task::{Context as TaskContext, Poll},
-    time::{Duration, Instant},
+    time::Duration,
 };
 use tokio::{
     io::{AsyncRead, AsyncWrite, ReadBuf},
@@ -185,132 +186,6 @@ impl hyper::body::Body for ChannelBody {
     }
 }
 
-#[derive(Default)]
-struct Transfers(std::sync::Mutex<TransferCount>);
-
-#[derive(Default)]
-struct TransferCount {
-    active: usize,
-    started: u64,
-    /// Transfers not yet accepted, which hold off closing but are not use.
-    pending: usize,
-    closed: bool,
-}
-
-struct Transfer {
-    transfers: Arc<Transfers>,
-    accepted: bool,
-}
-
-impl Transfers {
-    fn begin(self: &Arc<Self>) -> Result<Transfer, Error> {
-        let mut count = self.0.lock().unwrap();
-        if count.closed {
-            return Err(Error::stopping());
-        }
-        count.pending += 1;
-        Ok(Transfer {
-            transfers: self.clone(),
-            accepted: false,
-        })
-    }
-
-    fn count(&self) -> (usize, u64) {
-        let count = self.0.lock().unwrap();
-        (count.active, count.started)
-    }
-
-    /// Refuses transfers from now on if none started after the `started`th and `stop` succeeds.
-    fn close_if(&self, started: u64, stop: impl FnOnce() -> bool) -> bool {
-        let mut count = self.0.lock().unwrap();
-        count.closed = count.closed
-            || (count.active == 0 && count.pending == 0 && count.started == started && stop());
-        count.closed
-    }
-}
-
-struct Leases {
-    ttl: Duration,
-    state: std::sync::Mutex<LeaseState>,
-}
-
-#[derive(Default)]
-struct LeaseState {
-    expiries: HashMap<String, Instant>,
-    renewed: u64,
-    closed: bool,
-}
-
-impl LeaseState {
-    fn live(&mut self) -> usize {
-        let now = Instant::now();
-        self.expiries.retain(|_, expiry| *expiry > now);
-        self.expiries.len()
-    }
-}
-
-impl Leases {
-    fn new(ttl: Duration) -> Self {
-        Self {
-            ttl,
-            state: Default::default(),
-        }
-    }
-
-    fn renew(&self, id: &str) -> Result<(), Error> {
-        let mut state = self.state.lock().unwrap();
-        if state.closed {
-            return Err(Error::stopping());
-        }
-        state.live();
-        state
-            .expiries
-            .insert(id.to_owned(), Instant::now() + self.ttl);
-        state.renewed += 1;
-        Ok(())
-    }
-
-    fn release(&self, id: &str) {
-        self.state.lock().unwrap().expiries.remove(id);
-    }
-
-    /// The live leases, and the number of renewals ever made.
-    fn count(&self) -> (usize, u64) {
-        let mut state = self.state.lock().unwrap();
-        (state.live(), state.renewed)
-    }
-
-    /// Refuses leases from now on if none is live or renewed after the `renewed`th and `stop` succeeds.
-    fn close_if(&self, renewed: u64, stop: impl FnOnce() -> bool) -> bool {
-        let mut state = self.state.lock().unwrap();
-        state.closed = state.closed || (state.live() == 0 && state.renewed == renewed && stop());
-        state.closed
-    }
-}
-
-impl Transfer {
-    fn accept(mut self) -> Self {
-        let mut count = self.transfers.0.lock().unwrap();
-        count.pending -= 1;
-        count.active += 1;
-        count.started += 1;
-        drop(count);
-        self.accepted = true;
-        self
-    }
-}
-
-impl Drop for Transfer {
-    fn drop(&mut self) {
-        let mut count = self.transfers.0.lock().unwrap();
-        if self.accepted {
-            count.active -= 1;
-        } else {
-            count.pending -= 1;
-        }
-    }
-}
-
 fn stream<R: Read + Send + 'static>(reader: R, size: u64, transfer: Transfer) -> Body {
     let (send, chunks) = mpsc::channel(4);
     tokio::spawn(async move {
@@ -360,14 +235,12 @@ pub struct Options {
 
 pub struct Context {
     uploads: Uploads,
-    jobs: Arc<Jobs>,
+    pub usage: Usage,
     backend: String,
     device: usize,
     key: Option<KeyDigest>,
     loopback: bool,
     max_job_bytes: u64,
-    transfers: Arc<Transfers>,
-    leases: Arc<Leases>,
     leasing: bool,
     shutdown: Box<dyn Fn() + Send + Sync>,
 }
@@ -376,14 +249,12 @@ impl Context {
     pub fn new(options: Options) -> Self {
         Self {
             uploads: options.uploads,
-            jobs: options.jobs,
+            usage: Usage::new(options.jobs, options.lease_ttl),
             backend: options.backend,
             device: options.device,
             key: options.api_key.map(Sha256::digest),
             loopback: options.loopback,
             max_job_bytes: options.max_job_bytes,
-            transfers: Arc::default(),
-            leases: Arc::new(Leases::new(options.lease_ttl)),
             leasing: options.leasing,
             shutdown: options.shutdown,
         }
@@ -401,26 +272,8 @@ impl Context {
         });
     }
 
-    /// Stops unless something happened after `seen` or is still in use.
-    fn close_if_unused(&self, (submitted, started, renewed): (u64, u64, u64)) -> bool {
-        self.leases.close_if(renewed, || {
-            self.transfers
-                .close_if(started, || self.jobs.stop_if_idle(submitted))
-        })
-    }
-
-    fn seen(&self) -> (u64, u64, u64) {
-        (
-            self.jobs.activity().1,
-            self.transfers.count().1,
-            self.leases.count().1,
-        )
-    }
-}
-
-impl Context {
     fn health(&self) -> Value {
-        super::health(&self.backend, self.device, &self.jobs)
+        super::health(&self.backend, self.device, &self.usage.jobs)
     }
 }
 
@@ -457,6 +310,7 @@ async fn submit(mut req: Request<Incoming>, context: Arc<Context>, id: String) -
         let body =
             serde_json::from_slice(&body).map_err(|e| Error::invalid(e.to_string()).at("body"))?;
         context
+            .usage
             .jobs
             .submit_with_uploads(&id, body, Some(&context.uploads))
     })
@@ -478,7 +332,7 @@ async fn job_route(
         Err(error) => return fail(&error),
     };
     let number = |name: &str| numbers.get(name).copied();
-    let jobs = context.jobs.clone();
+    let jobs = context.usage.jobs.clone();
     match (req.method().clone(), suffix.as_str()) {
         (Method::PUT, "") => submit(req, context, id).await,
         (Method::GET, "") => {
@@ -509,7 +363,7 @@ async fn job_route(
                         .map(|index| (name.to_owned(), Some(index))),
                 })
                 .ok_or_else(not_found);
-            let transfer = match context.transfers.begin() {
+            let transfer = match context.usage.transfers.begin() {
                 Ok(transfer) => transfer,
                 Err(error) => return fail(&error),
             };
@@ -538,7 +392,7 @@ async fn put_upload(
     context: Arc<Context>,
     id: String,
 ) -> Response<Body> {
-    let transfer = match context.transfers.begin() {
+    let transfer = match context.usage.transfers.begin() {
         Ok(transfer) => transfer,
         Err(error) => return closing(&error),
     };
@@ -648,14 +502,13 @@ async fn dispatch(req: Request<Incoming>, context: Arc<Context>) -> Response<Bod
         && context.leasing
     {
         return match *req.method() {
-            Method::PUT => respond(
-                context
-                    .leases
-                    .renew(id)
-                    .map(|()| json!({"expiresInMs": context.leases.ttl.as_millis() as u64})),
-            ),
+            Method::PUT => {
+                respond(context.usage.leases.renew(id).map(
+                    |()| json!({"expiresInMs": context.usage.leases.ttl().as_millis() as u64}),
+                ))
+            }
             Method::DELETE => {
-                context.leases.release(id);
+                context.usage.leases.release(id);
                 reply(200, json!({}))
             }
             _ => fail(&not_found()),
@@ -664,19 +517,19 @@ async fn dispatch(req: Request<Incoming>, context: Arc<Context>) -> Response<Bod
     match (req.method().clone(), url.as_str()) {
         (Method::GET, "/v1/health") => reply(200, blocking(move || context.health()).await),
         (Method::POST, "/v1/unload") => {
-            respond(blocking(move || context.jobs.unload().map(|()| context.health())).await)
+            respond(blocking(move || context.usage.jobs.unload().map(|()| context.health())).await)
         }
         (Method::GET, "/v1/operations") => reply(200, operations()),
         (Method::GET, "/v1/jobs") => {
             let status = query_value(req.uri().query().unwrap_or(""), "status");
-            respond(blocking(move || context.jobs.list(status.as_deref())).await)
+            respond(blocking(move || context.usage.jobs.list(status.as_deref())).await)
         }
         (Method::GET, "/v1/uploads") => reply(200, context.uploads.list()),
         (Method::GET, "/v1/openapi.json") => reply(200, openapi().clone()),
         (Method::POST, "/v1/shutdown") if context.leasing => {
             let closed = {
                 let context = context.clone();
-                blocking(move || context.close_if_unused(context.seen())).await
+                blocking(move || context.usage.close_if_unused(context.usage.seen())).await
             };
             if closed {
                 tokio::spawn(async move {
@@ -795,33 +648,5 @@ pub async fn serve(listener: tokio::net::TcpListener, context: Arc<Context>) {
                 )
                 .await;
         });
-    }
-}
-
-/// Tracks how long the server has gone unused, for `--exit-when-unused`.
-#[derive(Default)]
-pub struct Unused {
-    since: Option<Instant>,
-    seen: (u64, u64, u64),
-}
-
-impl Unused {
-    /// Stops the server if it has been unused for at least `limit`.
-    pub fn close_after(&mut self, limit: Duration, context: &Context) -> bool {
-        self.for_at_least(limit, context) && context.close_if_unused(self.seen)
-    }
-
-    fn for_at_least(&mut self, limit: Duration, context: &Context) -> bool {
-        let (busy, submitted) = context.jobs.activity();
-        let (transferring, started) = context.transfers.count();
-        let (leased, renewed) = context.leases.count();
-        let seen = (submitted, started, renewed);
-        let active = busy || transferring > 0 || leased > 0 || seen != self.seen;
-        self.seen = seen;
-        if active {
-            self.since = None;
-            return false;
-        }
-        self.since.get_or_insert_with(Instant::now).elapsed() >= limit
     }
 }

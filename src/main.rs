@@ -4,9 +4,10 @@ use clap::{ArgMatches, CommandFactory, FromArgMatches, Parser};
 use ggen::{
     error::Error,
     server::{
-        http::{self, Context, Unused},
+        http::{self, Context},
         jobs::Jobs,
         uploads::Uploads,
+        usage::Unused,
     },
     stdio,
 };
@@ -422,7 +423,7 @@ fn serve(args: ServeArgs) -> Result<(), Box<dyn std::error::Error + Send + Sync>
         let mut unused = Unused::default();
         while parent.alive() && !STOP.load(Ordering::Acquire) {
             std::thread::sleep(Duration::from_millis(100));
-            if unused_limit.is_some_and(|limit| unused.close_after(limit, &watched)) {
+            if unused_limit.is_some_and(|limit| unused.close_after(limit, &watched.usage)) {
                 eprintln!("exiting: unused for {}s", args.exit_when_unused.unwrap());
                 break;
             }
