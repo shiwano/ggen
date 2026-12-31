@@ -102,7 +102,7 @@ abstract sealed class OutputFile extends GGenOutput permits GGenFile {
     moves.set(origin, new Moves.Moved(target, identity(target)));
   }
 
-  /** Moves the file to {@code path}, as {@link #save(Path)}. */
+  /** Moves the file to {@code path}, as {@code save(Path)}. */
   public void save(String path) throws IOException {
     save(Path.of(path));
   }
