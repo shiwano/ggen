@@ -207,11 +207,17 @@ class Release {
 
  private:
   void serve(int client) {
-    // A client that stops closes the connection while it is written to.
+    // A client that stops closes the connection while it is written to. macOS raises SIGPIPE on the
+    // process, which the mask of this thread does not block.
+#if defined(__APPLE__)
+    int on = 1;
+    ::setsockopt(client, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof on);
+#else
     sigset_t pipe_signal;
     sigemptyset(&pipe_signal);
     sigaddset(&pipe_signal, SIGPIPE);
     pthread_sigmask(SIG_BLOCK, &pipe_signal, nullptr);
+#endif
     std::string head;
     char c = 0;
     while (head.find("\r\n\r\n") == std::string::npos && ::read(client, &c, 1) == 1) head += c;

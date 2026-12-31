@@ -154,7 +154,15 @@ std::unique_ptr<Child> Child::spawn(const std::filesystem::path& program, const 
     }
   };
   try {
-    if (pipe_stdin) make_pipe(in);
+    if (pipe_stdin) {
+      make_pipe(in);
+#if defined(__APPLE__)
+      // Only this end: the child shares the flags of the ends it inherits.
+      if (::fcntl(in[1], F_SETNOSIGPIPE, 1) != 0) {
+        throw std::system_error(errno, std::generic_category(), "F_SETNOSIGPIPE");
+      }
+#endif
+    }
     make_pipe(out);
     make_pipe(err);
   } catch (...) {
@@ -210,13 +218,15 @@ std::size_t Child::read_stderr(char* buffer, std::size_t size) { return read_fd(
 
 bool Child::write_stdin(std::string_view data) {
   if (impl_->in < 0) return false;
+#if defined(__linux__)
   // A write to a closed pipe raises SIGPIPE on the writing thread; it stays blocked and pending
-  // there instead of ending the process.
+  // there instead of ending the process. macOS raises it on the process, so `spawn` turns it off.
   sigset_t pipe_signal;
   sigset_t previous;
   sigemptyset(&pipe_signal);
   sigaddset(&pipe_signal, SIGPIPE);
   pthread_sigmask(SIG_BLOCK, &pipe_signal, &previous);
+#endif
   bool written = true;
   while (!data.empty()) {
     auto n = ::write(impl_->in, data.data(), data.size());
@@ -227,19 +237,14 @@ bool Child::write_stdin(std::string_view data) {
     }
     data.remove_prefix(static_cast<std::size_t>(n));
   }
-  if (!written) {
 #if defined(__linux__)
+  if (!written) {
     timespec zero{};
     while (sigtimedwait(&pipe_signal, nullptr, &zero) > 0) {
     }
-#else
-    sigset_t pending;
-    sigpending(&pending);
-    int received = 0;
-    if (sigismember(&pending, SIGPIPE)) sigwait(&pipe_signal, &received);
-#endif
   }
   pthread_sigmask(SIG_SETMASK, &previous, nullptr);
+#endif
   return written;
 }
 

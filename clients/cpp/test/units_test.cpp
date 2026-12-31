@@ -1,4 +1,5 @@
 #include <fstream>
+#include <future>
 #include <regex>
 #include <sstream>
 #include <thread>
@@ -281,6 +282,18 @@ TEST("a child receives its arguments, environment and stdin as given") {
   CHECK(echoed["args"].get<std::vector<std::string>>() == args);
   CHECK_EQ(echoed["env"].get<std::string>(), std::string("値 value"));
   CHECK_EQ(err, std::string("piped"));
+}
+
+TEST("a write to the stdin of an ended child fails while other threads run") {
+  auto child = detail::Child::spawn(ECHO_ARGS, {}, {}, true);
+  child->kill();
+  CHECK(!child->wait().success());
+  std::promise<void> done;
+  std::thread other([ended = done.get_future()] { ended.wait(); });
+  bool written = child->write_stdin("late");
+  done.set_value();
+  other.join();
+  CHECK(!written);
 }
 
 TEST("capture reports the exit status, and a missing program fails to spawn") {
