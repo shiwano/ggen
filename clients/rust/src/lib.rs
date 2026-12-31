@@ -227,8 +227,8 @@ impl Builder {
         self
     }
 
-    #[doc(hidden)]
-    pub fn releases(mut self, base: impl Into<String>) -> Self {
+    #[cfg(test)]
+    pub(crate) fn releases(mut self, base: impl Into<String>) -> Self {
         self.releases = Some(base.into());
         self
     }
@@ -562,13 +562,12 @@ pub struct Bundle<'a> {
 }
 
 /// The binary that runs [`Bundle`].
-#[doc(hidden)]
-#[derive(Clone, Debug, Default)]
-pub struct Runner {
-    pub binary_dir: Option<PathBuf>,
-    pub backend: Option<Backend>,
-    pub releases: Option<String>,
-    pub engine: Option<String>,
+#[derive(Default)]
+pub(crate) struct Runner {
+    pub(crate) binary_dir: Option<PathBuf>,
+    pub(crate) backend: Option<Backend>,
+    pub(crate) releases: Option<String>,
+    pub(crate) engine: Option<String>,
 }
 
 impl<'a> Bundle<'a> {
@@ -629,8 +628,7 @@ impl<'a> Bundle<'a> {
         self
     }
 
-    #[doc(hidden)]
-    pub async fn run_with(self, runner: Runner) -> Result<()> {
+    pub(crate) async fn run_with(self, runner: Runner) -> Result<()> {
         let Bundle {
             models,
             platform: target,
