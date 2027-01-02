@@ -57,7 +57,7 @@ An operation is one `src/operations/<name>.json` in `SOURCES` of `src/operations
 
 ## Engine
 
-A session's configuration is the family, the component files with their LoRAs, and the upscale factor: operations of a family loading the same files share one session. `load` in `src/ffi/load.rs` picks the engine from the family; what differs between operations is handled when running.
+A session's configuration is the family, the component files with their LoRAs, and the upscale factor: operations of a family loading the same files share one session, except in audio.cpp, whose session runs one task. `load` in `src/ffi/load.rs` picks the engine from the family; what differs between operations is handled when running.
 
 - sd.cpp: `diffusionModel`, `llm` and `vae`, with `uncondDiffusionModel`, `tokenizer`, `embeddingsConnectors` and `audioVae` optional; LoRAs on `diffusionModel` and `llm`. Generation reads `prompt`, `width`, `height`, `seed`, `steps`, `cfgScale`, `sampler` and `scheduler` (`src/ffi/image.rs`); seedvr2, the upscalers and MiniMax-H3 have their own paths under `src/ffi/image/`.
 - audio.cpp: a family whose `model` has `packageFile`. Each component with `packageFile` is linked under that name into a temporary package, opened at `model`'s file, or at the package for `yue2` and `minimax_music3`. `build.rs` builds the engine for these families and embeds the model spec of each. A family's `task` is in `open` of `src/ffi/sound.rs`; options map to `audiocpp_request_set_option` keys in `run`. On a GPU whose total memory is less than `smallGpu.belowGib` of `model`, its `sessionOptions` go to the session; run `measure.py` for the family again after changing them.

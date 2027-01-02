@@ -64,9 +64,29 @@ export interface GGenKinds {
     outputs: { instrumental: GGenAudio; vocals: GGenAudio };
     formatOutputs: {};
   };
+  "chatterbox/audio.revoice": {
+    request: S["ChatterboxAudioRevoiceRequest"];
+    outputs: { audio: GGenAudio };
+    formatOutputs: {};
+  };
+  "chatterbox/audio.speech": {
+    request: S["ChatterboxAudioSpeechRequest"];
+    outputs: { audio: GGenAudio };
+    formatOutputs: {};
+  };
   "cohere_asr2/audio.transcribe": {
     request: S["CohereAsr2AudioTranscribeRequest"];
     outputs: { transcript: GGenTranscript };
+    formatOutputs: {};
+  };
+  "cosyvoice3/audio.revoice": {
+    request: S["Cosyvoice3AudioRevoiceRequest"];
+    outputs: { audio: GGenAudio };
+    formatOutputs: {};
+  };
+  "cosyvoice3/audio.speech": {
+    request: S["Cosyvoice3AudioSpeechRequest"];
+    outputs: { audio: GGenAudio };
     formatOutputs: {};
   };
   "cotracker3/video.track": {
@@ -198,6 +218,11 @@ export interface GGenKinds {
       Frame: { image: GGenImage };
       Audio: { audio: GGenAudio };
     };
+  };
+  "meanvc2/audio.revoice": {
+    request: S["Meanvc2AudioRevoiceRequest"];
+    outputs: { audio: GGenAudio };
+    formatOutputs: {};
   };
   "minimax_h3/video.generate": {
     request: S["MinimaxH3VideoGenerateRequest"];
@@ -530,7 +555,11 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "birefnet/image.matte": ["images"],
   "birefnet:matting/image.matte": ["images"],
   "bs_roformer/audio.separate": ["audios"],
+  "chatterbox/audio.revoice": ["audios", "references"],
+  "chatterbox/audio.speech": ["references"],
   "cohere_asr2/audio.transcribe": ["audios"],
+  "cosyvoice3/audio.revoice": ["audios", "references"],
+  "cosyvoice3/audio.speech": ["references"],
   "cotracker3/video.track": ["videos"],
   "ddcolor/image.colorize": ["images"],
   "depth_anything3/image.geometry": ["images"],
@@ -553,6 +582,7 @@ export const mediaInputs: Readonly<Record<string, readonly string[]>> = {
   "lama/image.inpaint": ["images", "masks"],
   "ltx2/video.generate": ["images"],
   "ltx2:base/video.generate": ["images"],
+  "meanvc2/audio.revoice": ["audios", "references"],
   "minimax_h3/video.generate": ["images"],
   "minimax_h3:base/video.generate": ["images"],
   "minimax_h3:ref2va/video.generate": ["audios", "guideAudios", "guideImages", "images", "videos"],

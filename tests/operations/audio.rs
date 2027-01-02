@@ -137,6 +137,8 @@ fn a_voice_takes_text_only_where_the_model_uses_it() {
         ("zonos2", false),
         ("zonos3", false),
         ("irodori_tts", false),
+        ("chatterbox", false),
+        ("cosyvoice3", true),
     ] {
         let mut body = sample(&json!(format!("{family}/audio.speech")));
         body["inputs"]["references"] = json!([{"audio": {"upload": "voice"}}]);
@@ -185,6 +187,41 @@ fn stable_audio_prompts_are_single_and_non_empty() {
             validate(&body, &[]).err().map(|e| (e.code, e.field)),
             (!valid).then_some((Code::InputInvalid, Some(field))),
             "{key}: {value:?}"
+        );
+    }
+}
+
+#[test]
+fn chatterbox_reads_japanese_in_kana_only() {
+    for (language, prompt, valid) in [
+        ("ja", "おはよう ございます。", true),
+        ("ja", "お早うございます。", false),
+        ("ja", "㍿ググ", false),
+        ("ja", "㌔メートル", true),
+        ("zh", "早上好。", true),
+    ] {
+        let mut request = sample(&json!("chatterbox/audio.speech"));
+        set_inputs(
+            &mut request,
+            json!({"language": language, "prompt": prompt}),
+        );
+        assert_eq!(
+            validate(&request, &[]).err().and_then(|e| e.field),
+            (!valid).then(|| "inputs.prompt".to_owned()),
+            "{prompt}"
+        );
+    }
+}
+
+#[test]
+fn chatterbox_exaggeration_has_at_most_three_decimals() {
+    for (value, valid) in [(0.5, true), (0.123, true), (1.9, true), (0.5000005, false)] {
+        let mut request = sample(&json!("chatterbox/audio.speech"));
+        request["inputs"]["exaggeration"] = json!(value);
+        assert_eq!(
+            validate(&request, &[]).err().and_then(|e| e.field),
+            (!valid).then(|| "inputs.exaggeration".to_owned()),
+            "{value}"
         );
     }
 }

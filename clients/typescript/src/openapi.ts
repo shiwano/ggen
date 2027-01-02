@@ -714,6 +714,109 @@ export interface components {
              */
             type: "caption";
         };
+        ChatterboxAudioRevoiceRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Chatterbox-GGUF/chatterbox-q8_0.gguf",
+                 *       "sha256": "45d71d8d248ba831014813bbbbba74c7d786dd9447c02090fe05c44344f69453",
+                 *       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Chatterbox-GGUF/chatterbox-q8_0.gguf"
+                 *     }
+                 */
+                model?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default wav
+                 * @enum {string}
+                 */
+                audio?: "wav" | "ogg";
+            };
+            inputs: {
+                /** @description The speech to revoice, at most 60 seconds. */
+                audios: components["schemas"]["MediaRef"][];
+                /** @default 0.7 */
+                flowCfgScale?: number;
+                /** @description The voice to speak in, without `text`. */
+                references: components["schemas"]["VoiceReference"][];
+                /** Format: int64 */
+                seed?: number;
+                /** @default 10 */
+                steps?: number;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "chatterbox/audio.revoice";
+        };
+        ChatterboxAudioSpeechRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Chatterbox-GGUF/chatterbox-q8_0.gguf",
+                 *       "sha256": "45d71d8d248ba831014813bbbbba74c7d786dd9447c02090fe05c44344f69453",
+                 *       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Chatterbox-GGUF/chatterbox-q8_0.gguf"
+                 *     }
+                 */
+                model?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default wav
+                 * @enum {string}
+                 */
+                audio?: "wav" | "ogg";
+            };
+            inputs: {
+                /** @default 0.5 */
+                cfgScale?: number;
+                /**
+                 * @description How expressive the delivery is, with at most 3 decimals.
+                 * @default 0.5
+                 */
+                exaggeration?: number;
+                /**
+                 * @description Guidance of the stage that turns the speech tokens into sound.
+                 * @default 0.7
+                 */
+                flowCfgScale?: number;
+                /**
+                 * @default en
+                 * @enum {string}
+                 */
+                language?: "ar" | "da" | "de" | "el" | "en" | "es" | "fi" | "fr" | "hi" | "it" | "ja" | "ko" | "ms" | "nl" | "no" | "pl" | "pt" | "sv" | "sw" | "tr" | "zh";
+                /**
+                 * @description Maximum speech tokens per text chunk, 25 a second.
+                 * @default 384
+                 */
+                maxTokens?: number;
+                /**
+                 * @description Drops candidates less likely than this fraction of the most likely one.
+                 * @default 0.05
+                 */
+                minP?: number;
+                /** @description With `language` `ja`, in kana without kanji. */
+                prompt: string;
+                /** @description The voice, without `text`. */
+                references: components["schemas"]["VoiceReference"][];
+                /** @default 1.2 */
+                repetitionPenalty?: number;
+                /** Format: int64 */
+                seed?: number;
+                /** @default 0.8 */
+                temperature?: number;
+                /** @default 1 */
+                topP?: number;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "chatterbox/audio.speech";
+        };
         /** @description How likely a class is. */
         ClassScore: {
             /** @description The name of the class. */
@@ -819,6 +922,89 @@ export interface components {
              * @description HTTP or HTTPS source used when `file` is missing.
              */
             url?: string;
+        };
+        Cosyvoice3AudioRevoiceRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/audio-cpp/audio.cpp-gguf/CosyVoice3-GGUF/cosyvoice3-q8_0.gguf",
+                 *       "sha256": "d13bd731ead92d6d514d5749d9b59ea1b3ae735569fa46978250caaf5c983133",
+                 *       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/CosyVoice3-GGUF/cosyvoice3-q8_0.gguf"
+                 *     }
+                 */
+                model?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default wav
+                 * @enum {string}
+                 */
+                audio?: "wav" | "ogg";
+            };
+            inputs: {
+                /** @description The speech to revoice. */
+                audios: components["schemas"]["MediaRef"][];
+                /** @description The voice to speak in, without `text`. */
+                references: components["schemas"]["VoiceReference"][];
+                /** Format: int64 */
+                seed?: number;
+                /**
+                 * @description How fast the speech is; 2 is twice as fast.
+                 * @default 1
+                 */
+                speed?: number;
+                /** @default 10 */
+                steps?: number;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "cosyvoice3/audio.revoice";
+        };
+        Cosyvoice3AudioSpeechRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/audio-cpp/audio.cpp-gguf/CosyVoice3-GGUF/cosyvoice3-q8_0.gguf",
+                 *       "sha256": "d13bd731ead92d6d514d5749d9b59ea1b3ae735569fa46978250caaf5c983133",
+                 *       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/CosyVoice3-GGUF/cosyvoice3-q8_0.gguf"
+                 *     }
+                 */
+                model?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default wav
+                 * @enum {string}
+                 */
+                audio?: "wav" | "ogg";
+            };
+            inputs: {
+                /** @description How to speak, in natural language; the `text` of the reference is then unused. Omitted, the delivery follows the reference. */
+                instruct?: string;
+                prompt: string;
+                /** @description The voice. With `text`, the speech continues the recording. */
+                references: components["schemas"]["VoiceReference"][];
+                /** Format: int64 */
+                seed?: number;
+                /**
+                 * @description How fast the speech is; 2 is twice as fast.
+                 * @default 1
+                 */
+                speed?: number;
+                /** @default 10 */
+                steps?: number;
+                /** @default 25 */
+                topK?: number;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "cosyvoice3/audio.speech";
         };
         Cotracker3VideoTrackRequest: {
             components?: {
@@ -1403,6 +1589,26 @@ export interface components {
             components?: components["schemas"]["IrodoriTtsAudioSpeechRequest"]["components"];
             /** @enum {string} */
             kind: "irodori_tts/audio.speech";
+        } | {
+            components?: components["schemas"]["ChatterboxAudioSpeechRequest"]["components"];
+            /** @enum {string} */
+            kind: "chatterbox/audio.speech";
+        } | {
+            components?: components["schemas"]["Cosyvoice3AudioSpeechRequest"]["components"];
+            /** @enum {string} */
+            kind: "cosyvoice3/audio.speech";
+        } | {
+            components?: components["schemas"]["ChatterboxAudioRevoiceRequest"]["components"];
+            /** @enum {string} */
+            kind: "chatterbox/audio.revoice";
+        } | {
+            components?: components["schemas"]["Cosyvoice3AudioRevoiceRequest"]["components"];
+            /** @enum {string} */
+            kind: "cosyvoice3/audio.revoice";
+        } | {
+            components?: components["schemas"]["Meanvc2AudioRevoiceRequest"]["components"];
+            /** @enum {string} */
+            kind: "meanvc2/audio.revoice";
         } | {
             components?: components["schemas"]["AceStepAudioGenerateRequest"]["components"];
             /** @enum {string} */
@@ -2251,7 +2457,7 @@ export interface components {
             records: components["schemas"]["LogRecord"][];
         };
         JobOutput: components["schemas"]["ImageOutput"] | components["schemas"]["AudioOutput"] | components["schemas"]["ImagesOutput"] | components["schemas"]["VideoOutput"] | components["schemas"]["TranscriptOutput"] | components["schemas"]["BeatsOutput"] | components["schemas"]["RasterOutput"] | components["schemas"]["IntrinsicsOutput"] | components["schemas"]["EmbeddingOutput"] | components["schemas"]["DetectionsOutput"] | components["schemas"]["ShotsOutput"] | components["schemas"]["TracksOutput"] | components["schemas"]["PosesOutput"] | components["schemas"]["FacesOutput"] | components["schemas"]["CaptionOutput"] | components["schemas"]["ClassesOutput"] | components["schemas"]["TrajectoriesOutput"] | components["schemas"]["CamerasOutput"];
-        JobRequest: components["schemas"]["Krea2ImageGenerateRequest"] | components["schemas"]["MinimaxH3VideoGenerateRequest"] | components["schemas"]["MinimaxH3BaseVideoGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaVideoGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaBaseVideoGenerateRequest"] | components["schemas"]["MinimaxH3ImageImageEditRequest"] | components["schemas"]["QwenImage21ImageGenerateRequest"] | components["schemas"]["QwenImage21ImageEditRequest"] | components["schemas"]["MossImageImageGenerateRequest"] | components["schemas"]["Flux3ImageGenerateRequest"] | components["schemas"]["Flux3ImageEditRequest"] | components["schemas"]["ZImageImageGenerateRequest"] | components["schemas"]["Ideogram4ImageGenerateRequest"] | components["schemas"]["Fibo2ImageGenerateRequest"] | components["schemas"]["Fibo2ImageEditRequest"] | components["schemas"]["AnimaImageGenerateRequest"] | components["schemas"]["Ltx2VideoGenerateRequest"] | components["schemas"]["Ltx2BaseVideoGenerateRequest"] | components["schemas"]["Seedvr2VideoUpscaleRequest"] | components["schemas"]["RelayVsrVideoUpscaleRequest"] | components["schemas"]["RifeVideoInterpolateRequest"] | components["schemas"]["FgtVideoInpaintRequest"] | components["schemas"]["VideoDepthAnythingVideoGeometryRequest"] | components["schemas"]["VideoDepthAnythingMetricVideoGeometryRequest"] | components["schemas"]["Transnet2VideoShotsRequest"] | components["schemas"]["KandinskyImagesrImageUpscaleRequest"] | components["schemas"]["Moge3ImageGeometryRequest"] | components["schemas"]["Moge2ImageGeometryRequest"] | components["schemas"]["DepthAnything3ImageGeometryRequest"] | components["schemas"]["DepthAnything3VideoVideoGeometryRequest"] | components["schemas"]["Ben2ImageMatteRequest"] | components["schemas"]["BirefnetImageMatteRequest"] | components["schemas"]["BirefnetMattingImageMatteRequest"] | components["schemas"]["VitmatteImageMatteRequest"] | components["schemas"]["Sam21ImageSegmentRequest"] | components["schemas"]["Sam21VideoSegmentRequest"] | components["schemas"]["SamImageSegmentRequest"] | components["schemas"]["Sam3ImageSegmentRequest"] | components["schemas"]["Sam31ImageSegmentRequest"] | components["schemas"]["Sam31VideoSegmentRequest"] | components["schemas"]["RfDetrImageDetectRequest"] | components["schemas"]["YunetImageDetectRequest"] | components["schemas"]["GitImageCaptionRequest"] | components["schemas"]["GitVatexVideoCaptionRequest"] | components["schemas"]["VideomaeVideoClassifyRequest"] | components["schemas"]["Cotracker3VideoTrackRequest"] | components["schemas"]["RfDetrVideoTrackRequest"] | components["schemas"]["AnylineImageLineartRequest"] | components["schemas"]["LamaImageInpaintRequest"] | components["schemas"]["RealesrganImageUpscaleRequest"] | components["schemas"]["RealesrganAnimevideov3ImageUpscaleRequest"] | components["schemas"]["RealCuganImageUpscaleRequest"] | components["schemas"]["NafnetImageEnhanceRequest"] | components["schemas"]["NafnetDeblurImageEnhanceRequest"] | components["schemas"]["DdcolorImageColorizeRequest"] | components["schemas"]["RtmwImagePoseRequest"] | components["schemas"]["DwposeImagePoseRequest"] | components["schemas"]["Siglip2ImageEmbedRequest"] | components["schemas"]["Siglip2TextEmbedRequest"] | components["schemas"]["Dinov2ImageEmbedRequest"] | components["schemas"]["VideoprismVideoEmbedRequest"] | components["schemas"]["VideoprismTextEmbedRequest"] | components["schemas"]["StableAudioAudioGenerateRequest"] | components["schemas"]["Zonos2AudioSpeechRequest"] | components["schemas"]["FishDrama3AudioSpeechRequest"] | components["schemas"]["Qwen3TtsAudioSpeechRequest"] | components["schemas"]["Qwen3TtsVoicedesignAudioSpeechRequest"] | components["schemas"]["Zonos3AudioSpeechRequest"] | components["schemas"]["Voxcpm2AudioSpeechRequest"] | components["schemas"]["IrodoriTtsAudioSpeechRequest"] | components["schemas"]["AceStepAudioGenerateRequest"] | components["schemas"]["Yue2AudioGenerateRequest"] | components["schemas"]["MinimaxMusic3AudioGenerateRequest"] | components["schemas"]["MossSoundeffectAudioGenerateRequest"] | components["schemas"]["Qwen3AsrAudioTranscribeRequest"] | components["schemas"]["CohereAsr2AudioTranscribeRequest"] | components["schemas"]["MossTranscribeDiarizeAudioTranscribeRequest"] | components["schemas"]["BsRoformerAudioSeparateRequest"] | components["schemas"]["HtdemucsAudioSeparateRequest"] | components["schemas"]["VoiceIsolatorAudioEnhanceRequest"] | components["schemas"]["SidonAudioEnhanceRequest"] | components["schemas"]["BeatThisAudioBeatsRequest"] | components["schemas"]["FetchRequest"];
+        JobRequest: components["schemas"]["Krea2ImageGenerateRequest"] | components["schemas"]["MinimaxH3VideoGenerateRequest"] | components["schemas"]["MinimaxH3BaseVideoGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaVideoGenerateRequest"] | components["schemas"]["MinimaxH3Ref2vaBaseVideoGenerateRequest"] | components["schemas"]["MinimaxH3ImageImageEditRequest"] | components["schemas"]["QwenImage21ImageGenerateRequest"] | components["schemas"]["QwenImage21ImageEditRequest"] | components["schemas"]["MossImageImageGenerateRequest"] | components["schemas"]["Flux3ImageGenerateRequest"] | components["schemas"]["Flux3ImageEditRequest"] | components["schemas"]["ZImageImageGenerateRequest"] | components["schemas"]["Ideogram4ImageGenerateRequest"] | components["schemas"]["Fibo2ImageGenerateRequest"] | components["schemas"]["Fibo2ImageEditRequest"] | components["schemas"]["AnimaImageGenerateRequest"] | components["schemas"]["Ltx2VideoGenerateRequest"] | components["schemas"]["Ltx2BaseVideoGenerateRequest"] | components["schemas"]["Seedvr2VideoUpscaleRequest"] | components["schemas"]["RelayVsrVideoUpscaleRequest"] | components["schemas"]["RifeVideoInterpolateRequest"] | components["schemas"]["FgtVideoInpaintRequest"] | components["schemas"]["VideoDepthAnythingVideoGeometryRequest"] | components["schemas"]["VideoDepthAnythingMetricVideoGeometryRequest"] | components["schemas"]["Transnet2VideoShotsRequest"] | components["schemas"]["KandinskyImagesrImageUpscaleRequest"] | components["schemas"]["Moge3ImageGeometryRequest"] | components["schemas"]["Moge2ImageGeometryRequest"] | components["schemas"]["DepthAnything3ImageGeometryRequest"] | components["schemas"]["DepthAnything3VideoVideoGeometryRequest"] | components["schemas"]["Ben2ImageMatteRequest"] | components["schemas"]["BirefnetImageMatteRequest"] | components["schemas"]["BirefnetMattingImageMatteRequest"] | components["schemas"]["VitmatteImageMatteRequest"] | components["schemas"]["Sam21ImageSegmentRequest"] | components["schemas"]["Sam21VideoSegmentRequest"] | components["schemas"]["SamImageSegmentRequest"] | components["schemas"]["Sam3ImageSegmentRequest"] | components["schemas"]["Sam31ImageSegmentRequest"] | components["schemas"]["Sam31VideoSegmentRequest"] | components["schemas"]["RfDetrImageDetectRequest"] | components["schemas"]["YunetImageDetectRequest"] | components["schemas"]["GitImageCaptionRequest"] | components["schemas"]["GitVatexVideoCaptionRequest"] | components["schemas"]["VideomaeVideoClassifyRequest"] | components["schemas"]["Cotracker3VideoTrackRequest"] | components["schemas"]["RfDetrVideoTrackRequest"] | components["schemas"]["AnylineImageLineartRequest"] | components["schemas"]["LamaImageInpaintRequest"] | components["schemas"]["RealesrganImageUpscaleRequest"] | components["schemas"]["RealesrganAnimevideov3ImageUpscaleRequest"] | components["schemas"]["RealCuganImageUpscaleRequest"] | components["schemas"]["NafnetImageEnhanceRequest"] | components["schemas"]["NafnetDeblurImageEnhanceRequest"] | components["schemas"]["DdcolorImageColorizeRequest"] | components["schemas"]["RtmwImagePoseRequest"] | components["schemas"]["DwposeImagePoseRequest"] | components["schemas"]["Siglip2ImageEmbedRequest"] | components["schemas"]["Siglip2TextEmbedRequest"] | components["schemas"]["Dinov2ImageEmbedRequest"] | components["schemas"]["VideoprismVideoEmbedRequest"] | components["schemas"]["VideoprismTextEmbedRequest"] | components["schemas"]["StableAudioAudioGenerateRequest"] | components["schemas"]["Zonos2AudioSpeechRequest"] | components["schemas"]["FishDrama3AudioSpeechRequest"] | components["schemas"]["Qwen3TtsAudioSpeechRequest"] | components["schemas"]["Qwen3TtsVoicedesignAudioSpeechRequest"] | components["schemas"]["Zonos3AudioSpeechRequest"] | components["schemas"]["Voxcpm2AudioSpeechRequest"] | components["schemas"]["IrodoriTtsAudioSpeechRequest"] | components["schemas"]["ChatterboxAudioSpeechRequest"] | components["schemas"]["Cosyvoice3AudioSpeechRequest"] | components["schemas"]["ChatterboxAudioRevoiceRequest"] | components["schemas"]["Cosyvoice3AudioRevoiceRequest"] | components["schemas"]["Meanvc2AudioRevoiceRequest"] | components["schemas"]["AceStepAudioGenerateRequest"] | components["schemas"]["Yue2AudioGenerateRequest"] | components["schemas"]["MinimaxMusic3AudioGenerateRequest"] | components["schemas"]["MossSoundeffectAudioGenerateRequest"] | components["schemas"]["Qwen3AsrAudioTranscribeRequest"] | components["schemas"]["CohereAsr2AudioTranscribeRequest"] | components["schemas"]["MossTranscribeDiarizeAudioTranscribeRequest"] | components["schemas"]["BsRoformerAudioSeparateRequest"] | components["schemas"]["HtdemucsAudioSeparateRequest"] | components["schemas"]["VoiceIsolatorAudioEnhanceRequest"] | components["schemas"]["SidonAudioEnhanceRequest"] | components["schemas"]["BeatThisAudioBeatsRequest"] | components["schemas"]["FetchRequest"];
         /** @enum {string} */
         JobStatus: "downloading" | "queued" | "loading" | "running" | "succeeded" | "failed" | "cancelled";
         JobSummary: {
@@ -2678,6 +2884,39 @@ export interface components {
              * @enum {string}
              */
             kind: "ltx2/video.generate";
+        };
+        Meanvc2AudioRevoiceRequest: {
+            components?: {
+                /**
+                 * @default {
+                 *       "file": "huggingface.co/audio-cpp/audio.cpp-gguf/MeanVC2-GGUF/meanvc2-120ms-40ms-fp32.gguf",
+                 *       "sha256": "340d5dd63cdd9d44045cdc4b394cccf677ae870a9ce4ed18f0007c8788e65245",
+                 *       "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/MeanVC2-GGUF/meanvc2-120ms-40ms-fp32.gguf"
+                 *     }
+                 */
+                model?: components["schemas"]["Component"];
+            };
+            /** @description Output formats. */
+            formats?: {
+                /**
+                 * @default wav
+                 * @enum {string}
+                 */
+                audio?: "wav" | "ogg";
+            };
+            inputs: {
+                /** @description The speech to revoice. */
+                audios: components["schemas"]["MediaRef"][];
+                /** @description The voice to speak in, without `text`. */
+                references: components["schemas"]["VoiceReference"][];
+                /** Format: int64 */
+                seed?: number;
+            };
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "meanvc2/audio.revoice";
         };
         MediaRef: {
             upload: components["schemas"]["UploadId"];

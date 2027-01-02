@@ -1,0 +1,123 @@
+{
+  "family": "chatterbox",
+  "operation": "audio.speech",
+  "homepage": "https://huggingface.co/ResembleAI/chatterbox",
+  "description": "Speaks a text in the voice of a reference recording, in 21 languages, with a control for how expressive the delivery is.",
+  "components": {
+    "model": {
+      "packageFile": "chatterbox-q8_0.gguf",
+      "default": {
+        "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Chatterbox-GGUF/chatterbox-q8_0.gguf",
+        "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Chatterbox-GGUF/chatterbox-q8_0.gguf",
+        "sha256": "45d71d8d248ba831014813bbbbba74c7d786dd9447c02090fe05c44344f69453"
+      },
+      "license": {
+        "name": "MIT",
+        "url": "https://spdx.org/licenses/MIT.html"
+      }
+    }
+  },
+  "inputs": {
+    "prompt": {
+      "description": "With `language` `ja`, in kana without kanji.",
+      "type": "string",
+      "required": true,
+      "nonBlank": true
+    },
+    "references": {
+      "description": "The voice, without `text`.",
+      "type": "reference[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "text": false
+    },
+    "seed": {
+      "shared": "seed",
+      "max": 4294967295
+    },
+    "language": {
+      "type": "string",
+      "default": "en",
+      "enum": [
+        "ar",
+        "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "fi",
+        "fr",
+        "hi",
+        "it",
+        "ja",
+        "ko",
+        "ms",
+        "nl",
+        "no",
+        "pl",
+        "pt",
+        "sv",
+        "sw",
+        "tr",
+        "zh"
+      ]
+    },
+    "exaggeration": {
+      "description": "How expressive the delivery is, with at most 3 decimals.",
+      "type": "number",
+      "default": 0.5,
+      "min": 0,
+      "max": 2
+    },
+    "maxTokens": {
+      "description": "Maximum speech tokens per text chunk, 25 a second.",
+      "type": "integer",
+      "default": 384,
+      "min": 1,
+      "max": 4096
+    },
+    "cfgScale": {
+      "type": "number",
+      "default": 0.5,
+      "min": 0
+    },
+    "flowCfgScale": {
+      "description": "Guidance of the stage that turns the speech tokens into sound.",
+      "type": "number",
+      "default": 0.7,
+      "min": 0,
+      "max": 10
+    },
+    "temperature": {
+      "type": "number",
+      "default": 0.8,
+      "min": 0.01,
+      "max": 100
+    },
+    "topP": {
+      "type": "number",
+      "default": 1,
+      "min": 0.01,
+      "max": 1
+    },
+    "minP": {
+      "description": "Drops candidates less likely than this fraction of the most likely one.",
+      "type": "number",
+      "default": 0.05,
+      "min": 0,
+      "max": 1
+    },
+    "repetitionPenalty": {
+      "type": "number",
+      "default": 1.2,
+      "min": 1,
+      "max": 100
+    }
+  },
+  "outputs": {
+    "audio": {
+      "type": "audio"
+    }
+  }
+}

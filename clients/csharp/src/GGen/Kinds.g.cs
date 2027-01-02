@@ -1757,7 +1757,11 @@ internal static class MediaInputs
         "birefnet/image.matte" => ["images"],
         "birefnet:matting/image.matte" => ["images"],
         "bs_roformer/audio.separate" => ["audios"],
+        "chatterbox/audio.revoice" => ["audios", "references"],
+        "chatterbox/audio.speech" => ["references"],
         "cohere_asr2/audio.transcribe" => ["audios"],
+        "cosyvoice3/audio.revoice" => ["audios", "references"],
+        "cosyvoice3/audio.speech" => ["references"],
         "cotracker3/video.track" => ["videos"],
         "ddcolor/image.colorize" => ["images"],
         "depth_anything3/image.geometry" => ["images"],
@@ -1776,6 +1780,7 @@ internal static class MediaInputs
         "lama/image.inpaint" => ["images", "masks"],
         "ltx2/video.generate" => ["images"],
         "ltx2:base/video.generate" => ["images"],
+        "meanvc2/audio.revoice" => ["audios", "references"],
         "minimax_h3/video.generate" => ["images"],
         "minimax_h3:base/video.generate" => ["images"],
         "minimax_h3:ref2va/video.generate" => ["audios", "guideAudios", "guideImages", "images", "videos"],
@@ -2875,6 +2880,299 @@ public sealed class BsRoformerAudioSeparateResult
     public BsRoformerAudioSeparate Request { get; }
 }
 
+/// <summary>A request of <c>chatterbox/audio.revoice</c>.</summary>
+public sealed class ChatterboxAudioRevoice : GGenRequest<ChatterboxAudioRevoiceResult>
+{
+    public ChatterboxAudioRevoiceInputs Inputs { get; set; } = new();
+
+    public GGenAudioFormats Formats { get; set; } = new();
+
+    public ChatterboxAudioRevoiceComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "chatterbox/audio.revoice");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static ChatterboxAudioRevoice Read(JsonElement e) => new()
+    {
+        Inputs = ChatterboxAudioRevoiceInputs.Read(Json.Get(e, "inputs")),
+        Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
+        Components = ChatterboxAudioRevoiceComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override ChatterboxAudioRevoiceResult Decode(GGenRawResult result) => new(
+        result.Take<GGenAudio>("audio"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>chatterbox/audio.revoice</c>; <c>null</c> takes the default.</summary>
+public sealed class ChatterboxAudioRevoiceInputs
+{
+    public List<GGenMedia> Audios { get; set; } = [];
+
+    public double? FlowCfgScale { get; set; }
+
+    public List<GGenVoiceReference> References { get; set; } = [];
+
+    public long? Seed { get; set; }
+
+    public int? Steps { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "audios", Audios, (w, x) => x.Write(w));
+        if (FlowCfgScale != null)
+        {
+            w.WriteNumber("flowCfgScale", FlowCfgScale.Value);
+        }
+        Json.List(w, "references", References, (w, x) => x.Write(w));
+        if (Seed != null)
+        {
+            w.WriteNumber("seed", Seed.Value);
+        }
+        if (Steps != null)
+        {
+            w.WriteNumber("steps", Steps.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static ChatterboxAudioRevoiceInputs Read(JsonElement e) => new()
+    {
+        Audios = Json.List(e, "audios", GGenMedia.Read),
+        FlowCfgScale = Json.OptDouble(e, "flowCfgScale"),
+        References = Json.List(e, "references", GGenVoiceReference.Read),
+        Seed = Json.OptLong(e, "seed"),
+        Steps = Json.OptInt(e, "steps"),
+    };
+}
+
+/// <summary>The components of <c>chatterbox/audio.revoice</c>; <c>null</c> takes the default.</summary>
+public sealed class ChatterboxAudioRevoiceComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static ChatterboxAudioRevoiceComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>chatterbox/audio.revoice</c>.</summary>
+public sealed class ChatterboxAudioRevoiceResult
+{
+    internal ChatterboxAudioRevoiceResult(GGenAudio audio, ChatterboxAudioRevoice request)
+    {
+        Audio = audio;
+        Request = request;
+    }
+
+    public GGenAudio Audio { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public ChatterboxAudioRevoice Request { get; }
+}
+
+/// <summary>A request of <c>chatterbox/audio.speech</c>.</summary>
+public sealed class ChatterboxAudioSpeech : GGenRequest<ChatterboxAudioSpeechResult>
+{
+    public ChatterboxAudioSpeechInputs Inputs { get; set; } = new();
+
+    public GGenAudioFormats Formats { get; set; } = new();
+
+    public ChatterboxAudioSpeechComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "chatterbox/audio.speech");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static ChatterboxAudioSpeech Read(JsonElement e) => new()
+    {
+        Inputs = ChatterboxAudioSpeechInputs.Read(Json.Get(e, "inputs")),
+        Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
+        Components = ChatterboxAudioSpeechComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override ChatterboxAudioSpeechResult Decode(GGenRawResult result) => new(
+        result.Take<GGenAudio>("audio"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>chatterbox/audio.speech</c>; <c>null</c> takes the default.</summary>
+public sealed class ChatterboxAudioSpeechInputs
+{
+    public double? CfgScale { get; set; }
+
+    public double? Exaggeration { get; set; }
+
+    public double? FlowCfgScale { get; set; }
+
+    public string? Language { get; set; }
+
+    public int? MaxTokens { get; set; }
+
+    public double? MinP { get; set; }
+
+    public string Prompt { get; set; } = "";
+
+    public List<GGenVoiceReference> References { get; set; } = [];
+
+    public double? RepetitionPenalty { get; set; }
+
+    public long? Seed { get; set; }
+
+    public double? Temperature { get; set; }
+
+    public double? TopP { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (CfgScale != null)
+        {
+            w.WriteNumber("cfgScale", CfgScale.Value);
+        }
+        if (Exaggeration != null)
+        {
+            w.WriteNumber("exaggeration", Exaggeration.Value);
+        }
+        if (FlowCfgScale != null)
+        {
+            w.WriteNumber("flowCfgScale", FlowCfgScale.Value);
+        }
+        if (Language != null)
+        {
+            w.WriteString("language", Language);
+        }
+        if (MaxTokens != null)
+        {
+            w.WriteNumber("maxTokens", MaxTokens.Value);
+        }
+        if (MinP != null)
+        {
+            w.WriteNumber("minP", MinP.Value);
+        }
+        w.WriteString("prompt", Prompt);
+        Json.List(w, "references", References, (w, x) => x.Write(w));
+        if (RepetitionPenalty != null)
+        {
+            w.WriteNumber("repetitionPenalty", RepetitionPenalty.Value);
+        }
+        if (Seed != null)
+        {
+            w.WriteNumber("seed", Seed.Value);
+        }
+        if (Temperature != null)
+        {
+            w.WriteNumber("temperature", Temperature.Value);
+        }
+        if (TopP != null)
+        {
+            w.WriteNumber("topP", TopP.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static ChatterboxAudioSpeechInputs Read(JsonElement e) => new()
+    {
+        CfgScale = Json.OptDouble(e, "cfgScale"),
+        Exaggeration = Json.OptDouble(e, "exaggeration"),
+        FlowCfgScale = Json.OptDouble(e, "flowCfgScale"),
+        Language = Json.OptString(e, "language"),
+        MaxTokens = Json.OptInt(e, "maxTokens"),
+        MinP = Json.OptDouble(e, "minP"),
+        Prompt = Json.String(e, "prompt"),
+        References = Json.List(e, "references", GGenVoiceReference.Read),
+        RepetitionPenalty = Json.OptDouble(e, "repetitionPenalty"),
+        Seed = Json.OptLong(e, "seed"),
+        Temperature = Json.OptDouble(e, "temperature"),
+        TopP = Json.OptDouble(e, "topP"),
+    };
+}
+
+/// <summary>The components of <c>chatterbox/audio.speech</c>; <c>null</c> takes the default.</summary>
+public sealed class ChatterboxAudioSpeechComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static ChatterboxAudioSpeechComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>chatterbox/audio.speech</c>.</summary>
+public sealed class ChatterboxAudioSpeechResult
+{
+    internal ChatterboxAudioSpeechResult(GGenAudio audio, ChatterboxAudioSpeech request)
+    {
+        Audio = audio;
+        Request = request;
+    }
+
+    public GGenAudio Audio { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public ChatterboxAudioSpeech Request { get; }
+}
+
 /// <summary>A request of <c>cohere_asr2/audio.transcribe</c>.</summary>
 public sealed class CohereAsr2AudioTranscribe : GGenRequest<CohereAsr2AudioTranscribeResult>
 {
@@ -3005,6 +3303,264 @@ public sealed class CohereAsr2AudioTranscribeResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public CohereAsr2AudioTranscribe Request { get; }
+}
+
+/// <summary>A request of <c>cosyvoice3/audio.revoice</c>.</summary>
+public sealed class Cosyvoice3AudioRevoice : GGenRequest<Cosyvoice3AudioRevoiceResult>
+{
+    public Cosyvoice3AudioRevoiceInputs Inputs { get; set; } = new();
+
+    public GGenAudioFormats Formats { get; set; } = new();
+
+    public Cosyvoice3AudioRevoiceComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "cosyvoice3/audio.revoice");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Cosyvoice3AudioRevoice Read(JsonElement e) => new()
+    {
+        Inputs = Cosyvoice3AudioRevoiceInputs.Read(Json.Get(e, "inputs")),
+        Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
+        Components = Cosyvoice3AudioRevoiceComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override Cosyvoice3AudioRevoiceResult Decode(GGenRawResult result) => new(
+        result.Take<GGenAudio>("audio"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>cosyvoice3/audio.revoice</c>; <c>null</c> takes the default.</summary>
+public sealed class Cosyvoice3AudioRevoiceInputs
+{
+    public List<GGenMedia> Audios { get; set; } = [];
+
+    public List<GGenVoiceReference> References { get; set; } = [];
+
+    public long? Seed { get; set; }
+
+    public double? Speed { get; set; }
+
+    public int? Steps { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "audios", Audios, (w, x) => x.Write(w));
+        Json.List(w, "references", References, (w, x) => x.Write(w));
+        if (Seed != null)
+        {
+            w.WriteNumber("seed", Seed.Value);
+        }
+        if (Speed != null)
+        {
+            w.WriteNumber("speed", Speed.Value);
+        }
+        if (Steps != null)
+        {
+            w.WriteNumber("steps", Steps.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Cosyvoice3AudioRevoiceInputs Read(JsonElement e) => new()
+    {
+        Audios = Json.List(e, "audios", GGenMedia.Read),
+        References = Json.List(e, "references", GGenVoiceReference.Read),
+        Seed = Json.OptLong(e, "seed"),
+        Speed = Json.OptDouble(e, "speed"),
+        Steps = Json.OptInt(e, "steps"),
+    };
+}
+
+/// <summary>The components of <c>cosyvoice3/audio.revoice</c>; <c>null</c> takes the default.</summary>
+public sealed class Cosyvoice3AudioRevoiceComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Cosyvoice3AudioRevoiceComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>cosyvoice3/audio.revoice</c>.</summary>
+public sealed class Cosyvoice3AudioRevoiceResult
+{
+    internal Cosyvoice3AudioRevoiceResult(GGenAudio audio, Cosyvoice3AudioRevoice request)
+    {
+        Audio = audio;
+        Request = request;
+    }
+
+    public GGenAudio Audio { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public Cosyvoice3AudioRevoice Request { get; }
+}
+
+/// <summary>A request of <c>cosyvoice3/audio.speech</c>.</summary>
+public sealed class Cosyvoice3AudioSpeech : GGenRequest<Cosyvoice3AudioSpeechResult>
+{
+    public Cosyvoice3AudioSpeechInputs Inputs { get; set; } = new();
+
+    public GGenAudioFormats Formats { get; set; } = new();
+
+    public Cosyvoice3AudioSpeechComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "cosyvoice3/audio.speech");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Cosyvoice3AudioSpeech Read(JsonElement e) => new()
+    {
+        Inputs = Cosyvoice3AudioSpeechInputs.Read(Json.Get(e, "inputs")),
+        Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
+        Components = Cosyvoice3AudioSpeechComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override Cosyvoice3AudioSpeechResult Decode(GGenRawResult result) => new(
+        result.Take<GGenAudio>("audio"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>cosyvoice3/audio.speech</c>; <c>null</c> takes the default.</summary>
+public sealed class Cosyvoice3AudioSpeechInputs
+{
+    public string? Instruct { get; set; }
+
+    public string Prompt { get; set; } = "";
+
+    public List<GGenVoiceReference> References { get; set; } = [];
+
+    public long? Seed { get; set; }
+
+    public double? Speed { get; set; }
+
+    public int? Steps { get; set; }
+
+    public int? TopK { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Instruct != null)
+        {
+            w.WriteString("instruct", Instruct);
+        }
+        w.WriteString("prompt", Prompt);
+        Json.List(w, "references", References, (w, x) => x.Write(w));
+        if (Seed != null)
+        {
+            w.WriteNumber("seed", Seed.Value);
+        }
+        if (Speed != null)
+        {
+            w.WriteNumber("speed", Speed.Value);
+        }
+        if (Steps != null)
+        {
+            w.WriteNumber("steps", Steps.Value);
+        }
+        if (TopK != null)
+        {
+            w.WriteNumber("topK", TopK.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Cosyvoice3AudioSpeechInputs Read(JsonElement e) => new()
+    {
+        Instruct = Json.OptString(e, "instruct"),
+        Prompt = Json.String(e, "prompt"),
+        References = Json.List(e, "references", GGenVoiceReference.Read),
+        Seed = Json.OptLong(e, "seed"),
+        Speed = Json.OptDouble(e, "speed"),
+        Steps = Json.OptInt(e, "steps"),
+        TopK = Json.OptInt(e, "topK"),
+    };
+}
+
+/// <summary>The components of <c>cosyvoice3/audio.speech</c>; <c>null</c> takes the default.</summary>
+public sealed class Cosyvoice3AudioSpeechComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Cosyvoice3AudioSpeechComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>cosyvoice3/audio.speech</c>.</summary>
+public sealed class Cosyvoice3AudioSpeechResult
+{
+    internal Cosyvoice3AudioSpeechResult(GGenAudio audio, Cosyvoice3AudioSpeech request)
+    {
+        Audio = audio;
+        Request = request;
+    }
+
+    public GGenAudio Audio { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public Cosyvoice3AudioSpeech Request { get; }
 }
 
 /// <summary>A request of <c>cotracker3/video.track</c>.</summary>
@@ -6220,6 +6776,114 @@ public sealed class Ltx2BaseVideoGenerateResult
 
     /// <summary>The request as run, with defaults and the seed filled in.</summary>
     public Ltx2BaseVideoGenerate Request { get; }
+}
+
+/// <summary>A request of <c>meanvc2/audio.revoice</c>.</summary>
+public sealed class Meanvc2AudioRevoice : GGenRequest<Meanvc2AudioRevoiceResult>
+{
+    public Meanvc2AudioRevoiceInputs Inputs { get; set; } = new();
+
+    public GGenAudioFormats Formats { get; set; } = new();
+
+    public Meanvc2AudioRevoiceComponents Components { get; set; } = new();
+
+    internal override void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        w.WriteString("kind", "meanvc2/audio.revoice");
+        w.WritePropertyName("inputs");
+        Inputs.Write(w);
+        if (!Formats.IsDefault)
+        {
+            w.WritePropertyName("formats");
+            Formats.Write(w);
+        }
+        if (!Components.IsDefault)
+        {
+            w.WritePropertyName("components");
+            Components.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Meanvc2AudioRevoice Read(JsonElement e) => new()
+    {
+        Inputs = Meanvc2AudioRevoiceInputs.Read(Json.Get(e, "inputs")),
+        Formats = GGenAudioFormats.Read(Json.Get(e, "formats")),
+        Components = Meanvc2AudioRevoiceComponents.Read(Json.Get(e, "components")),
+    };
+
+    internal override Meanvc2AudioRevoiceResult Decode(GGenRawResult result) => new(
+        result.Take<GGenAudio>("audio"),
+        Read(result.RequestElement));
+}
+
+/// <summary>The inputs of <c>meanvc2/audio.revoice</c>; <c>null</c> takes the default.</summary>
+public sealed class Meanvc2AudioRevoiceInputs
+{
+    public List<GGenMedia> Audios { get; set; } = [];
+
+    public List<GGenVoiceReference> References { get; set; } = [];
+
+    public long? Seed { get; set; }
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        Json.List(w, "audios", Audios, (w, x) => x.Write(w));
+        Json.List(w, "references", References, (w, x) => x.Write(w));
+        if (Seed != null)
+        {
+            w.WriteNumber("seed", Seed.Value);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Meanvc2AudioRevoiceInputs Read(JsonElement e) => new()
+    {
+        Audios = Json.List(e, "audios", GGenMedia.Read),
+        References = Json.List(e, "references", GGenVoiceReference.Read),
+        Seed = Json.OptLong(e, "seed"),
+    };
+}
+
+/// <summary>The components of <c>meanvc2/audio.revoice</c>; <c>null</c> takes the default.</summary>
+public sealed class Meanvc2AudioRevoiceComponents
+{
+    public GGenComponent? Model { get; set; }
+
+    internal bool IsDefault => Model == null;
+
+    internal void Write(Utf8JsonWriter w)
+    {
+        w.WriteStartObject();
+        if (Model != null)
+        {
+            w.WritePropertyName("model");
+            Model.Write(w);
+        }
+        w.WriteEndObject();
+    }
+
+    internal static Meanvc2AudioRevoiceComponents Read(JsonElement e) => new()
+    {
+        Model = Json.Object(e, "model", GGenComponent.Read),
+    };
+}
+
+/// <summary>The result of <c>meanvc2/audio.revoice</c>.</summary>
+public sealed class Meanvc2AudioRevoiceResult
+{
+    internal Meanvc2AudioRevoiceResult(GGenAudio audio, Meanvc2AudioRevoice request)
+    {
+        Audio = audio;
+        Request = request;
+    }
+
+    public GGenAudio Audio { get; }
+
+    /// <summary>The request as run, with defaults and the seed filled in.</summary>
+    public Meanvc2AudioRevoice Request { get; }
 }
 
 /// <summary>A request of <c>minimax_h3/video.generate</c>.</summary>

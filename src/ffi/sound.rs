@@ -23,6 +23,8 @@ static ZONOS3_TEXTNORM: LazyLock<Normalizer> = LazyLock::new(|| {
 /// The families that audio.cpp runs, with the model spec of each.
 const MODEL_SPECS: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/model_specs.rs"));
 
+const REVOICE: &str = "audio.revoice";
+
 const QWEN3_ASR_LANGUAGES: [(&str, &str); 30] = [
     ("ar", "Arabic"),
     ("cs", "Czech"),
@@ -241,6 +243,7 @@ impl Drop for Output {
 impl AudioSession {
     pub fn from_components(
         family: &str,
+        operation: &str,
         paths: &std::collections::HashMap<String, std::path::PathBuf>,
         layout: &std::collections::BTreeMap<String, Component>,
         backend: &str,
@@ -252,7 +255,14 @@ impl AudioSession {
         let mut options =
             small_gpu_options(main.small_gpu.as_ref(), backend, memory_total(backend));
         if family == "fish_drama3" {
-            return Self::open(family, &paths["model"], package, backend, &options);
+            return Self::open(
+                family,
+                operation,
+                &paths["model"],
+                package,
+                backend,
+                &options,
+            );
         }
         for (key, definition) in layout {
             let Some(file) = &definition.package_file else {
@@ -284,11 +294,19 @@ impl AudioSession {
                 .ok_or_else(|| Error::internal("invalid option path"))?;
             options.push(("qwen3_asr.forced_aligner_path", aligner.to_owned()));
         }
-        Self::open(family, path.as_path(), package, backend, &options)
+        Self::open(
+            family,
+            operation,
+            path.as_path(),
+            package,
+            backend,
+            &options,
+        )
     }
 
     fn open(
         family: &str,
+        operation: &str,
         path: &Path,
         package: crate::temp::Dir,
         backend: &str,
@@ -310,7 +328,8 @@ impl AudioSession {
                 .ok_or_else(|| Error::internal("invalid package path"))?,
         )?;
         let task = match family {
-            "zonos2" => c"clon",
+            _ if operation == REVOICE => c"vc",
+            "zonos2" | "chatterbox" | "cosyvoice3" => c"clon",
             "fish_drama3" | "qwen3_tts" | "zonos3" | "voxcpm2" | "irodori_tts" => c"tts",
             "qwen3_asr" | "cohere_asr2" | "moss_transcribe_diarize" => c"asr",
             "bs_roformer" | "htdemucs" => c"sep",
@@ -361,6 +380,25 @@ impl AudioSession {
     ) -> Result<Vec<Artifact>, Error> {
         let audio = Audio::read(body["inputs"].first("audios")?)?;
         let req = Request::with_audio(&audio)?;
+        if !notify("sample", 0, 1) {
+            return Err(Error::cancelled());
+        }
+        let result = self.run(&req)?;
+        let (channels, rate, samples) = result.audio()?;
+        let mut out = OutputWriter::new()?;
+        Ok(vec![pcm_wav(&mut out, "audio", channels, rate, samples)?])
+    }
+
+    fn revoice(
+        &mut self,
+        body: &Value,
+        notify: &mut dyn FnMut(&str, i64, i64) -> bool,
+    ) -> Result<Vec<Artifact>, Error> {
+        let family = body.text("family")?;
+        let inputs = &body["inputs"];
+        let req = Request::with_audio(&Audio::read(inputs.first("audios")?)?)?;
+        req.generation_options(family, REVOICE, inputs)?;
+        req.conditioning(family, inputs, &mut Conditioning::default())?;
         if !notify("sample", 0, 1) {
             return Err(Error::cancelled());
         }
@@ -553,7 +591,14 @@ pub fn transcribe(
     active: &mut dyn FnMut() -> bool,
 ) -> Result<Vec<String>, Error> {
     let package = crate::temp::Dir::new()?;
-    let mut asr = AudioSession::open("qwen3_asr", model, package, backend, &[])?;
+    let mut asr = AudioSession::open(
+        "qwen3_asr",
+        "audio.transcribe",
+        model,
+        package,
+        backend,
+        &[],
+    )?;
     let mut transcripts = Vec::with_capacity(files.len());
     for file in files {
         let req = Request::with_audio(&Audio::read(file)?)?;
@@ -612,8 +657,14 @@ impl Request {
         let family = body.text("family")?;
         let inputs = &body["inputs"];
         let text = generated_text(family, inputs)?;
-        check(unsafe { audiocpp_request_set_text(req.0, text.as_ptr(), ptr::null()) })?;
-        req.generation_options(family, inputs)?;
+        // Chatterbox reads the language of the text, not the option.
+        let language = match family {
+            "chatterbox" => Some(string(inputs.text("language")?)?),
+            _ => None,
+        };
+        let language = language.as_ref().map_or(ptr::null(), |code| code.as_ptr());
+        check(unsafe { audiocpp_request_set_text(req.0, text.as_ptr(), language) })?;
+        req.generation_options(family, body.text("operation")?, inputs)?;
         req.conditioning(family, inputs, conditioning)?;
         if let Some(frames) = inputs["maxFrames"].as_u64() {
             let cap = if frames == 0 {
@@ -626,12 +677,27 @@ impl Request {
         Ok(req)
     }
 
-    fn generation_options(&self, family: &str, inputs: &Value) -> Result<(), Error> {
+    fn generation_options(
+        &self,
+        family: &str,
+        operation: &str,
+        inputs: &Value,
+    ) -> Result<(), Error> {
         let (steps, shift) = if family == "moss_soundeffect" {
             ("num_steps", "sigma_shift")
         } else {
             ("num_inference_steps", "shift")
         };
+        if (family, operation) == ("cosyvoice3", "audio.speech") {
+            let template = if inputs["instruct"].is_string() {
+                "instruct"
+            } else if inputs["references"][0]["text"].is_string() {
+                "zero_shot"
+            } else {
+                "cross_lingual"
+            };
+            self.option("template_name", template)?;
+        }
         if family == "zonos3" {
             self.option("text_normalization", "false")?;
         }
@@ -646,6 +712,9 @@ impl Request {
             ("duration_sec", &inputs["maxDuration"]),
             (steps, &inputs["steps"]),
             ("guidance_scale", &inputs["cfgScale"]),
+            ("flow_guidance_scale", &inputs["flowCfgScale"]),
+            ("exaggeration", &inputs["exaggeration"]),
+            ("speed", &inputs["speed"]),
             ("seed", &inputs["seed"]),
             ("lyrics", &inputs["lyrics"]),
             ("language", &inputs["language"]),
@@ -892,6 +961,7 @@ impl Session for AudioSession {
             Some("audio.transcribe") => self.transcribe(body, notify),
             Some("audio.separate") => self.separate(body, notify),
             Some("audio.enhance") => self.enhance(body, notify),
+            Some(REVOICE) => self.revoice(body, notify),
             Some("audio.beats") => self.beats(body, notify),
             _ => self.generate(body, notify),
         }

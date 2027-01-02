@@ -87,7 +87,11 @@ pub(crate) fn load(
     }
     if let Some(layout) = crate::operations::package_files(request) {
         return Ok(Box::new(sound::AudioSession::from_components(
-            family, paths, layout, backend,
+            family,
+            request.text("operation")?,
+            paths,
+            layout,
+            backend,
         )?));
     }
     if family == "seedvr2" {

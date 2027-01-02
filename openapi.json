@@ -1238,6 +1238,285 @@
         ],
         "type": "object"
       },
+      "ChatterboxAudioRevoiceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Chatterbox-GGUF/chatterbox-q8_0.gguf",
+                  "sha256": "45d71d8d248ba831014813bbbbba74c7d786dd9447c02090fe05c44344f69453",
+                  "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Chatterbox-GGUF/chatterbox-q8_0.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "audio": {
+                "default": "wav",
+                "enum": [
+                  "wav",
+                  "ogg"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "audios": {
+                "description": "The speech to revoice, at most 60 seconds.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              },
+              "flowCfgScale": {
+                "default": 0.7,
+                "maximum": 10,
+                "minimum": 0,
+                "type": "number"
+              },
+              "references": {
+                "description": "The voice to speak in, without `text`.",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceReference"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "not": {
+                  "contains": {
+                    "required": [
+                      "text"
+                    ]
+                  }
+                },
+                "type": "array"
+              },
+              "seed": {
+                "format": "int64",
+                "maximum": 4294967295,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "steps": {
+                "default": 10,
+                "maximum": 1000,
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "audios",
+              "references"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "chatterbox/audio.revoice"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "audios",
+          "references"
+        ],
+        "x-outputs": {
+          "audio": {
+            "required": true,
+            "type": "audio"
+          }
+        }
+      },
+      "ChatterboxAudioSpeechRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/audio-cpp/audio.cpp-gguf/Chatterbox-GGUF/chatterbox-q8_0.gguf",
+                  "sha256": "45d71d8d248ba831014813bbbbba74c7d786dd9447c02090fe05c44344f69453",
+                  "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/Chatterbox-GGUF/chatterbox-q8_0.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "audio": {
+                "default": "wav",
+                "enum": [
+                  "wav",
+                  "ogg"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "cfgScale": {
+                "default": 0.5,
+                "minimum": 0,
+                "type": "number"
+              },
+              "exaggeration": {
+                "default": 0.5,
+                "description": "How expressive the delivery is, with at most 3 decimals.",
+                "maximum": 2,
+                "minimum": 0,
+                "type": "number"
+              },
+              "flowCfgScale": {
+                "default": 0.7,
+                "description": "Guidance of the stage that turns the speech tokens into sound.",
+                "maximum": 10,
+                "minimum": 0,
+                "type": "number"
+              },
+              "language": {
+                "default": "en",
+                "enum": [
+                  "ar",
+                  "da",
+                  "de",
+                  "el",
+                  "en",
+                  "es",
+                  "fi",
+                  "fr",
+                  "hi",
+                  "it",
+                  "ja",
+                  "ko",
+                  "ms",
+                  "nl",
+                  "no",
+                  "pl",
+                  "pt",
+                  "sv",
+                  "sw",
+                  "tr",
+                  "zh"
+                ],
+                "type": "string"
+              },
+              "maxTokens": {
+                "default": 384,
+                "description": "Maximum speech tokens per text chunk, 25 a second.",
+                "maximum": 4096,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "minP": {
+                "default": 0.05,
+                "description": "Drops candidates less likely than this fraction of the most likely one.",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "prompt": {
+                "description": "With `language` `ja`, in kana without kanji.",
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "references": {
+                "description": "The voice, without `text`.",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceReference"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "not": {
+                  "contains": {
+                    "required": [
+                      "text"
+                    ]
+                  }
+                },
+                "type": "array"
+              },
+              "repetitionPenalty": {
+                "default": 1.2,
+                "maximum": 100,
+                "minimum": 1,
+                "type": "number"
+              },
+              "seed": {
+                "format": "int64",
+                "maximum": 4294967295,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "temperature": {
+                "default": 0.8,
+                "maximum": 100,
+                "minimum": 0.01,
+                "type": "number"
+              },
+              "topP": {
+                "default": 1,
+                "maximum": 1,
+                "minimum": 0.01,
+                "type": "number"
+              }
+            },
+            "required": [
+              "prompt",
+              "references"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "chatterbox/audio.speech"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "references"
+        ],
+        "x-outputs": {
+          "audio": {
+            "required": true,
+            "type": "audio"
+          }
+        }
+      },
       "ClassScore": {
         "description": "How likely a class is.",
         "properties": {
@@ -1493,6 +1772,224 @@
           }
         },
         "type": "object"
+      },
+      "Cosyvoice3AudioRevoiceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/audio-cpp/audio.cpp-gguf/CosyVoice3-GGUF/cosyvoice3-q8_0.gguf",
+                  "sha256": "d13bd731ead92d6d514d5749d9b59ea1b3ae735569fa46978250caaf5c983133",
+                  "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/CosyVoice3-GGUF/cosyvoice3-q8_0.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "audio": {
+                "default": "wav",
+                "enum": [
+                  "wav",
+                  "ogg"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "audios": {
+                "description": "The speech to revoice.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              },
+              "references": {
+                "description": "The voice to speak in, without `text`.",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceReference"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "not": {
+                  "contains": {
+                    "required": [
+                      "text"
+                    ]
+                  }
+                },
+                "type": "array"
+              },
+              "seed": {
+                "format": "int64",
+                "maximum": 4294967295,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "speed": {
+                "default": 1,
+                "description": "How fast the speech is; 2 is twice as fast.",
+                "maximum": 2,
+                "minimum": 0.5,
+                "type": "number"
+              },
+              "steps": {
+                "default": 10,
+                "maximum": 1000,
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "audios",
+              "references"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "cosyvoice3/audio.revoice"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "audios",
+          "references"
+        ],
+        "x-outputs": {
+          "audio": {
+            "required": true,
+            "type": "audio"
+          }
+        }
+      },
+      "Cosyvoice3AudioSpeechRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/audio-cpp/audio.cpp-gguf/CosyVoice3-GGUF/cosyvoice3-q8_0.gguf",
+                  "sha256": "d13bd731ead92d6d514d5749d9b59ea1b3ae735569fa46978250caaf5c983133",
+                  "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/CosyVoice3-GGUF/cosyvoice3-q8_0.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "audio": {
+                "default": "wav",
+                "enum": [
+                  "wav",
+                  "ogg"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "instruct": {
+                "description": "How to speak, in natural language; the `text` of the reference is then unused. Omitted, the delivery follows the reference.",
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "prompt": {
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "references": {
+                "description": "The voice. With `text`, the speech continues the recording.",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceReference"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              },
+              "seed": {
+                "format": "int64",
+                "maximum": 4294967295,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "speed": {
+                "default": 1,
+                "description": "How fast the speech is; 2 is twice as fast.",
+                "maximum": 2,
+                "minimum": 0.5,
+                "type": "number"
+              },
+              "steps": {
+                "default": 10,
+                "maximum": 1000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "topK": {
+                "default": 25,
+                "maximum": 6561,
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "prompt",
+              "references"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "cosyvoice3/audio.speech"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "references"
+        ],
+        "x-outputs": {
+          "audio": {
+            "required": true,
+            "type": "audio"
+          }
+        }
       },
       "Cotracker3VideoTrackRequest": {
         "additionalProperties": false,
@@ -3527,6 +4024,96 @@
               "kind": {
                 "enum": [
                   "irodori_tts/audio.speech"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/ChatterboxAudioSpeechRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "chatterbox/audio.speech"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Cosyvoice3AudioSpeechRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "cosyvoice3/audio.speech"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/ChatterboxAudioRevoiceRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "chatterbox/audio.revoice"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Cosyvoice3AudioRevoiceRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "cosyvoice3/audio.revoice"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "components": {
+                "$ref": "#/components/schemas/Meanvc2AudioRevoiceRequest/properties/components"
+              },
+              "kind": {
+                "enum": [
+                  "meanvc2/audio.revoice"
                 ],
                 "type": "string"
               }
@@ -5936,7 +6523,11 @@
             "birefnet/image.matte": "#/components/schemas/BirefnetImageMatteRequest",
             "birefnet:matting/image.matte": "#/components/schemas/BirefnetMattingImageMatteRequest",
             "bs_roformer/audio.separate": "#/components/schemas/BsRoformerAudioSeparateRequest",
+            "chatterbox/audio.revoice": "#/components/schemas/ChatterboxAudioRevoiceRequest",
+            "chatterbox/audio.speech": "#/components/schemas/ChatterboxAudioSpeechRequest",
             "cohere_asr2/audio.transcribe": "#/components/schemas/CohereAsr2AudioTranscribeRequest",
+            "cosyvoice3/audio.revoice": "#/components/schemas/Cosyvoice3AudioRevoiceRequest",
+            "cosyvoice3/audio.speech": "#/components/schemas/Cosyvoice3AudioSpeechRequest",
             "cotracker3/video.track": "#/components/schemas/Cotracker3VideoTrackRequest",
             "ddcolor/image.colorize": "#/components/schemas/DdcolorImageColorizeRequest",
             "depth_anything3/image.geometry": "#/components/schemas/DepthAnything3ImageGeometryRequest",
@@ -5960,6 +6551,7 @@
             "lama/image.inpaint": "#/components/schemas/LamaImageInpaintRequest",
             "ltx2/video.generate": "#/components/schemas/Ltx2VideoGenerateRequest",
             "ltx2:base/video.generate": "#/components/schemas/Ltx2BaseVideoGenerateRequest",
+            "meanvc2/audio.revoice": "#/components/schemas/Meanvc2AudioRevoiceRequest",
             "minimax_h3/video.generate": "#/components/schemas/MinimaxH3VideoGenerateRequest",
             "minimax_h3:base/video.generate": "#/components/schemas/MinimaxH3BaseVideoGenerateRequest",
             "minimax_h3:ref2va/video.generate": "#/components/schemas/MinimaxH3Ref2vaVideoGenerateRequest",
@@ -6224,6 +6816,21 @@
           },
           {
             "$ref": "#/components/schemas/IrodoriTtsAudioSpeechRequest"
+          },
+          {
+            "$ref": "#/components/schemas/ChatterboxAudioSpeechRequest"
+          },
+          {
+            "$ref": "#/components/schemas/Cosyvoice3AudioSpeechRequest"
+          },
+          {
+            "$ref": "#/components/schemas/ChatterboxAudioRevoiceRequest"
+          },
+          {
+            "$ref": "#/components/schemas/Cosyvoice3AudioRevoiceRequest"
+          },
+          {
+            "$ref": "#/components/schemas/Meanvc2AudioRevoiceRequest"
           },
           {
             "$ref": "#/components/schemas/AceStepAudioGenerateRequest"
@@ -7408,6 +8015,103 @@
           "video": {
             "required": true,
             "type": "video"
+          }
+        }
+      },
+      "Meanvc2AudioRevoiceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "additionalProperties": false,
+            "properties": {
+              "model": {
+                "$ref": "#/components/schemas/Component",
+                "default": {
+                  "file": "huggingface.co/audio-cpp/audio.cpp-gguf/MeanVC2-GGUF/meanvc2-120ms-40ms-fp32.gguf",
+                  "sha256": "340d5dd63cdd9d44045cdc4b394cccf677ae870a9ce4ed18f0007c8788e65245",
+                  "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/MeanVC2-GGUF/meanvc2-120ms-40ms-fp32.gguf"
+                }
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "formats": {
+            "additionalProperties": false,
+            "description": "Output formats.",
+            "properties": {
+              "audio": {
+                "default": "wav",
+                "enum": [
+                  "wav",
+                  "ogg"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "audios": {
+                "description": "The speech to revoice.",
+                "items": {
+                  "$ref": "#/components/schemas/MediaRef"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              },
+              "references": {
+                "description": "The voice to speak in, without `text`.",
+                "items": {
+                  "$ref": "#/components/schemas/VoiceReference"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "not": {
+                  "contains": {
+                    "required": [
+                      "text"
+                    ]
+                  }
+                },
+                "type": "array"
+              },
+              "seed": {
+                "format": "int64",
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "audios",
+              "references"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "meanvc2/audio.revoice"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "inputs"
+        ],
+        "type": "object",
+        "x-media-inputs": [
+          "audios",
+          "references"
+        ],
+        "x-outputs": {
+          "audio": {
+            "required": true,
+            "type": "audio"
           }
         }
       },

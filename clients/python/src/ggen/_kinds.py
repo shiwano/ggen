@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 ErrorCode = Literal["INPUT_INVALID", "UNSUPPORTED", "MODEL_UNAVAILABLE", "NOT_FOUND", "JOB_CONFLICT", "UNAUTHORIZED", "PAYLOAD_TOO_LARGE", "REQUEST_TIMEOUT", "OUT_OF_MEMORY", "CANCELLED", "VERSION_MISMATCH", "PROVIDER_FAILED", "SERVER_STOPPING", "INTERNAL"]
 """The server's error codes."""
 
-Kind = Literal["ace_step/audio.generate", "anima/image.generate", "anyline/image.lineart", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "cohere_asr2/audio.transcribe", "cotracker3/video.track", "ddcolor/image.colorize", "depth_anything3/image.geometry", "depth_anything3:video/video.geometry", "dinov2/image.embed", "dwpose/image.pose", "fgt/video.inpaint", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "git/image.caption", "git:vatex/video.caption", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "ltx2:base/video.generate", "minimax_h3/video.generate", "minimax_h3:base/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3:ref2va_base/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "nafnet/image.enhance", "nafnet:deblur/image.enhance", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "rf_detr/image.detect", "rf_detr/video.track", "rife/video.interpolate", "rtmw/image.pose", "sam/image.segment", "sam2_1/image.segment", "sam2_1/video.segment", "sam3/image.segment", "sam3_1/image.segment", "sam3_1/video.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "transnet2/video.shots", "video_depth_anything/video.geometry", "video_depth_anything:metric/video.geometry", "videomae/video.classify", "videoprism/text.embed", "videoprism/video.embed", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "yunet/image.detect", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
+Kind = Literal["ace_step/audio.generate", "anima/image.generate", "anyline/image.lineart", "beat_this/audio.beats", "ben2/image.matte", "birefnet/image.matte", "birefnet:matting/image.matte", "bs_roformer/audio.separate", "chatterbox/audio.revoice", "chatterbox/audio.speech", "cohere_asr2/audio.transcribe", "cosyvoice3/audio.revoice", "cosyvoice3/audio.speech", "cotracker3/video.track", "ddcolor/image.colorize", "depth_anything3/image.geometry", "depth_anything3:video/video.geometry", "dinov2/image.embed", "dwpose/image.pose", "fgt/video.inpaint", "fibo2/image.edit", "fibo2/image.generate", "fish_drama3/audio.speech", "flux3/image.edit", "flux3/image.generate", "git/image.caption", "git:vatex/video.caption", "htdemucs/audio.separate", "ideogram4/image.generate", "irodori_tts/audio.speech", "kandinsky_imagesr/image.upscale", "krea2/image.generate", "lama/image.inpaint", "ltx2/video.generate", "ltx2:base/video.generate", "meanvc2/audio.revoice", "minimax_h3/video.generate", "minimax_h3:base/video.generate", "minimax_h3:ref2va/video.generate", "minimax_h3:ref2va_base/video.generate", "minimax_h3_image/image.edit", "minimax_music3/audio.generate", "moge2/image.geometry", "moge3/image.geometry", "moss_image/image.generate", "moss_soundeffect/audio.generate", "moss_transcribe_diarize/audio.transcribe", "nafnet/image.enhance", "nafnet:deblur/image.enhance", "qwen3_asr/audio.transcribe", "qwen3_tts/audio.speech", "qwen3_tts:voicedesign/audio.speech", "qwen_image2_1/image.edit", "qwen_image2_1/image.generate", "real_cugan/image.upscale", "realesrgan/image.upscale", "realesrgan:animevideov3/image.upscale", "relay_vsr/video.upscale", "rf_detr/image.detect", "rf_detr/video.track", "rife/video.interpolate", "rtmw/image.pose", "sam/image.segment", "sam2_1/image.segment", "sam2_1/video.segment", "sam3/image.segment", "sam3_1/image.segment", "sam3_1/video.segment", "seedvr2/video.upscale", "sidon/audio.enhance", "siglip2/image.embed", "siglip2/text.embed", "stable_audio/audio.generate", "transnet2/video.shots", "video_depth_anything/video.geometry", "video_depth_anything:metric/video.geometry", "videomae/video.classify", "videoprism/text.embed", "videoprism/video.embed", "vitmatte/image.matte", "voice_isolator/audio.enhance", "voxcpm2/audio.speech", "yue2/audio.generate", "yunet/image.detect", "z_image/image.generate", "zonos2/audio.speech", "zonos3/audio.speech"]
 
 class PathRef(TypedDict):
     path: str
@@ -564,7 +564,11 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "birefnet/image.matte": ("images",),
     "birefnet:matting/image.matte": ("images",),
     "bs_roformer/audio.separate": ("audios",),
+    "chatterbox/audio.revoice": ("audios", "references",),
+    "chatterbox/audio.speech": ("references",),
     "cohere_asr2/audio.transcribe": ("audios",),
+    "cosyvoice3/audio.revoice": ("audios", "references",),
+    "cosyvoice3/audio.speech": ("references",),
     "cotracker3/video.track": ("videos",),
     "ddcolor/image.colorize": ("images",),
     "depth_anything3/image.geometry": ("images",),
@@ -587,6 +591,7 @@ MEDIA_INPUTS: dict[str, tuple[str, ...]] = {
     "lama/image.inpaint": ("images", "masks",),
     "ltx2/video.generate": ("images",),
     "ltx2:base/video.generate": ("images",),
+    "meanvc2/audio.revoice": ("audios", "references",),
     "minimax_h3/video.generate": ("images",),
     "minimax_h3:base/video.generate": ("images",),
     "minimax_h3:ref2va/video.generate": ("audios", "guideAudios", "guideImages", "images", "videos",),
@@ -912,6 +917,75 @@ class BsRoformerAudioSeparateResult(Result):
         return cast(Audio, self["vocals"])
 
 
+class ChatterboxAudioRevoiceInputs(TypedDict):
+    """The inputs of "chatterbox/audio.revoice"; an absent key takes the default."""
+
+    audios: list[Media]
+    flowCfgScale: NotRequired[float]
+    references: list[VoiceReference]
+    seed: NotRequired[int]
+    steps: NotRequired[int]
+
+
+class ChatterboxAudioRevoiceComponents(TypedDict, total=False):
+    """The components of "chatterbox/audio.revoice"; an absent key takes the default."""
+
+    model: Component
+
+
+class ChatterboxAudioRevoiceModel(TypedDict):
+    """The kind "chatterbox/audio.revoice", with the components that replace its defaults."""
+
+    kind: Literal["chatterbox/audio.revoice"]
+    components: NotRequired[ChatterboxAudioRevoiceComponents]
+
+
+class ChatterboxAudioRevoiceResult(Result):
+    """The result of "chatterbox/audio.revoice"."""
+
+    @property
+    def audio(self) -> Audio:
+        return cast(Audio, self["audio"])
+
+
+class ChatterboxAudioSpeechInputs(TypedDict):
+    """The inputs of "chatterbox/audio.speech"; an absent key takes the default."""
+
+    cfgScale: NotRequired[float]
+    exaggeration: NotRequired[float]
+    flowCfgScale: NotRequired[float]
+    language: NotRequired[Literal["ar", "da", "de", "el", "en", "es", "fi", "fr", "hi", "it", "ja", "ko", "ms", "nl", "no", "pl", "pt", "sv", "sw", "tr", "zh"]]
+    maxTokens: NotRequired[int]
+    minP: NotRequired[float]
+    prompt: str
+    references: list[VoiceReference]
+    repetitionPenalty: NotRequired[float]
+    seed: NotRequired[int]
+    temperature: NotRequired[float]
+    topP: NotRequired[float]
+
+
+class ChatterboxAudioSpeechComponents(TypedDict, total=False):
+    """The components of "chatterbox/audio.speech"; an absent key takes the default."""
+
+    model: Component
+
+
+class ChatterboxAudioSpeechModel(TypedDict):
+    """The kind "chatterbox/audio.speech", with the components that replace its defaults."""
+
+    kind: Literal["chatterbox/audio.speech"]
+    components: NotRequired[ChatterboxAudioSpeechComponents]
+
+
+class ChatterboxAudioSpeechResult(Result):
+    """The result of "chatterbox/audio.speech"."""
+
+    @property
+    def audio(self) -> Audio:
+        return cast(Audio, self["audio"])
+
+
 class CohereAsr2AudioTranscribeInputs(TypedDict):
     """The inputs of "cohere_asr2/audio.transcribe"; an absent key takes the default."""
 
@@ -942,6 +1016,70 @@ class CohereAsr2AudioTranscribeResult(Result):
     @property
     def transcript(self) -> Transcript:
         return cast(Transcript, self["transcript"])
+
+
+class Cosyvoice3AudioRevoiceInputs(TypedDict):
+    """The inputs of "cosyvoice3/audio.revoice"; an absent key takes the default."""
+
+    audios: list[Media]
+    references: list[VoiceReference]
+    seed: NotRequired[int]
+    speed: NotRequired[float]
+    steps: NotRequired[int]
+
+
+class Cosyvoice3AudioRevoiceComponents(TypedDict, total=False):
+    """The components of "cosyvoice3/audio.revoice"; an absent key takes the default."""
+
+    model: Component
+
+
+class Cosyvoice3AudioRevoiceModel(TypedDict):
+    """The kind "cosyvoice3/audio.revoice", with the components that replace its defaults."""
+
+    kind: Literal["cosyvoice3/audio.revoice"]
+    components: NotRequired[Cosyvoice3AudioRevoiceComponents]
+
+
+class Cosyvoice3AudioRevoiceResult(Result):
+    """The result of "cosyvoice3/audio.revoice"."""
+
+    @property
+    def audio(self) -> Audio:
+        return cast(Audio, self["audio"])
+
+
+class Cosyvoice3AudioSpeechInputs(TypedDict):
+    """The inputs of "cosyvoice3/audio.speech"; an absent key takes the default."""
+
+    instruct: NotRequired[str]
+    prompt: str
+    references: list[VoiceReference]
+    seed: NotRequired[int]
+    speed: NotRequired[float]
+    steps: NotRequired[int]
+    topK: NotRequired[int]
+
+
+class Cosyvoice3AudioSpeechComponents(TypedDict, total=False):
+    """The components of "cosyvoice3/audio.speech"; an absent key takes the default."""
+
+    model: Component
+
+
+class Cosyvoice3AudioSpeechModel(TypedDict):
+    """The kind "cosyvoice3/audio.speech", with the components that replace its defaults."""
+
+    kind: Literal["cosyvoice3/audio.speech"]
+    components: NotRequired[Cosyvoice3AudioSpeechComponents]
+
+
+class Cosyvoice3AudioSpeechResult(Result):
+    """The result of "cosyvoice3/audio.speech"."""
+
+    @property
+    def audio(self) -> Audio:
+        return cast(Audio, self["audio"])
 
 
 class Cotracker3VideoTrackInputs(TypedDict):
@@ -1812,6 +1950,35 @@ class Ltx2BaseVideoGenerateFrameResult(Result):
 
 class Ltx2BaseVideoGenerateAudioResult(Result):
     """The result of "ltx2:base/video.generate", with `formats.audio`."""
+
+    @property
+    def audio(self) -> Audio:
+        return cast(Audio, self["audio"])
+
+
+class Meanvc2AudioRevoiceInputs(TypedDict):
+    """The inputs of "meanvc2/audio.revoice"; an absent key takes the default."""
+
+    audios: list[Media]
+    references: list[VoiceReference]
+    seed: NotRequired[int]
+
+
+class Meanvc2AudioRevoiceComponents(TypedDict, total=False):
+    """The components of "meanvc2/audio.revoice"; an absent key takes the default."""
+
+    model: Component
+
+
+class Meanvc2AudioRevoiceModel(TypedDict):
+    """The kind "meanvc2/audio.revoice", with the components that replace its defaults."""
+
+    kind: Literal["meanvc2/audio.revoice"]
+    components: NotRequired[Meanvc2AudioRevoiceComponents]
+
+
+class Meanvc2AudioRevoiceResult(Result):
+    """The result of "meanvc2/audio.revoice"."""
 
     @property
     def audio(self) -> Audio:
@@ -3887,7 +4054,7 @@ class Zonos3AudioSpeechResult(Result):
         return cast(Audio, self["audio"])
 
 
-Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | AnylineImageLineartModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | CohereAsr2AudioTranscribeModel | Cotracker3VideoTrackModel | DdcolorImageColorizeModel | DepthAnything3ImageGeometryModel | DepthAnything3VideoVideoGeometryModel | Dinov2ImageEmbedModel | DwposeImagePoseModel | FgtVideoInpaintModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | GitImageCaptionModel | GitVatexVideoCaptionModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | Ltx2BaseVideoGenerateModel | MinimaxH3VideoGenerateModel | MinimaxH3BaseVideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3Ref2vaBaseVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | NafnetImageEnhanceModel | NafnetDeblurImageEnhanceModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | RfDetrImageDetectModel | RfDetrVideoTrackModel | RifeVideoInterpolateModel | RtmwImagePoseModel | SamImageSegmentModel | Sam21ImageSegmentModel | Sam21VideoSegmentModel | Sam3ImageSegmentModel | Sam31ImageSegmentModel | Sam31VideoSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | Transnet2VideoShotsModel | VideoDepthAnythingVideoGeometryModel | VideoDepthAnythingMetricVideoGeometryModel | VideomaeVideoClassifyModel | VideoprismTextEmbedModel | VideoprismVideoEmbedModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | YunetImageDetectModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
+Model = AceStepAudioGenerateModel | AnimaImageGenerateModel | AnylineImageLineartModel | BeatThisAudioBeatsModel | Ben2ImageMatteModel | BirefnetImageMatteModel | BirefnetMattingImageMatteModel | BsRoformerAudioSeparateModel | ChatterboxAudioRevoiceModel | ChatterboxAudioSpeechModel | CohereAsr2AudioTranscribeModel | Cosyvoice3AudioRevoiceModel | Cosyvoice3AudioSpeechModel | Cotracker3VideoTrackModel | DdcolorImageColorizeModel | DepthAnything3ImageGeometryModel | DepthAnything3VideoVideoGeometryModel | Dinov2ImageEmbedModel | DwposeImagePoseModel | FgtVideoInpaintModel | Fibo2ImageEditModel | Fibo2ImageGenerateModel | FishDrama3AudioSpeechModel | Flux3ImageEditModel | Flux3ImageGenerateModel | GitImageCaptionModel | GitVatexVideoCaptionModel | HtdemucsAudioSeparateModel | Ideogram4ImageGenerateModel | IrodoriTtsAudioSpeechModel | KandinskyImagesrImageUpscaleModel | Krea2ImageGenerateModel | LamaImageInpaintModel | Ltx2VideoGenerateModel | Ltx2BaseVideoGenerateModel | Meanvc2AudioRevoiceModel | MinimaxH3VideoGenerateModel | MinimaxH3BaseVideoGenerateModel | MinimaxH3Ref2vaVideoGenerateModel | MinimaxH3Ref2vaBaseVideoGenerateModel | MinimaxH3ImageImageEditModel | MinimaxMusic3AudioGenerateModel | Moge2ImageGeometryModel | Moge3ImageGeometryModel | MossImageImageGenerateModel | MossSoundeffectAudioGenerateModel | MossTranscribeDiarizeAudioTranscribeModel | NafnetImageEnhanceModel | NafnetDeblurImageEnhanceModel | Qwen3AsrAudioTranscribeModel | Qwen3TtsAudioSpeechModel | Qwen3TtsVoicedesignAudioSpeechModel | QwenImage21ImageEditModel | QwenImage21ImageGenerateModel | RealCuganImageUpscaleModel | RealesrganImageUpscaleModel | RealesrganAnimevideov3ImageUpscaleModel | RelayVsrVideoUpscaleModel | RfDetrImageDetectModel | RfDetrVideoTrackModel | RifeVideoInterpolateModel | RtmwImagePoseModel | SamImageSegmentModel | Sam21ImageSegmentModel | Sam21VideoSegmentModel | Sam3ImageSegmentModel | Sam31ImageSegmentModel | Sam31VideoSegmentModel | Seedvr2VideoUpscaleModel | SidonAudioEnhanceModel | Siglip2ImageEmbedModel | Siglip2TextEmbedModel | StableAudioAudioGenerateModel | Transnet2VideoShotsModel | VideoDepthAnythingVideoGeometryModel | VideoDepthAnythingMetricVideoGeometryModel | VideomaeVideoClassifyModel | VideoprismTextEmbedModel | VideoprismVideoEmbedModel | VitmatteImageMatteModel | VoiceIsolatorAudioEnhanceModel | Voxcpm2AudioSpeechModel | Yue2AudioGenerateModel | YunetImageDetectModel | ZImageImageGenerateModel | Zonos2AudioSpeechModel | Zonos3AudioSpeechModel
 """A kind, with the components that replace its defaults."""
 
 RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = {
@@ -3899,7 +4066,11 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "birefnet/image.matte": (BirefnetImageMatteResult, ()),
     "birefnet:matting/image.matte": (BirefnetMattingImageMatteResult, ()),
     "bs_roformer/audio.separate": (BsRoformerAudioSeparateResult, ()),
+    "chatterbox/audio.revoice": (ChatterboxAudioRevoiceResult, ()),
+    "chatterbox/audio.speech": (ChatterboxAudioSpeechResult, ()),
     "cohere_asr2/audio.transcribe": (CohereAsr2AudioTranscribeResult, ()),
+    "cosyvoice3/audio.revoice": (Cosyvoice3AudioRevoiceResult, ()),
+    "cosyvoice3/audio.speech": (Cosyvoice3AudioSpeechResult, ()),
     "cotracker3/video.track": (Cotracker3VideoTrackResult, ()),
     "ddcolor/image.colorize": (DdcolorImageColorizeResult, ()),
     "depth_anything3/image.geometry": (DepthAnything3ImageGeometryResult, ()),
@@ -3922,6 +4093,7 @@ RESULTS: dict[str, tuple[type[Result], tuple[tuple[str, type[Result]], ...]]] = 
     "lama/image.inpaint": (LamaImageInpaintResult, ()),
     "ltx2/video.generate": (Ltx2VideoGenerateResult, (("frames", Ltx2VideoGenerateVideoFramesResult), ("images", Ltx2VideoGenerateFramesResult), ("image", Ltx2VideoGenerateFrameResult), ("audio", Ltx2VideoGenerateAudioResult),)),
     "ltx2:base/video.generate": (Ltx2BaseVideoGenerateResult, (("frames", Ltx2BaseVideoGenerateVideoFramesResult), ("images", Ltx2BaseVideoGenerateFramesResult), ("image", Ltx2BaseVideoGenerateFrameResult), ("audio", Ltx2BaseVideoGenerateAudioResult),)),
+    "meanvc2/audio.revoice": (Meanvc2AudioRevoiceResult, ()),
     "minimax_h3/video.generate": (MinimaxH3VideoGenerateResult, (("frames", MinimaxH3VideoGenerateVideoFramesResult), ("images", MinimaxH3VideoGenerateFramesResult), ("image", MinimaxH3VideoGenerateFrameResult), ("audio", MinimaxH3VideoGenerateAudioResult),)),
     "minimax_h3:base/video.generate": (MinimaxH3BaseVideoGenerateResult, (("frames", MinimaxH3BaseVideoGenerateVideoFramesResult), ("images", MinimaxH3BaseVideoGenerateFramesResult), ("image", MinimaxH3BaseVideoGenerateFrameResult), ("audio", MinimaxH3BaseVideoGenerateAudioResult),)),
     "minimax_h3:ref2va/video.generate": (MinimaxH3Ref2vaVideoGenerateResult, (("frames", MinimaxH3Ref2vaVideoGenerateVideoFramesResult), ("images", MinimaxH3Ref2vaVideoGenerateFramesResult), ("image", MinimaxH3Ref2vaVideoGenerateFrameResult), ("audio", MinimaxH3Ref2vaVideoGenerateAudioResult),)),
@@ -4003,7 +4175,19 @@ class SyncKinds:
     def run(self, kind: Literal["bs_roformer/audio.separate"], *, inputs: BsRoformerAudioSeparateInputs, formats: AudioFormats | None = None, components: BsRoformerAudioSeparateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> BsRoformerAudioSeparateResult: ...
 
     @overload
+    def run(self, kind: Literal["chatterbox/audio.revoice"], *, inputs: ChatterboxAudioRevoiceInputs, formats: AudioFormats | None = None, components: ChatterboxAudioRevoiceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> ChatterboxAudioRevoiceResult: ...
+
+    @overload
+    def run(self, kind: Literal["chatterbox/audio.speech"], *, inputs: ChatterboxAudioSpeechInputs, formats: AudioFormats | None = None, components: ChatterboxAudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> ChatterboxAudioSpeechResult: ...
+
+    @overload
     def run(self, kind: Literal["cohere_asr2/audio.transcribe"], *, inputs: CohereAsr2AudioTranscribeInputs, formats: TranscriptFormats | None = None, components: CohereAsr2AudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> CohereAsr2AudioTranscribeResult: ...
+
+    @overload
+    def run(self, kind: Literal["cosyvoice3/audio.revoice"], *, inputs: Cosyvoice3AudioRevoiceInputs, formats: AudioFormats | None = None, components: Cosyvoice3AudioRevoiceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Cosyvoice3AudioRevoiceResult: ...
+
+    @overload
+    def run(self, kind: Literal["cosyvoice3/audio.speech"], *, inputs: Cosyvoice3AudioSpeechInputs, formats: AudioFormats | None = None, components: Cosyvoice3AudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Cosyvoice3AudioSpeechResult: ...
 
     @overload
     def run(self, kind: Literal["cotracker3/video.track"], *, inputs: Cotracker3VideoTrackInputs, formats: TrajectoriesFormats | None = None, components: Cotracker3VideoTrackComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Cotracker3VideoTrackResult: ...
@@ -4115,6 +4299,9 @@ class SyncKinds:
 
     @overload
     def run(self, kind: Literal["ltx2:base/video.generate"], *, inputs: Ltx2BaseVideoGenerateInputs, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Ltx2BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2BaseVideoGenerateResult | Ltx2BaseVideoGenerateVideoFramesResult | Ltx2BaseVideoGenerateFramesResult | Ltx2BaseVideoGenerateFrameResult | Ltx2BaseVideoGenerateAudioResult: ...
+
+    @overload
+    def run(self, kind: Literal["meanvc2/audio.revoice"], *, inputs: Meanvc2AudioRevoiceInputs, formats: AudioFormats | None = None, components: Meanvc2AudioRevoiceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Meanvc2AudioRevoiceResult: ...
 
     @overload
     def run(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, formats: VideoAndFramesFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3VideoGenerateVideoFramesResult: ...
@@ -4460,7 +4647,19 @@ class SyncKinds:
     def submit(self, kind: Literal["bs_roformer/audio.separate"], *, inputs: BsRoformerAudioSeparateInputs, formats: AudioFormats | None = None, components: BsRoformerAudioSeparateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[BsRoformerAudioSeparateResult]: ...
 
     @overload
+    def submit(self, kind: Literal["chatterbox/audio.revoice"], *, inputs: ChatterboxAudioRevoiceInputs, formats: AudioFormats | None = None, components: ChatterboxAudioRevoiceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[ChatterboxAudioRevoiceResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["chatterbox/audio.speech"], *, inputs: ChatterboxAudioSpeechInputs, formats: AudioFormats | None = None, components: ChatterboxAudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[ChatterboxAudioSpeechResult]: ...
+
+    @overload
     def submit(self, kind: Literal["cohere_asr2/audio.transcribe"], *, inputs: CohereAsr2AudioTranscribeInputs, formats: TranscriptFormats | None = None, components: CohereAsr2AudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[CohereAsr2AudioTranscribeResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["cosyvoice3/audio.revoice"], *, inputs: Cosyvoice3AudioRevoiceInputs, formats: AudioFormats | None = None, components: Cosyvoice3AudioRevoiceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Cosyvoice3AudioRevoiceResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["cosyvoice3/audio.speech"], *, inputs: Cosyvoice3AudioSpeechInputs, formats: AudioFormats | None = None, components: Cosyvoice3AudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Cosyvoice3AudioSpeechResult]: ...
 
     @overload
     def submit(self, kind: Literal["cotracker3/video.track"], *, inputs: Cotracker3VideoTrackInputs, formats: TrajectoriesFormats | None = None, components: Cotracker3VideoTrackComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Cotracker3VideoTrackResult]: ...
@@ -4572,6 +4771,9 @@ class SyncKinds:
 
     @overload
     def submit(self, kind: Literal["ltx2:base/video.generate"], *, inputs: Ltx2BaseVideoGenerateInputs, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Ltx2BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Ltx2BaseVideoGenerateResult | Ltx2BaseVideoGenerateVideoFramesResult | Ltx2BaseVideoGenerateFramesResult | Ltx2BaseVideoGenerateFrameResult | Ltx2BaseVideoGenerateAudioResult]: ...
+
+    @overload
+    def submit(self, kind: Literal["meanvc2/audio.revoice"], *, inputs: Meanvc2AudioRevoiceInputs, formats: AudioFormats | None = None, components: Meanvc2AudioRevoiceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[Meanvc2AudioRevoiceResult]: ...
 
     @overload
     def submit(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, formats: VideoAndFramesFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[MinimaxH3VideoGenerateVideoFramesResult]: ...
@@ -4914,7 +5116,19 @@ class SyncKinds:
     def fetch(self, kind: Literal["bs_roformer/audio.separate"], *, components: BsRoformerAudioSeparateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
+    def fetch(self, kind: Literal["chatterbox/audio.revoice"], *, components: ChatterboxAudioRevoiceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["chatterbox/audio.speech"], *, components: ChatterboxAudioSpeechComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
     def fetch(self, kind: Literal["cohere_asr2/audio.transcribe"], *, components: CohereAsr2AudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["cosyvoice3/audio.revoice"], *, components: Cosyvoice3AudioRevoiceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["cosyvoice3/audio.speech"], *, components: Cosyvoice3AudioSpeechComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     def fetch(self, kind: Literal["cotracker3/video.track"], *, components: Cotracker3VideoTrackComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -4981,6 +5195,9 @@ class SyncKinds:
 
     @overload
     def fetch(self, kind: Literal["ltx2:base/video.generate"], *, components: Ltx2BaseVideoGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    def fetch(self, kind: Literal["meanvc2/audio.revoice"], *, components: Meanvc2AudioRevoiceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     def fetch(self, kind: Literal["minimax_h3/video.generate"], *, components: MinimaxH3VideoGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -5166,7 +5383,19 @@ class SyncKinds:
     def submit_fetch(self, kind: Literal["bs_roformer/audio.separate"], *, components: BsRoformerAudioSeparateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
+    def submit_fetch(self, kind: Literal["chatterbox/audio.revoice"], *, components: ChatterboxAudioRevoiceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["chatterbox/audio.speech"], *, components: ChatterboxAudioSpeechComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
     def submit_fetch(self, kind: Literal["cohere_asr2/audio.transcribe"], *, components: CohereAsr2AudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["cosyvoice3/audio.revoice"], *, components: Cosyvoice3AudioRevoiceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["cosyvoice3/audio.speech"], *, components: Cosyvoice3AudioSpeechComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["cotracker3/video.track"], *, components: Cotracker3VideoTrackComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -5233,6 +5462,9 @@ class SyncKinds:
 
     @overload
     def submit_fetch(self, kind: Literal["ltx2:base/video.generate"], *, components: Ltx2BaseVideoGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
+
+    @overload
+    def submit_fetch(self, kind: Literal["meanvc2/audio.revoice"], *, components: Meanvc2AudioRevoiceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
 
     @overload
     def submit_fetch(self, kind: Literal["minimax_h3/video.generate"], *, components: MinimaxH3VideoGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Job[None]: ...
@@ -5449,6 +5681,14 @@ __all__ = [
     "Caption",
     "CaptionContent",
     "CaptionFormats",
+    "ChatterboxAudioRevoiceComponents",
+    "ChatterboxAudioRevoiceInputs",
+    "ChatterboxAudioRevoiceModel",
+    "ChatterboxAudioRevoiceResult",
+    "ChatterboxAudioSpeechComponents",
+    "ChatterboxAudioSpeechInputs",
+    "ChatterboxAudioSpeechModel",
+    "ChatterboxAudioSpeechResult",
     "ClassScore",
     "Classes",
     "ClassesContent",
@@ -5459,6 +5699,14 @@ __all__ = [
     "CohereAsr2AudioTranscribeResult",
     "Component",
     "ComponentWithLoras",
+    "Cosyvoice3AudioRevoiceComponents",
+    "Cosyvoice3AudioRevoiceInputs",
+    "Cosyvoice3AudioRevoiceModel",
+    "Cosyvoice3AudioRevoiceResult",
+    "Cosyvoice3AudioSpeechComponents",
+    "Cosyvoice3AudioSpeechInputs",
+    "Cosyvoice3AudioSpeechModel",
+    "Cosyvoice3AudioSpeechResult",
     "Cotracker3VideoTrackComponents",
     "Cotracker3VideoTrackInputs",
     "Cotracker3VideoTrackModel",
@@ -5580,6 +5828,10 @@ __all__ = [
     "Ltx2VideoGenerateModel",
     "Ltx2VideoGenerateResult",
     "Ltx2VideoGenerateVideoFramesResult",
+    "Meanvc2AudioRevoiceComponents",
+    "Meanvc2AudioRevoiceInputs",
+    "Meanvc2AudioRevoiceModel",
+    "Meanvc2AudioRevoiceResult",
     "Media",
     "MinimaxH3BaseVideoGenerateAudioResult",
     "MinimaxH3BaseVideoGenerateComponents",
@@ -5896,7 +6148,19 @@ class AsyncKinds:
     async def run(self, kind: Literal["bs_roformer/audio.separate"], *, inputs: BsRoformerAudioSeparateInputs, formats: AudioFormats | None = None, components: BsRoformerAudioSeparateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> BsRoformerAudioSeparateResult: ...
 
     @overload
+    async def run(self, kind: Literal["chatterbox/audio.revoice"], *, inputs: ChatterboxAudioRevoiceInputs, formats: AudioFormats | None = None, components: ChatterboxAudioRevoiceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> ChatterboxAudioRevoiceResult: ...
+
+    @overload
+    async def run(self, kind: Literal["chatterbox/audio.speech"], *, inputs: ChatterboxAudioSpeechInputs, formats: AudioFormats | None = None, components: ChatterboxAudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> ChatterboxAudioSpeechResult: ...
+
+    @overload
     async def run(self, kind: Literal["cohere_asr2/audio.transcribe"], *, inputs: CohereAsr2AudioTranscribeInputs, formats: TranscriptFormats | None = None, components: CohereAsr2AudioTranscribeComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> CohereAsr2AudioTranscribeResult: ...
+
+    @overload
+    async def run(self, kind: Literal["cosyvoice3/audio.revoice"], *, inputs: Cosyvoice3AudioRevoiceInputs, formats: AudioFormats | None = None, components: Cosyvoice3AudioRevoiceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Cosyvoice3AudioRevoiceResult: ...
+
+    @overload
+    async def run(self, kind: Literal["cosyvoice3/audio.speech"], *, inputs: Cosyvoice3AudioSpeechInputs, formats: AudioFormats | None = None, components: Cosyvoice3AudioSpeechComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Cosyvoice3AudioSpeechResult: ...
 
     @overload
     async def run(self, kind: Literal["cotracker3/video.track"], *, inputs: Cotracker3VideoTrackInputs, formats: TrajectoriesFormats | None = None, components: Cotracker3VideoTrackComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Cotracker3VideoTrackResult: ...
@@ -6008,6 +6272,9 @@ class AsyncKinds:
 
     @overload
     async def run(self, kind: Literal["ltx2:base/video.generate"], *, inputs: Ltx2BaseVideoGenerateInputs, formats: VideoFormats | VideoAndFramesFormats | VideoFramesFormats | VideoFrameFormats | VideoAudioFormats, components: Ltx2BaseVideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Ltx2BaseVideoGenerateResult | Ltx2BaseVideoGenerateVideoFramesResult | Ltx2BaseVideoGenerateFramesResult | Ltx2BaseVideoGenerateFrameResult | Ltx2BaseVideoGenerateAudioResult: ...
+
+    @overload
+    async def run(self, kind: Literal["meanvc2/audio.revoice"], *, inputs: Meanvc2AudioRevoiceInputs, formats: AudioFormats | None = None, components: Meanvc2AudioRevoiceComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> Meanvc2AudioRevoiceResult: ...
 
     @overload
     async def run(self, kind: Literal["minimax_h3/video.generate"], *, inputs: MinimaxH3VideoGenerateInputs, formats: VideoAndFramesFormats, components: MinimaxH3VideoGenerateComponents | None = None, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> MinimaxH3VideoGenerateVideoFramesResult: ...
@@ -6351,7 +6618,19 @@ class AsyncKinds:
     async def fetch(self, kind: Literal["bs_roformer/audio.separate"], *, components: BsRoformerAudioSeparateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
+    async def fetch(self, kind: Literal["chatterbox/audio.revoice"], *, components: ChatterboxAudioRevoiceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["chatterbox/audio.speech"], *, components: ChatterboxAudioSpeechComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
     async def fetch(self, kind: Literal["cohere_asr2/audio.transcribe"], *, components: CohereAsr2AudioTranscribeComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["cosyvoice3/audio.revoice"], *, components: Cosyvoice3AudioRevoiceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["cosyvoice3/audio.speech"], *, components: Cosyvoice3AudioSpeechComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["cotracker3/video.track"], *, components: Cotracker3VideoTrackComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
@@ -6418,6 +6697,9 @@ class AsyncKinds:
 
     @overload
     async def fetch(self, kind: Literal["ltx2:base/video.generate"], *, components: Ltx2BaseVideoGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
+
+    @overload
+    async def fetch(self, kind: Literal["meanvc2/audio.revoice"], *, components: Meanvc2AudioRevoiceComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...
 
     @overload
     async def fetch(self, kind: Literal["minimax_h3/video.generate"], *, components: MinimaxH3VideoGenerateComponents | None = None, verify: bool = False, id: str | None = None, on_progress: ProgressCallback | None = None, on_log: LogCallback | None = None) -> None: ...

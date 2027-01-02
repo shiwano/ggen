@@ -1,0 +1,14 @@
+{
+  "kind": "chatterbox/audio.speech",
+  "inputs": {
+    "prompt": "Welcome back. The last train leaves in ten minutes, so take your time, but not too much of it.",
+    "references": [
+      {
+        "audio": {
+          "upload": "sha256:50ddd3435d6d9dd7a38aafe92aa30e696816684f1adc88cd8303cd3d72e9dadb"
+        }
+      }
+    ],
+    "seed": 7
+  }
+}

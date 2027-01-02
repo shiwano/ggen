@@ -315,9 +315,21 @@ class GGen
     type bs_roformer_audio_separate_inputs = { audios: Array[media] }
     type bs_roformer_audio_separate_formats = { ?audio: "wav" | "ogg" }
     type bs_roformer_audio_separate_components = { ?model: component }
+    type chatterbox_audio_revoice_inputs = { audios: Array[media], ?flowCfgScale: (Integer | Float), references: Array[voice_reference], ?seed: Integer, ?steps: Integer }
+    type chatterbox_audio_revoice_formats = { ?audio: "wav" | "ogg" }
+    type chatterbox_audio_revoice_components = { ?model: component }
+    type chatterbox_audio_speech_inputs = { ?cfgScale: (Integer | Float), ?exaggeration: (Integer | Float), ?flowCfgScale: (Integer | Float), ?language: "ar" | "da" | "de" | "el" | "en" | "es" | "fi" | "fr" | "hi" | "it" | "ja" | "ko" | "ms" | "nl" | "no" | "pl" | "pt" | "sv" | "sw" | "tr" | "zh", ?maxTokens: Integer, ?minP: (Integer | Float), prompt: String, references: Array[voice_reference], ?repetitionPenalty: (Integer | Float), ?seed: Integer, ?temperature: (Integer | Float), ?topP: (Integer | Float) }
+    type chatterbox_audio_speech_formats = { ?audio: "wav" | "ogg" }
+    type chatterbox_audio_speech_components = { ?model: component }
     type cohere_asr2_audio_transcribe_inputs = { audios: Array[media], ?language: "ar" | "de" | "el" | "en" | "es" | "fr" | "it" | "ja" | "ko" | "nl" | "pl" | "pt" | "vi" | "zh", ?maxTokens: Integer, ?numBeams: Integer, ?timestamps: bool, ?transcriptMode: "verbatim" | "clean" }
     type cohere_asr2_audio_transcribe_formats = { ?transcript: "json" }
     type cohere_asr2_audio_transcribe_components = { ?model: component }
+    type cosyvoice3_audio_revoice_inputs = { audios: Array[media], references: Array[voice_reference], ?seed: Integer, ?speed: (Integer | Float), ?steps: Integer }
+    type cosyvoice3_audio_revoice_formats = { ?audio: "wav" | "ogg" }
+    type cosyvoice3_audio_revoice_components = { ?model: component }
+    type cosyvoice3_audio_speech_inputs = { ?instruct: String, prompt: String, references: Array[voice_reference], ?seed: Integer, ?speed: (Integer | Float), ?steps: Integer, ?topK: Integer }
+    type cosyvoice3_audio_speech_formats = { ?audio: "wav" | "ogg" }
+    type cosyvoice3_audio_speech_components = { ?model: component }
     type cotracker3_video_track_inputs = { points: Array[point], videos: Array[video_input] }
     type cotracker3_video_track_formats = { ?trajectories: "json" }
     type cotracker3_video_track_components = { ?model: component }
@@ -384,6 +396,9 @@ class GGen
     type ltx2_base_video_generate_inputs = { ?cfgScale: (Integer | Float), ?duration: (Integer | Float), ?eta: (Integer | Float), ?fps: Integer, height: Integer, ?imageStrength: (Integer | Float), ?images: Array[media], ?length: Integer, ?negativePrompt: String, prompt: String, ?sampler: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms", ?scheduler: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image", ?seed: Integer, ?shift: (Integer | Float), ?steps: Integer, width: Integer }
     type ltx2_base_video_generate_formats = { ?frames: Array[Integer], ?video: "webm" } | { images: "png" } | { frame: Integer, image: "png" } | { audio: "wav" | "ogg" }
     type ltx2_base_video_generate_components = { ?audioVae: component, ?diffusionModel: component_with_loras, ?embeddingsConnectors: component, ?llm: component, ?vae: component }
+    type meanvc2_audio_revoice_inputs = { audios: Array[media], references: Array[voice_reference], ?seed: Integer }
+    type meanvc2_audio_revoice_formats = { ?audio: "wav" | "ogg" }
+    type meanvc2_audio_revoice_components = { ?model: component }
     type minimax_h3_video_generate_inputs = { ?cfgScale: (Integer | Float), ?duration: (Integer | Float), ?eta: (Integer | Float), ?fps: Integer, height: Integer, ?images: Array[media], ?length: Integer, prompt: String, ?sampler: "euler" | "euler_a" | "heun" | "dpm2" | "dpm++2s_a" | "dpm++2m" | "dpm++2mv2" | "ipndm" | "ipndm_v" | "lcm" | "ddim_trailing" | "tcd" | "res_multistep" | "res_2s" | "er_sde" | "euler_cfg_pp" | "euler_ge" | "lms", ?scheduler: "discrete" | "karras" | "exponential" | "sgm_uniform" | "simple" | "smoothstep" | "kl_optimal" | "lcm" | "bong_tangent" | "ltx2" | "logit_normal" | "flux2" | "flux" | "beta" | "llada_image", ?seed: Integer, ?shift: (Integer | Float), ?steps: Integer, width: Integer }
     type minimax_h3_video_generate_formats = { ?frames: Array[Integer], ?video: "webm" } | { images: "png" } | { frame: Integer, image: "png" } | { audio: "wav" | "ogg" }
     type minimax_h3_video_generate_components = { ?audioVae: component, ?diffusionModel: component_with_loras, ?llm: component_with_loras, ?vae: component }
@@ -546,7 +561,11 @@ class GGen
               | "birefnet/image.matte" | :"birefnet/image.matte"
               | "birefnet:matting/image.matte" | :"birefnet:matting/image.matte"
               | "bs_roformer/audio.separate" | :"bs_roformer/audio.separate"
+              | "chatterbox/audio.revoice" | :"chatterbox/audio.revoice"
+              | "chatterbox/audio.speech" | :"chatterbox/audio.speech"
               | "cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe"
+              | "cosyvoice3/audio.revoice" | :"cosyvoice3/audio.revoice"
+              | "cosyvoice3/audio.speech" | :"cosyvoice3/audio.speech"
               | "cotracker3/video.track" | :"cotracker3/video.track"
               | "ddcolor/image.colorize" | :"ddcolor/image.colorize"
               | "depth_anything3/image.geometry" | :"depth_anything3/image.geometry"
@@ -569,6 +588,7 @@ class GGen
               | "lama/image.inpaint" | :"lama/image.inpaint"
               | "ltx2/video.generate" | :"ltx2/video.generate"
               | "ltx2:base/video.generate" | :"ltx2:base/video.generate"
+              | "meanvc2/audio.revoice" | :"meanvc2/audio.revoice"
               | "minimax_h3/video.generate" | :"minimax_h3/video.generate"
               | "minimax_h3:base/video.generate" | :"minimax_h3:base/video.generate"
               | "minimax_h3:ref2va/video.generate" | :"minimax_h3:ref2va/video.generate"
@@ -677,10 +697,34 @@ class GGen
       def deconstruct_keys: (Array[Symbol]? keys) -> { instrumental: Audio, vocals: Audio }
     end
 
+    class ChatterboxAudioRevoice < Result
+      def []: (:audio | "audio") -> Audio
+      def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
+    end
+
+    class ChatterboxAudioSpeech < Result
+      def []: (:audio | "audio") -> Audio
+      def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
+    end
+
     class CohereAsr2AudioTranscribe < Result
       def []: (:transcript | "transcript") -> Transcript
       def fetch: (:transcript | "transcript") -> Transcript
       def deconstruct_keys: (Array[Symbol]? keys) -> { transcript: Transcript }
+    end
+
+    class Cosyvoice3AudioRevoice < Result
+      def []: (:audio | "audio") -> Audio
+      def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
+    end
+
+    class Cosyvoice3AudioSpeech < Result
+      def []: (:audio | "audio") -> Audio
+      def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
     end
 
     class Cotracker3VideoTrack < Result
@@ -906,6 +950,12 @@ class GGen
     end
 
     class Ltx2BaseVideoGenerateAudio < Result
+      def []: (:audio | "audio") -> Audio
+      def fetch: (:audio | "audio") -> Audio
+      def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
+    end
+
+    class Meanvc2AudioRevoice < Result
       def []: (:audio | "audio") -> Audio
       def fetch: (:audio | "audio") -> Audio
       def deconstruct_keys: (Array[Symbol]? keys) -> { audio: Audio }
@@ -1534,7 +1584,11 @@ class GGen
         | ("birefnet/image.matte" | :"birefnet/image.matte" kind, inputs: (Kinds::birefnet_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::birefnet_image_matte_formats | Hash[String, json])?, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::BirefnetImageMatte
         | ("birefnet:matting/image.matte" | :"birefnet:matting/image.matte" kind, inputs: (Kinds::birefnet_matting_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::birefnet_matting_image_matte_formats | Hash[String, json])?, ?components: (Kinds::birefnet_matting_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::BirefnetMattingImageMatte
         | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, inputs: (Kinds::bs_roformer_audio_separate_inputs | Hash[String, json]), ?formats: (Kinds::bs_roformer_audio_separate_formats | Hash[String, json])?, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::BsRoformerAudioSeparate
+        | ("chatterbox/audio.revoice" | :"chatterbox/audio.revoice" kind, inputs: (Kinds::chatterbox_audio_revoice_inputs | Hash[String, json]), ?formats: (Kinds::chatterbox_audio_revoice_formats | Hash[String, json])?, ?components: (Kinds::chatterbox_audio_revoice_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::ChatterboxAudioRevoice
+        | ("chatterbox/audio.speech" | :"chatterbox/audio.speech" kind, inputs: (Kinds::chatterbox_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::chatterbox_audio_speech_formats | Hash[String, json])?, ?components: (Kinds::chatterbox_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::ChatterboxAudioSpeech
         | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, inputs: (Kinds::cohere_asr2_audio_transcribe_inputs | Hash[String, json]), ?formats: (Kinds::cohere_asr2_audio_transcribe_formats | Hash[String, json])?, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::CohereAsr2AudioTranscribe
+        | ("cosyvoice3/audio.revoice" | :"cosyvoice3/audio.revoice" kind, inputs: (Kinds::cosyvoice3_audio_revoice_inputs | Hash[String, json]), ?formats: (Kinds::cosyvoice3_audio_revoice_formats | Hash[String, json])?, ?components: (Kinds::cosyvoice3_audio_revoice_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Cosyvoice3AudioRevoice
+        | ("cosyvoice3/audio.speech" | :"cosyvoice3/audio.speech" kind, inputs: (Kinds::cosyvoice3_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::cosyvoice3_audio_speech_formats | Hash[String, json])?, ?components: (Kinds::cosyvoice3_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Cosyvoice3AudioSpeech
         | ("cotracker3/video.track" | :"cotracker3/video.track" kind, inputs: (Kinds::cotracker3_video_track_inputs | Hash[String, json]), ?formats: (Kinds::cotracker3_video_track_formats | Hash[String, json])?, ?components: (Kinds::cotracker3_video_track_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Cotracker3VideoTrack
         | ("ddcolor/image.colorize" | :"ddcolor/image.colorize" kind, inputs: (Kinds::ddcolor_image_colorize_inputs | Hash[String, json]), ?formats: (Kinds::ddcolor_image_colorize_formats | Hash[String, json])?, ?components: (Kinds::ddcolor_image_colorize_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::DdcolorImageColorize
         | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, inputs: (Kinds::depth_anything3_image_geometry_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything3_image_geometry_formats | Hash[String, json])?, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::DepthAnything3ImageGeometry
@@ -1572,6 +1626,7 @@ class GGen
         | ("ltx2:base/video.generate" | :"ltx2:base/video.generate" kind, inputs: (Kinds::ltx2_base_video_generate_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?components: (Kinds::ltx2_base_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Ltx2BaseVideoGenerateFrame
         | ("ltx2:base/video.generate" | :"ltx2:base/video.generate" kind, inputs: (Kinds::ltx2_base_video_generate_inputs | Hash[String, json]), formats: { audio: "wav" | "ogg" }, ?components: (Kinds::ltx2_base_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Ltx2BaseVideoGenerateAudio
         | ("ltx2:base/video.generate" | :"ltx2:base/video.generate" kind, inputs: (Kinds::ltx2_base_video_generate_inputs | Hash[String, json]), ?formats: (Kinds::ltx2_base_video_generate_formats | Hash[String, json])?, ?components: (Kinds::ltx2_base_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> (Kinds::Ltx2BaseVideoGenerate | Kinds::Ltx2BaseVideoGenerateVideoFrames | Kinds::Ltx2BaseVideoGenerateFrames | Kinds::Ltx2BaseVideoGenerateFrame | Kinds::Ltx2BaseVideoGenerateAudio)
+        | ("meanvc2/audio.revoice" | :"meanvc2/audio.revoice" kind, inputs: (Kinds::meanvc2_audio_revoice_inputs | Hash[String, json]), ?formats: (Kinds::meanvc2_audio_revoice_formats | Hash[String, json])?, ?components: (Kinds::meanvc2_audio_revoice_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::Meanvc2AudioRevoice
         | ("minimax_h3/video.generate" | :"minimax_h3/video.generate" kind, inputs: (Kinds::minimax_h3_video_generate_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?components: (Kinds::minimax_h3_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3VideoGenerate
         | ("minimax_h3/video.generate" | :"minimax_h3/video.generate" kind, inputs: (Kinds::minimax_h3_video_generate_inputs | Hash[String, json]), formats: { frames: Array[Integer], ?video: "webm" }, ?components: (Kinds::minimax_h3_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3VideoGenerateVideoFrames
         | ("minimax_h3/video.generate" | :"minimax_h3/video.generate" kind, inputs: (Kinds::minimax_h3_video_generate_inputs | Hash[String, json]), formats: { images: "png" }, ?components: (Kinds::minimax_h3_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Kinds::MinimaxH3VideoGenerateFrames
@@ -1685,7 +1740,11 @@ class GGen
            | ("birefnet/image.matte" | :"birefnet/image.matte" kind, inputs: (Kinds::birefnet_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::birefnet_image_matte_formats | Hash[String, json])?, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::BirefnetImageMatte]
            | ("birefnet:matting/image.matte" | :"birefnet:matting/image.matte" kind, inputs: (Kinds::birefnet_matting_image_matte_inputs | Hash[String, json]), ?formats: (Kinds::birefnet_matting_image_matte_formats | Hash[String, json])?, ?components: (Kinds::birefnet_matting_image_matte_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::BirefnetMattingImageMatte]
            | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, inputs: (Kinds::bs_roformer_audio_separate_inputs | Hash[String, json]), ?formats: (Kinds::bs_roformer_audio_separate_formats | Hash[String, json])?, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::BsRoformerAudioSeparate]
+           | ("chatterbox/audio.revoice" | :"chatterbox/audio.revoice" kind, inputs: (Kinds::chatterbox_audio_revoice_inputs | Hash[String, json]), ?formats: (Kinds::chatterbox_audio_revoice_formats | Hash[String, json])?, ?components: (Kinds::chatterbox_audio_revoice_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::ChatterboxAudioRevoice]
+           | ("chatterbox/audio.speech" | :"chatterbox/audio.speech" kind, inputs: (Kinds::chatterbox_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::chatterbox_audio_speech_formats | Hash[String, json])?, ?components: (Kinds::chatterbox_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::ChatterboxAudioSpeech]
            | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, inputs: (Kinds::cohere_asr2_audio_transcribe_inputs | Hash[String, json]), ?formats: (Kinds::cohere_asr2_audio_transcribe_formats | Hash[String, json])?, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::CohereAsr2AudioTranscribe]
+           | ("cosyvoice3/audio.revoice" | :"cosyvoice3/audio.revoice" kind, inputs: (Kinds::cosyvoice3_audio_revoice_inputs | Hash[String, json]), ?formats: (Kinds::cosyvoice3_audio_revoice_formats | Hash[String, json])?, ?components: (Kinds::cosyvoice3_audio_revoice_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Cosyvoice3AudioRevoice]
+           | ("cosyvoice3/audio.speech" | :"cosyvoice3/audio.speech" kind, inputs: (Kinds::cosyvoice3_audio_speech_inputs | Hash[String, json]), ?formats: (Kinds::cosyvoice3_audio_speech_formats | Hash[String, json])?, ?components: (Kinds::cosyvoice3_audio_speech_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Cosyvoice3AudioSpeech]
            | ("cotracker3/video.track" | :"cotracker3/video.track" kind, inputs: (Kinds::cotracker3_video_track_inputs | Hash[String, json]), ?formats: (Kinds::cotracker3_video_track_formats | Hash[String, json])?, ?components: (Kinds::cotracker3_video_track_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Cotracker3VideoTrack]
            | ("ddcolor/image.colorize" | :"ddcolor/image.colorize" kind, inputs: (Kinds::ddcolor_image_colorize_inputs | Hash[String, json]), ?formats: (Kinds::ddcolor_image_colorize_formats | Hash[String, json])?, ?components: (Kinds::ddcolor_image_colorize_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::DdcolorImageColorize]
            | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, inputs: (Kinds::depth_anything3_image_geometry_inputs | Hash[String, json]), ?formats: (Kinds::depth_anything3_image_geometry_formats | Hash[String, json])?, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::DepthAnything3ImageGeometry]
@@ -1723,6 +1782,7 @@ class GGen
            | ("ltx2:base/video.generate" | :"ltx2:base/video.generate" kind, inputs: (Kinds::ltx2_base_video_generate_inputs | Hash[String, json]), formats: { frame: Integer, image: "png" }, ?components: (Kinds::ltx2_base_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Ltx2BaseVideoGenerateFrame]
            | ("ltx2:base/video.generate" | :"ltx2:base/video.generate" kind, inputs: (Kinds::ltx2_base_video_generate_inputs | Hash[String, json]), formats: { audio: "wav" | "ogg" }, ?components: (Kinds::ltx2_base_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Ltx2BaseVideoGenerateAudio]
            | ("ltx2:base/video.generate" | :"ltx2:base/video.generate" kind, inputs: (Kinds::ltx2_base_video_generate_inputs | Hash[String, json]), ?formats: (Kinds::ltx2_base_video_generate_formats | Hash[String, json])?, ?components: (Kinds::ltx2_base_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[(Kinds::Ltx2BaseVideoGenerate | Kinds::Ltx2BaseVideoGenerateVideoFrames | Kinds::Ltx2BaseVideoGenerateFrames | Kinds::Ltx2BaseVideoGenerateFrame | Kinds::Ltx2BaseVideoGenerateAudio)]
+           | ("meanvc2/audio.revoice" | :"meanvc2/audio.revoice" kind, inputs: (Kinds::meanvc2_audio_revoice_inputs | Hash[String, json]), ?formats: (Kinds::meanvc2_audio_revoice_formats | Hash[String, json])?, ?components: (Kinds::meanvc2_audio_revoice_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::Meanvc2AudioRevoice]
            | ("minimax_h3/video.generate" | :"minimax_h3/video.generate" kind, inputs: (Kinds::minimax_h3_video_generate_inputs | Hash[String, json]), ?formats: { ?video: "webm" }, ?components: (Kinds::minimax_h3_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3VideoGenerate]
            | ("minimax_h3/video.generate" | :"minimax_h3/video.generate" kind, inputs: (Kinds::minimax_h3_video_generate_inputs | Hash[String, json]), formats: { frames: Array[Integer], ?video: "webm" }, ?components: (Kinds::minimax_h3_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3VideoGenerateVideoFrames]
            | ("minimax_h3/video.generate" | :"minimax_h3/video.generate" kind, inputs: (Kinds::minimax_h3_video_generate_inputs | Hash[String, json]), formats: { images: "png" }, ?components: (Kinds::minimax_h3_video_generate_components | Hash[String, json])?, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[Kinds::MinimaxH3VideoGenerateFrames]
@@ -1836,7 +1896,11 @@ class GGen
           | ("birefnet/image.matte" | :"birefnet/image.matte" kind, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("birefnet:matting/image.matte" | :"birefnet:matting/image.matte" kind, ?components: (Kinds::birefnet_matting_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("chatterbox/audio.revoice" | :"chatterbox/audio.revoice" kind, ?components: (Kinds::chatterbox_audio_revoice_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("chatterbox/audio.speech" | :"chatterbox/audio.speech" kind, ?components: (Kinds::chatterbox_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("cosyvoice3/audio.revoice" | :"cosyvoice3/audio.revoice" kind, ?components: (Kinds::cosyvoice3_audio_revoice_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("cosyvoice3/audio.speech" | :"cosyvoice3/audio.speech" kind, ?components: (Kinds::cosyvoice3_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("cotracker3/video.track" | :"cotracker3/video.track" kind, ?components: (Kinds::cotracker3_video_track_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("ddcolor/image.colorize" | :"ddcolor/image.colorize" kind, ?components: (Kinds::ddcolor_image_colorize_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -1859,6 +1923,7 @@ class GGen
           | ("lama/image.inpaint" | :"lama/image.inpaint" kind, ?components: (Kinds::lama_image_inpaint_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("ltx2/video.generate" | :"ltx2/video.generate" kind, ?components: (Kinds::ltx2_video_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("ltx2:base/video.generate" | :"ltx2:base/video.generate" kind, ?components: (Kinds::ltx2_base_video_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
+          | ("meanvc2/audio.revoice" | :"meanvc2/audio.revoice" kind, ?components: (Kinds::meanvc2_audio_revoice_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("minimax_h3/video.generate" | :"minimax_h3/video.generate" kind, ?components: (Kinds::minimax_h3_video_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("minimax_h3:base/video.generate" | :"minimax_h3:base/video.generate" kind, ?components: (Kinds::minimax_h3_base_video_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
           | ("minimax_h3:ref2va/video.generate" | :"minimax_h3:ref2va/video.generate" kind, ?components: (Kinds::minimax_h3_ref2va_video_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> nil
@@ -1920,7 +1985,11 @@ class GGen
                  | ("birefnet/image.matte" | :"birefnet/image.matte" kind, ?components: (Kinds::birefnet_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("birefnet:matting/image.matte" | :"birefnet:matting/image.matte" kind, ?components: (Kinds::birefnet_matting_image_matte_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("bs_roformer/audio.separate" | :"bs_roformer/audio.separate" kind, ?components: (Kinds::bs_roformer_audio_separate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("chatterbox/audio.revoice" | :"chatterbox/audio.revoice" kind, ?components: (Kinds::chatterbox_audio_revoice_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("chatterbox/audio.speech" | :"chatterbox/audio.speech" kind, ?components: (Kinds::chatterbox_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("cohere_asr2/audio.transcribe" | :"cohere_asr2/audio.transcribe" kind, ?components: (Kinds::cohere_asr2_audio_transcribe_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("cosyvoice3/audio.revoice" | :"cosyvoice3/audio.revoice" kind, ?components: (Kinds::cosyvoice3_audio_revoice_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("cosyvoice3/audio.speech" | :"cosyvoice3/audio.speech" kind, ?components: (Kinds::cosyvoice3_audio_speech_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("cotracker3/video.track" | :"cotracker3/video.track" kind, ?components: (Kinds::cotracker3_video_track_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("ddcolor/image.colorize" | :"ddcolor/image.colorize" kind, ?components: (Kinds::ddcolor_image_colorize_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("depth_anything3/image.geometry" | :"depth_anything3/image.geometry" kind, ?components: (Kinds::depth_anything3_image_geometry_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
@@ -1943,6 +2012,7 @@ class GGen
                  | ("lama/image.inpaint" | :"lama/image.inpaint" kind, ?components: (Kinds::lama_image_inpaint_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("ltx2/video.generate" | :"ltx2/video.generate" kind, ?components: (Kinds::ltx2_video_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("ltx2:base/video.generate" | :"ltx2:base/video.generate" kind, ?components: (Kinds::ltx2_base_video_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
+                 | ("meanvc2/audio.revoice" | :"meanvc2/audio.revoice" kind, ?components: (Kinds::meanvc2_audio_revoice_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("minimax_h3/video.generate" | :"minimax_h3/video.generate" kind, ?components: (Kinds::minimax_h3_video_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("minimax_h3:base/video.generate" | :"minimax_h3:base/video.generate" kind, ?components: (Kinds::minimax_h3_base_video_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]
                  | ("minimax_h3:ref2va/video.generate" | :"minimax_h3:ref2va/video.generate" kind, ?components: (Kinds::minimax_h3_ref2va_video_generate_components | Hash[String, json])?, ?verify: bool, ?id: String?, ?on_log: log_block?) ?{ (Progress) -> void } -> Job[nil]

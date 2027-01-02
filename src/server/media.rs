@@ -206,12 +206,56 @@ pub(super) fn check_vorbis(request: &Value) -> Result<(), Error> {
     Ok(())
 }
 
+fn check_length<R: std::io::Read>(
+    reader: &hound::WavReader<R>,
+    min: Option<f64>,
+    max: Option<f64>,
+    field: &str,
+) -> Result<(), Error> {
+    let frames = f64::from(reader.duration());
+    let rate = f64::from(reader.spec().sample_rate);
+    if let Some(min) = min
+        && frames < min * rate
+    {
+        return Err(Error::invalid(format!("must be at least {} ms long", min * 1000.)).at(field));
+    }
+    if let Some(max) = max
+        && frames > max * rate
+    {
+        return Err(Error::invalid(format!("must be at most {max} seconds long")).at(field));
+    }
+    Ok(())
+}
+
+fn check_references(family: &str, references: &Value) -> Result<(), Error> {
+    let Some(min) = crate::operations::rules::min_reference_seconds(family) else {
+        return Ok(());
+    };
+    for (i, reference) in references.as_array().into_iter().flatten().enumerate() {
+        let Some(path) = reference["audio"].as_str() else {
+            continue;
+        };
+        let reader = hound::WavReader::open(path).map_err(|e| Error::internal(e.to_string()))?;
+        check_length(
+            &reader,
+            Some(min),
+            None,
+            &format!("inputs.references[{i}].audio"),
+        )?;
+    }
+    Ok(())
+}
+
 pub(super) fn check_audio(request: &Value) -> Result<(), Error> {
-    use crate::operations::rules::{max_audio_channels, min_audio_seconds, rejects_silent_audio};
+    use crate::operations::rules::{
+        max_audio_channels, max_audio_seconds, min_audio_seconds, rejects_silent_audio,
+    };
     let family = request["family"].as_str().unwrap_or("");
+    check_references(family, &request["inputs"]["references"])?;
     let (min, max) = (min_audio_seconds(family), max_audio_channels(family));
+    let longest = max_audio_seconds(family);
     let silent = rejects_silent_audio(family);
-    if min.is_none() && max.is_none() && !silent {
+    if min.is_none() && longest.is_none() && max.is_none() && !silent {
         return Ok(());
     }
     let Some(path) = request["inputs"]["audios"][0].as_str() else {
@@ -219,14 +263,7 @@ pub(super) fn check_audio(request: &Value) -> Result<(), Error> {
     };
     let reader = hound::WavReader::open(path).map_err(|e| Error::internal(e.to_string()))?;
     let spec = reader.spec();
-    if let Some(min) = min
-        && f64::from(reader.duration()) < min * f64::from(spec.sample_rate)
-    {
-        return Err(
-            Error::invalid(format!("must be at least {} ms long", min * 1000.))
-                .at("inputs.audios[0]"),
-        );
-    }
+    check_length(&reader, min, longest, "inputs.audios[0]")?;
     if let Some(max) = max
         && spec.channels > max
     {
@@ -317,4 +354,38 @@ pub(super) fn resolve(
         image_size,
         image_sizes,
     })
+}
+
+#[test]
+fn voices_and_sources_of_a_length_the_model_cannot_take_are_rejected() {
+    let dir = tempfile::tempdir().unwrap();
+    let wav = |ms: u32| {
+        let path = dir.path().join(format!("{ms}.wav"));
+        let spec = hound::WavSpec {
+            channels: 1,
+            sample_rate: 16_000,
+            bits_per_sample: 16,
+            sample_format: hound::SampleFormat::Int,
+        };
+        let mut writer = hound::WavWriter::create(&path, spec).unwrap();
+        for _ in 0..ms * 16 {
+            writer.write_sample(0i16).unwrap();
+        }
+        writer.finalize().unwrap();
+        path
+    };
+    for (family, source, voice, field) in [
+        ("meanvc2", 200, 100, None),
+        ("meanvc2", 199, 100, Some("inputs.audios[0]")),
+        ("meanvc2", 200, 99, Some("inputs.references[0].audio")),
+        ("chatterbox", 60_000, 100, None),
+        ("chatterbox", 60_001, 100, Some("inputs.audios[0]")),
+    ] {
+        let request = json!({"family": family,
+            "inputs": {"audios": [wav(source)], "references": [{"audio": wav(voice)}]}});
+        assert_eq!(
+            check_audio(&request).err().and_then(|e| e.field).as_deref(),
+            field
+        );
+    }
 }

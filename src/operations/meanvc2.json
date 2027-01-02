@@ -1,0 +1,45 @@
+{
+  "family": "meanvc2",
+  "operation": "audio.revoice",
+  "homepage": "https://huggingface.co/ASLP-lab/MeanVC2",
+  "description": "Voice conversion: speaks a recording in any language again in the voice of a reference, with a lightweight model made only for this. The output is 16 kHz mono.",
+  "components": {
+    "model": {
+      "packageFile": "meanvc2-120ms-40ms-fp32.gguf",
+      "default": {
+        "file": "huggingface.co/audio-cpp/audio.cpp-gguf/MeanVC2-GGUF/meanvc2-120ms-40ms-fp32.gguf",
+        "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/MeanVC2-GGUF/meanvc2-120ms-40ms-fp32.gguf",
+        "sha256": "340d5dd63cdd9d44045cdc4b394cccf677ae870a9ce4ed18f0007c8788e65245"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "audios": {
+      "description": "The speech to revoice.",
+      "type": "audio[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    },
+    "references": {
+      "description": "The voice to speak in, without `text`.",
+      "type": "reference[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "text": false
+    },
+    "seed": {
+      "shared": "seed"
+    }
+  },
+  "outputs": {
+    "audio": {
+      "type": "audio"
+    }
+  }
+}

@@ -129,8 +129,28 @@ fn config(operation: &Operation, request: &Value, upscale_factor: i64) -> String
             (k, weight(c), loras)
         })
         .collect();
+    // A session of audio.cpp runs one task.
+    let task = operation
+        .components
+        .get("model")
+        .and_then(|model| model.package_file.as_ref())
+        .map(|_| &operation.operation);
     format!(
         "{:x}",
-        Sha256::digest(json!([family, variant, files, upscale_factor]).to_string())
+        Sha256::digest(json!([family, variant, files, upscale_factor, task]).to_string())
     )
+}
+
+#[test]
+fn operations_share_a_session_except_in_audio_cpp() {
+    let shared = |first: &str, second: &str| {
+        let request = json!({"components": {"model": {"file": "model.gguf"}}});
+        let config = |kind| config(lookup(kind).unwrap(), &request, 0);
+        config(first) == config(second)
+    };
+    assert!(shared("rf_detr/image.detect", "rf_detr/video.track"));
+    assert!(!shared(
+        "cosyvoice3/audio.speech",
+        "cosyvoice3/audio.revoice"
+    ));
 }

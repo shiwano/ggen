@@ -1,0 +1,46 @@
+{
+  "family": "cosyvoice3",
+  "operation": "audio.revoice",
+  "homepage": "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512",
+  "description": "Voice conversion: speaks a recording again in the voice of a reference, keeping what is said, and can change its speed. Needs no transcript.",
+  "components": "cosyvoice3/audio.speech",
+  "inputs": {
+    "audios": {
+      "description": "The speech to revoice.",
+      "type": "audio[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    },
+    "references": {
+      "description": "The voice to speak in, without `text`.",
+      "type": "reference[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1,
+      "text": false
+    },
+    "seed": {
+      "shared": "seed",
+      "max": 4294967295
+    },
+    "speed": {
+      "description": "How fast the speech is; 2 is twice as fast.",
+      "type": "number",
+      "default": 1,
+      "min": 0.5,
+      "max": 2
+    },
+    "steps": {
+      "type": "integer",
+      "default": 10,
+      "min": 1,
+      "max": 1000
+    }
+  },
+  "outputs": {
+    "audio": {
+      "type": "audio"
+    }
+  }
+}

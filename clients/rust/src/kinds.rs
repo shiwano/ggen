@@ -1226,7 +1226,11 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "birefnet/image.matte" => &["images"],
         "birefnet:matting/image.matte" => &["images"],
         "bs_roformer/audio.separate" => &["audios"],
+        "chatterbox/audio.revoice" => &["audios", "references"],
+        "chatterbox/audio.speech" => &["references"],
         "cohere_asr2/audio.transcribe" => &["audios"],
+        "cosyvoice3/audio.revoice" => &["audios", "references"],
+        "cosyvoice3/audio.speech" => &["references"],
         "cotracker3/video.track" => &["videos"],
         "ddcolor/image.colorize" => &["images"],
         "depth_anything3/image.geometry" => &["images"],
@@ -1245,6 +1249,7 @@ pub(crate) fn media_inputs(kind: &str) -> &'static [&'static str] {
         "lama/image.inpaint" => &["images", "masks"],
         "ltx2/video.generate" => &["images"],
         "ltx2:base/video.generate" => &["images"],
+        "meanvc2/audio.revoice" => &["audios", "references"],
         "minimax_h3/video.generate" => &["images"],
         "minimax_h3:base/video.generate" => &["images"],
         "minimax_h3:ref2va/video.generate" => {
@@ -1857,6 +1862,180 @@ impl Request for BsRoformerAudioSeparate {
     }
 }
 
+/// A request of `chatterbox/audio.revoice`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ChatterboxAudioRevoice {
+    pub inputs: ChatterboxAudioRevoiceInputs,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: AudioFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: ChatterboxAudioRevoiceComponents,
+}
+
+/// The inputs of `chatterbox/audio.revoice`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ChatterboxAudioRevoiceInputs {
+    #[serde(default)]
+    pub audios: Vec<Media>,
+    #[serde(rename = "flowCfgScale", skip_serializing_if = "Option::is_none")]
+    pub flow_cfg_scale: Option<f64>,
+    #[serde(default)]
+    pub references: Vec<VoiceReference>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seed: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub steps: Option<u32>,
+}
+
+/// The components of `chatterbox/audio.revoice`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ChatterboxAudioRevoiceComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `chatterbox/audio.revoice`.
+#[derive(Clone, Debug)]
+pub struct ChatterboxAudioRevoiceResult {
+    pub audio: Audio,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: ChatterboxAudioRevoice,
+}
+
+impl sealed::Sealed for ChatterboxAudioRevoice {}
+
+impl Request for ChatterboxAudioRevoice {
+    type Result = ChatterboxAudioRevoiceResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("chatterbox/audio.revoice", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<ChatterboxAudioRevoiceResult> {
+        Ok(ChatterboxAudioRevoiceResult {
+            audio: take(&mut result.outputs, "audio")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `chatterbox/audio.speech`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ChatterboxAudioSpeech {
+    pub inputs: ChatterboxAudioSpeechInputs,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: AudioFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: ChatterboxAudioSpeechComponents,
+}
+
+/// The inputs of `chatterbox/audio.speech`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ChatterboxAudioSpeechInputs {
+    #[serde(rename = "cfgScale", skip_serializing_if = "Option::is_none")]
+    pub cfg_scale: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub exaggeration: Option<f64>,
+    #[serde(rename = "flowCfgScale", skip_serializing_if = "Option::is_none")]
+    pub flow_cfg_scale: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub language: Option<ChatterboxAudioSpeechLanguage>,
+    #[serde(rename = "maxTokens", skip_serializing_if = "Option::is_none")]
+    pub max_tokens: Option<u32>,
+    #[serde(rename = "minP", skip_serializing_if = "Option::is_none")]
+    pub min_p: Option<f64>,
+    pub prompt: String,
+    #[serde(default)]
+    pub references: Vec<VoiceReference>,
+    #[serde(rename = "repetitionPenalty", skip_serializing_if = "Option::is_none")]
+    pub repetition_penalty: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seed: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub temperature: Option<f64>,
+    #[serde(rename = "topP", skip_serializing_if = "Option::is_none")]
+    pub top_p: Option<f64>,
+}
+
+/// The `language` of [`ChatterboxAudioSpeechInputs`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ChatterboxAudioSpeechLanguage {
+    #[serde(rename = "ar")]
+    Ar,
+    #[serde(rename = "da")]
+    Da,
+    #[serde(rename = "de")]
+    De,
+    #[serde(rename = "el")]
+    El,
+    #[serde(rename = "en")]
+    En,
+    #[serde(rename = "es")]
+    Es,
+    #[serde(rename = "fi")]
+    Fi,
+    #[serde(rename = "fr")]
+    Fr,
+    #[serde(rename = "hi")]
+    Hi,
+    #[serde(rename = "it")]
+    It,
+    #[serde(rename = "ja")]
+    Ja,
+    #[serde(rename = "ko")]
+    Ko,
+    #[serde(rename = "ms")]
+    Ms,
+    #[serde(rename = "nl")]
+    Nl,
+    #[serde(rename = "no")]
+    No,
+    #[serde(rename = "pl")]
+    Pl,
+    #[serde(rename = "pt")]
+    Pt,
+    #[serde(rename = "sv")]
+    Sv,
+    #[serde(rename = "sw")]
+    Sw,
+    #[serde(rename = "tr")]
+    Tr,
+    #[serde(rename = "zh")]
+    Zh,
+}
+
+/// The components of `chatterbox/audio.speech`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ChatterboxAudioSpeechComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `chatterbox/audio.speech`.
+#[derive(Clone, Debug)]
+pub struct ChatterboxAudioSpeechResult {
+    pub audio: Audio,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: ChatterboxAudioSpeech,
+}
+
+impl sealed::Sealed for ChatterboxAudioSpeech {}
+
+impl Request for ChatterboxAudioSpeech {
+    type Result = ChatterboxAudioSpeechResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("chatterbox/audio.speech", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<ChatterboxAudioSpeechResult> {
+        Ok(ChatterboxAudioSpeechResult {
+            audio: take(&mut result.outputs, "audio")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
 /// A request of `cohere_asr2/audio.transcribe`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CohereAsr2AudioTranscribe {
@@ -1953,6 +2132,123 @@ impl Request for CohereAsr2AudioTranscribe {
     fn decode(mut result: RawResult) -> Result<CohereAsr2AudioTranscribeResult> {
         Ok(CohereAsr2AudioTranscribeResult {
             transcript: take(&mut result.outputs, "transcript")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `cosyvoice3/audio.revoice`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Cosyvoice3AudioRevoice {
+    pub inputs: Cosyvoice3AudioRevoiceInputs,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: AudioFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: Cosyvoice3AudioRevoiceComponents,
+}
+
+/// The inputs of `cosyvoice3/audio.revoice`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Cosyvoice3AudioRevoiceInputs {
+    #[serde(default)]
+    pub audios: Vec<Media>,
+    #[serde(default)]
+    pub references: Vec<VoiceReference>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seed: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub speed: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub steps: Option<u32>,
+}
+
+/// The components of `cosyvoice3/audio.revoice`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Cosyvoice3AudioRevoiceComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `cosyvoice3/audio.revoice`.
+#[derive(Clone, Debug)]
+pub struct Cosyvoice3AudioRevoiceResult {
+    pub audio: Audio,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: Cosyvoice3AudioRevoice,
+}
+
+impl sealed::Sealed for Cosyvoice3AudioRevoice {}
+
+impl Request for Cosyvoice3AudioRevoice {
+    type Result = Cosyvoice3AudioRevoiceResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("cosyvoice3/audio.revoice", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<Cosyvoice3AudioRevoiceResult> {
+        Ok(Cosyvoice3AudioRevoiceResult {
+            audio: take(&mut result.outputs, "audio")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `cosyvoice3/audio.speech`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Cosyvoice3AudioSpeech {
+    pub inputs: Cosyvoice3AudioSpeechInputs,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: AudioFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: Cosyvoice3AudioSpeechComponents,
+}
+
+/// The inputs of `cosyvoice3/audio.speech`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Cosyvoice3AudioSpeechInputs {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub instruct: Option<String>,
+    pub prompt: String,
+    #[serde(default)]
+    pub references: Vec<VoiceReference>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seed: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub speed: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub steps: Option<u32>,
+    #[serde(rename = "topK", skip_serializing_if = "Option::is_none")]
+    pub top_k: Option<u32>,
+}
+
+/// The components of `cosyvoice3/audio.speech`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Cosyvoice3AudioSpeechComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `cosyvoice3/audio.speech`.
+#[derive(Clone, Debug)]
+pub struct Cosyvoice3AudioSpeechResult {
+    pub audio: Audio,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: Cosyvoice3AudioSpeech,
+}
+
+impl sealed::Sealed for Cosyvoice3AudioSpeech {}
+
+impl Request for Cosyvoice3AudioSpeech {
+    type Result = Cosyvoice3AudioSpeechResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("cosyvoice3/audio.speech", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<Cosyvoice3AudioSpeechResult> {
+        Ok(Cosyvoice3AudioSpeechResult {
+            audio: take(&mut result.outputs, "audio")?,
             request: decode_request(result.request)?,
         })
     }
@@ -3389,6 +3685,59 @@ impl Request for Ltx2BaseVideoGenerate {
             frames: take_optional(&mut result.outputs, "frames")?,
             image: take_optional(&mut result.outputs, "image")?,
             video: take_optional(&mut result.outputs, "video")?,
+            request: decode_request(result.request)?,
+        })
+    }
+}
+
+/// A request of `meanvc2/audio.revoice`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Meanvc2AudioRevoice {
+    pub inputs: Meanvc2AudioRevoiceInputs,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub formats: AudioFormats,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub components: Meanvc2AudioRevoiceComponents,
+}
+
+/// The inputs of `meanvc2/audio.revoice`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Meanvc2AudioRevoiceInputs {
+    #[serde(default)]
+    pub audios: Vec<Media>,
+    #[serde(default)]
+    pub references: Vec<VoiceReference>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seed: Option<u64>,
+}
+
+/// The components of `meanvc2/audio.revoice`; `None` takes the default.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Meanvc2AudioRevoiceComponents {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<Component>,
+}
+
+/// The result of `meanvc2/audio.revoice`.
+#[derive(Clone, Debug)]
+pub struct Meanvc2AudioRevoiceResult {
+    pub audio: Audio,
+    /// The request as run, with defaults and the seed filled in.
+    pub request: Meanvc2AudioRevoice,
+}
+
+impl sealed::Sealed for Meanvc2AudioRevoice {}
+
+impl Request for Meanvc2AudioRevoice {
+    type Result = Meanvc2AudioRevoiceResult;
+
+    fn encode(&self) -> Result<Value> {
+        encode("meanvc2/audio.revoice", self)
+    }
+
+    fn decode(mut result: RawResult) -> Result<Meanvc2AudioRevoiceResult> {
+        Ok(Meanvc2AudioRevoiceResult {
+            audio: take(&mut result.outputs, "audio")?,
             request: decode_request(result.request)?,
         })
     }

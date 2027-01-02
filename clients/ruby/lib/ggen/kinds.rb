@@ -12,7 +12,11 @@ class GGen
     "birefnet/image.matte" => ["images"].freeze,
     "birefnet:matting/image.matte" => ["images"].freeze,
     "bs_roformer/audio.separate" => ["audios"].freeze,
+    "chatterbox/audio.revoice" => ["audios","references"].freeze,
+    "chatterbox/audio.speech" => ["references"].freeze,
     "cohere_asr2/audio.transcribe" => ["audios"].freeze,
+    "cosyvoice3/audio.revoice" => ["audios","references"].freeze,
+    "cosyvoice3/audio.speech" => ["references"].freeze,
     "cotracker3/video.track" => ["videos"].freeze,
     "ddcolor/image.colorize" => ["images"].freeze,
     "depth_anything3/image.geometry" => ["images"].freeze,
@@ -35,6 +39,7 @@ class GGen
     "lama/image.inpaint" => ["images","masks"].freeze,
     "ltx2/video.generate" => ["images"].freeze,
     "ltx2:base/video.generate" => ["images"].freeze,
+    "meanvc2/audio.revoice" => ["audios","references"].freeze,
     "minimax_h3/video.generate" => ["images"].freeze,
     "minimax_h3:base/video.generate" => ["images"].freeze,
     "minimax_h3:ref2va/video.generate" => ["audios","guideAudios","guideImages","images","videos"].freeze,
@@ -376,7 +381,11 @@ class GGen
     class BirefnetImageMatte < Result; end
     class BirefnetMattingImageMatte < Result; end
     class BsRoformerAudioSeparate < Result; end
+    class ChatterboxAudioRevoice < Result; end
+    class ChatterboxAudioSpeech < Result; end
     class CohereAsr2AudioTranscribe < Result; end
+    class Cosyvoice3AudioRevoice < Result; end
+    class Cosyvoice3AudioSpeech < Result; end
     class Cotracker3VideoTrack < Result; end
     class DdcolorImageColorize < Result; end
     class DepthAnything3ImageGeometry < Result; end
@@ -411,6 +420,7 @@ class GGen
     class Ltx2BaseVideoGenerateFrames < Result; end
     class Ltx2BaseVideoGenerateFrame < Result; end
     class Ltx2BaseVideoGenerateAudio < Result; end
+    class Meanvc2AudioRevoice < Result; end
     class MinimaxH3VideoGenerate < Result; end
     class MinimaxH3VideoGenerateVideoFrames < Result; end
     class MinimaxH3VideoGenerateFrames < Result; end
@@ -516,7 +526,11 @@ class GGen
     "birefnet/image.matte" => { default: Kinds::BirefnetImageMatte }.freeze,
     "birefnet:matting/image.matte" => { default: Kinds::BirefnetMattingImageMatte }.freeze,
     "bs_roformer/audio.separate" => { default: Kinds::BsRoformerAudioSeparate }.freeze,
+    "chatterbox/audio.revoice" => { default: Kinds::ChatterboxAudioRevoice }.freeze,
+    "chatterbox/audio.speech" => { default: Kinds::ChatterboxAudioSpeech }.freeze,
     "cohere_asr2/audio.transcribe" => { default: Kinds::CohereAsr2AudioTranscribe }.freeze,
+    "cosyvoice3/audio.revoice" => { default: Kinds::Cosyvoice3AudioRevoice }.freeze,
+    "cosyvoice3/audio.speech" => { default: Kinds::Cosyvoice3AudioSpeech }.freeze,
     "cotracker3/video.track" => { default: Kinds::Cotracker3VideoTrack }.freeze,
     "ddcolor/image.colorize" => { default: Kinds::DdcolorImageColorize }.freeze,
     "depth_anything3/image.geometry" => { default: Kinds::DepthAnything3ImageGeometry }.freeze,
@@ -539,6 +553,7 @@ class GGen
     "lama/image.inpaint" => { default: Kinds::LamaImageInpaint }.freeze,
     "ltx2/video.generate" => { default: Kinds::Ltx2VideoGenerate, frames: Kinds::Ltx2VideoGenerateVideoFrames, images: Kinds::Ltx2VideoGenerateFrames, image: Kinds::Ltx2VideoGenerateFrame, audio: Kinds::Ltx2VideoGenerateAudio }.freeze,
     "ltx2:base/video.generate" => { default: Kinds::Ltx2BaseVideoGenerate, frames: Kinds::Ltx2BaseVideoGenerateVideoFrames, images: Kinds::Ltx2BaseVideoGenerateFrames, image: Kinds::Ltx2BaseVideoGenerateFrame, audio: Kinds::Ltx2BaseVideoGenerateAudio }.freeze,
+    "meanvc2/audio.revoice" => { default: Kinds::Meanvc2AudioRevoice }.freeze,
     "minimax_h3/video.generate" => { default: Kinds::MinimaxH3VideoGenerate, frames: Kinds::MinimaxH3VideoGenerateVideoFrames, images: Kinds::MinimaxH3VideoGenerateFrames, image: Kinds::MinimaxH3VideoGenerateFrame, audio: Kinds::MinimaxH3VideoGenerateAudio }.freeze,
     "minimax_h3:base/video.generate" => { default: Kinds::MinimaxH3BaseVideoGenerate, frames: Kinds::MinimaxH3BaseVideoGenerateVideoFrames, images: Kinds::MinimaxH3BaseVideoGenerateFrames, image: Kinds::MinimaxH3BaseVideoGenerateFrame, audio: Kinds::MinimaxH3BaseVideoGenerateAudio }.freeze,
     "minimax_h3:ref2va/video.generate" => { default: Kinds::MinimaxH3Ref2vaVideoGenerate, frames: Kinds::MinimaxH3Ref2vaVideoGenerateVideoFrames, images: Kinds::MinimaxH3Ref2vaVideoGenerateFrames, image: Kinds::MinimaxH3Ref2vaVideoGenerateFrame, audio: Kinds::MinimaxH3Ref2vaVideoGenerateAudio }.freeze,

@@ -47,6 +47,9 @@ const NAFNET_PIXEL_LIMIT: u64 = 33_554_432;
 const YUNET_CELL_LIMIT: u64 = i32::MAX as u64 / 64;
 const RIFE_PIXEL_LIMIT: u64 = 1 << 24;
 
+/// The engine's memory grows with the square of the length: 12 GiB at a minute, 32 GiB at three.
+const CHATTERBOX_MAX_SECONDS: f64 = 60.;
+
 type Size = (u32, u32);
 
 /// The values an input may take, `step` apart.
@@ -81,6 +84,9 @@ struct Rules {
     /// The component that prepares a request before the engine runs.
     prepares: Option<&'static str>,
     min_audio_seconds: Option<f64>,
+    max_audio_seconds: Option<f64>,
+    /// The shortest voice of `references`.
+    min_reference_seconds: Option<f64>,
     max_audio_channels: Option<u16>,
     rejects_silent_audio: bool,
     steps: Option<Steps>,
@@ -97,6 +103,8 @@ struct Rules {
 const PLAIN: Rules = Rules {
     prepares: None,
     min_audio_seconds: None,
+    max_audio_seconds: None,
+    min_reference_seconds: None,
     max_audio_channels: None,
     rejects_silent_audio: false,
     steps: None,
@@ -113,7 +121,7 @@ const VIDEO: Rules = Rules {
 };
 
 /// The families with rules of their own.
-static FAMILIES: [(&str, Rules); 38] = [
+static FAMILIES: [(&str, Rules); 41] = [
     (
         "minimax_h3",
         Rules {
@@ -176,6 +184,32 @@ static FAMILIES: [(&str, Rules); 38] = [
         "irodori_tts",
         Rules {
             inputs: irodori_tts,
+            ..PLAIN
+        },
+    ),
+    (
+        "chatterbox",
+        Rules {
+            min_audio_seconds: Some(0.1),
+            max_audio_seconds: Some(CHATTERBOX_MAX_SECONDS),
+            min_reference_seconds: Some(0.1),
+            inputs: chatterbox,
+            ..PLAIN
+        },
+    ),
+    (
+        "cosyvoice3",
+        Rules {
+            min_audio_seconds: Some(0.1),
+            min_reference_seconds: Some(0.1),
+            ..PLAIN
+        },
+    ),
+    (
+        "meanvc2",
+        Rules {
+            min_audio_seconds: Some(0.2),
+            min_reference_seconds: Some(0.1),
             ..PLAIN
         },
     ),
@@ -382,6 +416,14 @@ pub(crate) fn prepares_request(family: &str, component: &str) -> bool {
 
 pub(crate) fn min_audio_seconds(family: &str) -> Option<f64> {
     rules(family).min_audio_seconds
+}
+
+pub(crate) fn max_audio_seconds(family: &str) -> Option<f64> {
+    rules(family).max_audio_seconds
+}
+
+pub(crate) fn min_reference_seconds(family: &str) -> Option<f64> {
+    rules(family).min_reference_seconds
 }
 
 pub(crate) fn max_audio_channels(family: &str) -> Option<u16> {
@@ -794,6 +836,49 @@ fn fish_drama3(request: &Value) -> Result<(), Error> {
             }
             rest = tail;
         }
+    }
+    Ok(())
+}
+
+/// Kanji, and the characters that NFKC turns into kanji, as the engine does.
+fn is_kanji(c: char) -> bool {
+    matches!(c,
+        '\u{4e00}'..='\u{9fff}'
+        | '\u{2e9f}' | '\u{2ef3}'
+        | '\u{2f00}'..='\u{2fd5}'
+        | '\u{3038}'..='\u{303a}'
+        | '\u{3192}'..='\u{319f}'
+        | '\u{3220}'..='\u{3247}'
+        | '\u{3280}'..='\u{32b0}'
+        | '\u{32c0}'..='\u{32cb}'
+        | '\u{32ff}'
+        | '\u{3358}'..='\u{3370}'
+        | '\u{337b}'..='\u{337f}'
+        | '\u{33e0}'..='\u{33fe}'
+        | '\u{f900}'..='\u{faff}'
+        | '\u{1f210}'..='\u{1f212}'
+        | '\u{1f214}'..='\u{1f251}'
+        | '\u{2f800}'..='\u{2fa1f}')
+}
+
+/// The engine reads kanji only with a dictionary that the weights do not hold, and a session
+/// reuses a voice prepared for an `exaggeration` within 1e-6.
+fn chatterbox(request: &Value) -> Result<(), Error> {
+    let inputs = &request["inputs"];
+    if inputs["language"] == "ja" && inputs["prompt"].as_str().unwrap_or("").contains(is_kanji) {
+        return Err(refused(
+            "inputs.prompt",
+            "must be in kana, without kanji, with inputs.language ja",
+        ));
+    }
+    if inputs["exaggeration"]
+        .as_f64()
+        .is_some_and(|n| (n * 1000.).round() / 1000. != n)
+    {
+        return Err(refused(
+            "inputs.exaggeration",
+            "must have at most 3 decimals",
+        ));
     }
     Ok(())
 }

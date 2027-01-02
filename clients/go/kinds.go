@@ -573,7 +573,11 @@ var mediaInputs = map[string][]string{
 	"birefnet/image.matte":                       {"images"},
 	"birefnet:matting/image.matte":               {"images"},
 	"bs_roformer/audio.separate":                 {"audios"},
+	"chatterbox/audio.revoice":                   {"audios", "references"},
+	"chatterbox/audio.speech":                    {"references"},
 	"cohere_asr2/audio.transcribe":               {"audios"},
+	"cosyvoice3/audio.revoice":                   {"audios", "references"},
+	"cosyvoice3/audio.speech":                    {"references"},
 	"cotracker3/video.track":                     {"videos"},
 	"ddcolor/image.colorize":                     {"images"},
 	"depth_anything3/image.geometry":             {"images"},
@@ -596,6 +600,7 @@ var mediaInputs = map[string][]string{
 	"lama/image.inpaint":                         {"images", "masks"},
 	"ltx2/video.generate":                        {"images"},
 	"ltx2:base/video.generate":                   {"images"},
+	"meanvc2/audio.revoice":                      {"audios", "references"},
 	"minimax_h3/video.generate":                  {"images"},
 	"minimax_h3:base/video.generate":             {"images"},
 	"minimax_h3:ref2va/video.generate":           {"audios", "guideAudios", "guideImages", "images", "videos"},
@@ -991,6 +996,95 @@ func (BsRoformerAudioSeparate) newResult(r *Result) (*BsRoformerAudioSeparateRes
 	return result, nil
 }
 
+// ChatterboxAudioRevoice is a request of "chatterbox/audio.revoice".
+type ChatterboxAudioRevoice struct {
+	Inputs     ChatterboxAudioRevoiceInputs     `json:"inputs"`
+	Formats    AudioFormats                     `json:"formats,omitzero"`
+	Components ChatterboxAudioRevoiceComponents `json:"components,omitzero"`
+}
+
+// ChatterboxAudioRevoiceInputs are the inputs of "chatterbox/audio.revoice"; nil takes the default.
+type ChatterboxAudioRevoiceInputs struct {
+	Audios       []Media          `json:"audios"`
+	FlowCFGScale *float64         `json:"flowCfgScale,omitempty"`
+	References   []VoiceReference `json:"references"`
+	Seed         *int64           `json:"seed,omitempty"`
+	Steps        *int             `json:"steps,omitempty"`
+}
+
+// ChatterboxAudioRevoiceComponents are the components of "chatterbox/audio.revoice"; nil takes the default.
+type ChatterboxAudioRevoiceComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// ChatterboxAudioRevoiceResult is the result of "chatterbox/audio.revoice".
+type ChatterboxAudioRevoiceResult struct {
+	Audio *Audio
+	// Request is the request as run, with defaults and the seed filled in.
+	Request ChatterboxAudioRevoice
+}
+
+func (ChatterboxAudioRevoice) kind() string { return "chatterbox/audio.revoice" }
+
+func (r ChatterboxAudioRevoice) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (ChatterboxAudioRevoice) newResult(r *Result) (*ChatterboxAudioRevoiceResult, error) {
+	result := &ChatterboxAudioRevoiceResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Audio, _ = r.Outputs["audio"].(*Audio)
+	return result, nil
+}
+
+// ChatterboxAudioSpeech is a request of "chatterbox/audio.speech".
+type ChatterboxAudioSpeech struct {
+	Inputs     ChatterboxAudioSpeechInputs     `json:"inputs"`
+	Formats    AudioFormats                    `json:"formats,omitzero"`
+	Components ChatterboxAudioSpeechComponents `json:"components,omitzero"`
+}
+
+// ChatterboxAudioSpeechInputs are the inputs of "chatterbox/audio.speech"; nil takes the default.
+type ChatterboxAudioSpeechInputs struct {
+	CFGScale          *float64         `json:"cfgScale,omitempty"`
+	Exaggeration      *float64         `json:"exaggeration,omitempty"`
+	FlowCFGScale      *float64         `json:"flowCfgScale,omitempty"`
+	Language          *string          `json:"language,omitempty"`
+	MaxTokens         *int             `json:"maxTokens,omitempty"`
+	MinP              *float64         `json:"minP,omitempty"`
+	Prompt            string           `json:"prompt"`
+	References        []VoiceReference `json:"references"`
+	RepetitionPenalty *float64         `json:"repetitionPenalty,omitempty"`
+	Seed              *int64           `json:"seed,omitempty"`
+	Temperature       *float64         `json:"temperature,omitempty"`
+	TopP              *float64         `json:"topP,omitempty"`
+}
+
+// ChatterboxAudioSpeechComponents are the components of "chatterbox/audio.speech"; nil takes the default.
+type ChatterboxAudioSpeechComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// ChatterboxAudioSpeechResult is the result of "chatterbox/audio.speech".
+type ChatterboxAudioSpeechResult struct {
+	Audio *Audio
+	// Request is the request as run, with defaults and the seed filled in.
+	Request ChatterboxAudioSpeech
+}
+
+func (ChatterboxAudioSpeech) kind() string { return "chatterbox/audio.speech" }
+
+func (r ChatterboxAudioSpeech) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (ChatterboxAudioSpeech) newResult(r *Result) (*ChatterboxAudioSpeechResult, error) {
+	result := &ChatterboxAudioSpeechResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Audio, _ = r.Outputs["audio"].(*Audio)
+	return result, nil
+}
+
 // CohereAsr2AudioTranscribe is a request of "cohere_asr2/audio.transcribe".
 type CohereAsr2AudioTranscribe struct {
 	Inputs     CohereAsr2AudioTranscribeInputs     `json:"inputs"`
@@ -1030,6 +1124,90 @@ func (CohereAsr2AudioTranscribe) newResult(r *Result) (*CohereAsr2AudioTranscrib
 		return nil, err
 	}
 	result.Transcript, _ = r.Outputs["transcript"].(*Transcript)
+	return result, nil
+}
+
+// Cosyvoice3AudioRevoice is a request of "cosyvoice3/audio.revoice".
+type Cosyvoice3AudioRevoice struct {
+	Inputs     Cosyvoice3AudioRevoiceInputs     `json:"inputs"`
+	Formats    AudioFormats                     `json:"formats,omitzero"`
+	Components Cosyvoice3AudioRevoiceComponents `json:"components,omitzero"`
+}
+
+// Cosyvoice3AudioRevoiceInputs are the inputs of "cosyvoice3/audio.revoice"; nil takes the default.
+type Cosyvoice3AudioRevoiceInputs struct {
+	Audios     []Media          `json:"audios"`
+	References []VoiceReference `json:"references"`
+	Seed       *int64           `json:"seed,omitempty"`
+	Speed      *float64         `json:"speed,omitempty"`
+	Steps      *int             `json:"steps,omitempty"`
+}
+
+// Cosyvoice3AudioRevoiceComponents are the components of "cosyvoice3/audio.revoice"; nil takes the default.
+type Cosyvoice3AudioRevoiceComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// Cosyvoice3AudioRevoiceResult is the result of "cosyvoice3/audio.revoice".
+type Cosyvoice3AudioRevoiceResult struct {
+	Audio *Audio
+	// Request is the request as run, with defaults and the seed filled in.
+	Request Cosyvoice3AudioRevoice
+}
+
+func (Cosyvoice3AudioRevoice) kind() string { return "cosyvoice3/audio.revoice" }
+
+func (r Cosyvoice3AudioRevoice) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (Cosyvoice3AudioRevoice) newResult(r *Result) (*Cosyvoice3AudioRevoiceResult, error) {
+	result := &Cosyvoice3AudioRevoiceResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Audio, _ = r.Outputs["audio"].(*Audio)
+	return result, nil
+}
+
+// Cosyvoice3AudioSpeech is a request of "cosyvoice3/audio.speech".
+type Cosyvoice3AudioSpeech struct {
+	Inputs     Cosyvoice3AudioSpeechInputs     `json:"inputs"`
+	Formats    AudioFormats                    `json:"formats,omitzero"`
+	Components Cosyvoice3AudioSpeechComponents `json:"components,omitzero"`
+}
+
+// Cosyvoice3AudioSpeechInputs are the inputs of "cosyvoice3/audio.speech"; nil takes the default.
+type Cosyvoice3AudioSpeechInputs struct {
+	Instruct   *string          `json:"instruct,omitempty"`
+	Prompt     string           `json:"prompt"`
+	References []VoiceReference `json:"references"`
+	Seed       *int64           `json:"seed,omitempty"`
+	Speed      *float64         `json:"speed,omitempty"`
+	Steps      *int             `json:"steps,omitempty"`
+	TopK       *int             `json:"topK,omitempty"`
+}
+
+// Cosyvoice3AudioSpeechComponents are the components of "cosyvoice3/audio.speech"; nil takes the default.
+type Cosyvoice3AudioSpeechComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// Cosyvoice3AudioSpeechResult is the result of "cosyvoice3/audio.speech".
+type Cosyvoice3AudioSpeechResult struct {
+	Audio *Audio
+	// Request is the request as run, with defaults and the seed filled in.
+	Request Cosyvoice3AudioSpeech
+}
+
+func (Cosyvoice3AudioSpeech) kind() string { return "cosyvoice3/audio.speech" }
+
+func (r Cosyvoice3AudioSpeech) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (Cosyvoice3AudioSpeech) newResult(r *Result) (*Cosyvoice3AudioSpeechResult, error) {
+	result := &Cosyvoice3AudioSpeechResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Audio, _ = r.Outputs["audio"].(*Audio)
 	return result, nil
 }
 
@@ -2042,6 +2220,45 @@ func (Ltx2BaseVideoGenerate) newResult(r *Result) (*Ltx2BaseVideoGenerateResult,
 	result.Frames, _ = r.Outputs["frames"].(*Images)
 	result.Image, _ = r.Outputs["image"].(*Image)
 	result.Video, _ = r.Outputs["video"].(*Video)
+	return result, nil
+}
+
+// Meanvc2AudioRevoice is a request of "meanvc2/audio.revoice".
+type Meanvc2AudioRevoice struct {
+	Inputs     Meanvc2AudioRevoiceInputs     `json:"inputs"`
+	Formats    AudioFormats                  `json:"formats,omitzero"`
+	Components Meanvc2AudioRevoiceComponents `json:"components,omitzero"`
+}
+
+// Meanvc2AudioRevoiceInputs are the inputs of "meanvc2/audio.revoice"; nil takes the default.
+type Meanvc2AudioRevoiceInputs struct {
+	Audios     []Media          `json:"audios"`
+	References []VoiceReference `json:"references"`
+	Seed       *int64           `json:"seed,omitempty"`
+}
+
+// Meanvc2AudioRevoiceComponents are the components of "meanvc2/audio.revoice"; nil takes the default.
+type Meanvc2AudioRevoiceComponents struct {
+	Model *Component `json:"model,omitempty"`
+}
+
+// Meanvc2AudioRevoiceResult is the result of "meanvc2/audio.revoice".
+type Meanvc2AudioRevoiceResult struct {
+	Audio *Audio
+	// Request is the request as run, with defaults and the seed filled in.
+	Request Meanvc2AudioRevoice
+}
+
+func (Meanvc2AudioRevoice) kind() string { return "meanvc2/audio.revoice" }
+
+func (r Meanvc2AudioRevoice) encode() (json.RawMessage, error) { return withKind(r.kind(), r) }
+
+func (Meanvc2AudioRevoice) newResult(r *Result) (*Meanvc2AudioRevoiceResult, error) {
+	result := &Meanvc2AudioRevoiceResult{}
+	if err := json.Unmarshal(r.Request, &result.Request); err != nil {
+		return nil, err
+	}
+	result.Audio, _ = r.Outputs["audio"].(*Audio)
 	return result, nil
 }
 

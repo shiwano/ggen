@@ -8,7 +8,7 @@ use std::{
     sync::LazyLock,
 };
 
-const SOURCES: [&str; 82] = [
+const SOURCES: [&str; 87] = [
     include_str!("krea2.json"),
     include_str!("minimax_h3.json"),
     include_str!("minimax_h3_base.json"),
@@ -79,6 +79,11 @@ const SOURCES: [&str; 82] = [
     include_str!("zonos3.json"),
     include_str!("voxcpm2.json"),
     include_str!("irodori_tts.json"),
+    include_str!("chatterbox.json"),
+    include_str!("cosyvoice3.json"),
+    include_str!("chatterbox_revoice.json"),
+    include_str!("cosyvoice3_revoice.json"),
+    include_str!("meanvc2.json"),
     include_str!("ace_step.json"),
     include_str!("yue2.json"),
     include_str!("minimax_music3.json"),

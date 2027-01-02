@@ -1,0 +1,18 @@
+{
+  "kind": "cosyvoice3/audio.revoice",
+  "inputs": {
+    "audios": [
+      {
+        "upload": "sha256:50ddd3435d6d9dd7a38aafe92aa30e696816684f1adc88cd8303cd3d72e9dadb"
+      }
+    ],
+    "references": [
+      {
+        "audio": {
+          "upload": "sha256:6ca9b25cbba44a95a6a8f59b32cf53aa54904a43cdf2ee40bd5ef6fc00912a9b"
+        }
+      }
+    ],
+    "seed": 7
+  }
+}

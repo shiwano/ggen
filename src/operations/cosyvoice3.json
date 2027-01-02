@@ -1,0 +1,68 @@
+{
+  "family": "cosyvoice3",
+  "operation": "audio.speech",
+  "homepage": "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512",
+  "description": "Speaks a text in the voice of a reference recording, in 9 languages. An instruction can set the dialect, emotion or pace.",
+  "components": {
+    "model": {
+      "packageFile": "cosyvoice3-q8_0.gguf",
+      "default": {
+        "file": "huggingface.co/audio-cpp/audio.cpp-gguf/CosyVoice3-GGUF/cosyvoice3-q8_0.gguf",
+        "url": "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/main/CosyVoice3-GGUF/cosyvoice3-q8_0.gguf",
+        "sha256": "d13bd731ead92d6d514d5749d9b59ea1b3ae735569fa46978250caaf5c983133"
+      },
+      "license": {
+        "name": "Apache-2.0",
+        "url": "https://spdx.org/licenses/Apache-2.0.html"
+      }
+    }
+  },
+  "inputs": {
+    "prompt": {
+      "type": "string",
+      "required": true,
+      "nonBlank": true
+    },
+    "references": {
+      "description": "The voice. With `text`, the speech continues the recording.",
+      "type": "reference[]",
+      "required": true,
+      "minItems": 1,
+      "maxItems": 1
+    },
+    "instruct": {
+      "description": "How to speak, in natural language; the `text` of the reference is then unused. Omitted, the delivery follows the reference.",
+      "type": "string",
+      "required": false,
+      "nonBlank": true
+    },
+    "seed": {
+      "shared": "seed",
+      "max": 4294967295
+    },
+    "speed": {
+      "description": "How fast the speech is; 2 is twice as fast.",
+      "type": "number",
+      "default": 1,
+      "min": 0.5,
+      "max": 2
+    },
+    "steps": {
+      "type": "integer",
+      "default": 10,
+      "min": 1,
+      "max": 1000
+    },
+    "topK": {
+      "type": "integer",
+      "default": 25,
+      "min": 1,
+      "max": 6561
+    }
+  },
+  "outputs": {
+    "audio": {
+      "type": "audio"
+    }
+  }
+}
